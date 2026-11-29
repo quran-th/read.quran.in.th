@@ -49,6 +49,29 @@ const tools: { id: Tool; icon?: string[] }[] = [
   { id: 'text' },
 ]
 const activeTool = ref<Tool | null>(null)
+
+const toolRow = ref<HTMLElement | null>(null)
+const toolEdges = ref({ start: false, end: false })
+function updateToolEdges() {
+  const el = toolRow.value
+  if (!el) return
+  toolEdges.value = { start: el.scrollLeft > 2, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 }
+}
+// The row shows five and a half tools; the cut one plus a light fade says it can be swiped
+const toolRowMask = computed(() => {
+  const { start, end } = toolEdges.value
+  if (isDesktop.value || (!start && !end)) return {}
+  const mask = `linear-gradient(to right, ${start ? 'transparent 0, black 5rem' : 'black 0'}, ${end ? 'black calc(100% - 5rem), transparent 100%' : 'black 100%'})`
+  return { maskImage: mask, WebkitMaskImage: mask }
+})
+let toolRowObserver: ResizeObserver | undefined
+watch(toolRow, (el) => {
+  toolRowObserver?.disconnect()
+  if (!el) return
+  toolRowObserver = new ResizeObserver(updateToolEdges)
+  toolRowObserver.observe(el)
+})
+onBeforeUnmount(() => toolRowObserver?.disconnect())
 const chromeHidden = ref(false)
 
 // iOS-style glass: translucent fill, heavy blur with boosted saturation, a bright top rim
@@ -250,15 +273,16 @@ function draw() {
   clearTimeout(blobTimer)
   blobTimer = setTimeout(() => {
     const target = canvas.value
+    // JPEG: the background grain makes a PNG of the card about 2 MB; at this quality the text stays crisp
     target?.toBlob((blob) => {
-      if (blob && target === canvas.value) imageBlob.value = new File([blob], fileName(), { type: 'image/png' })
-    }, 'image/png')
+      if (blob && target === canvas.value) imageBlob.value = new File([blob], fileName(), { type: 'image/jpeg' })
+    }, 'image/jpeg', 0.92)
   }, 200)
 }
 
 function fileName() {
   const range = fromAyah.value === toAyah.value ? `${fromAyah.value}` : `${fromAyah.value}-${toAyah.value}`
-  return `quran-in-th-${props.surahNumber}-${range}.png`
+  return `quran-in-th-${props.surahNumber}-${range}.jpg`
 }
 
 watch([fromAyah, toAyah, sourceId], () => {
@@ -612,11 +636,17 @@ async function shareLink() {
           </section>
           </div>
 
-          <div class="grid grid-cols-8 px-1 lg:order-first lg:grid-cols-4 lg:gap-y-4 lg:px-5 lg:pt-1 lg:pb-4">
+          <!-- Phone: one swipeable row that fades out on whichever side has more tools; desktop: a grid -->
+          <div
+            ref="toolRow"
+            class="-my-2 flex touch-pan-x snap-x snap-mandatory scroll-px-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:order-first lg:my-0 lg:grid lg:snap-none lg:grid-cols-4 lg:gap-y-4 lg:overflow-visible lg:px-5 lg:pt-1 lg:pb-4"
+            :style="toolRowMask"
+            @scroll.passive="updateToolEdges"
+          >
             <button
               v-for="tool in tools"
               :key="tool.id"
-              class="flex min-w-0 flex-col items-center gap-1"
+              class="flex w-[calc((100vw_-_1.5rem)/5.5)] shrink-0 snap-start flex-col items-center gap-1 lg:w-auto lg:min-w-0"
               :aria-pressed="activeTool === tool.id"
               @click="pickTool(tool.id)"
             >

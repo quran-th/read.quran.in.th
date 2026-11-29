@@ -816,6 +816,20 @@ const ogImage = computed(() => {
   return `${ogBaseUrl}/${surahId}/${from}.jpg${query ? `?${query}` : ""}`;
 });
 
+// Facebook re-reads the page at og:url, so a shared design must stay in it or the preview falls
+// back to the plain card. Only the card's own parameters are kept; rel=canonical stays plain.
+const siteUrl = useSiteConfig().url.replace(/\/$/, "");
+const shareObjectUrl = computed(() => {
+  const params = new URLSearchParams();
+  for (const key of ["translation", "to", "bg", "tc"]) {
+    const value = route.query[key];
+    if (typeof value === "string" && /^[0-9a-z]{1,12}$/i.test(value)) params.set(key, value);
+  }
+  const path = ayahParam ? `/${surahId}/${ayahParam}` : `/${surahId}`;
+  const query = params.toString();
+  return `${siteUrl}${path}${query ? `?${query}` : ""}`;
+});
+
 useSeoMeta({
   title: pageTitle,
   ogTitle: pageTitle,
@@ -827,6 +841,7 @@ useSeoMeta({
   ogImageType: "image/jpeg",
   ogImageAlt: pageTitle,
   twitterImage: ogImage,
+  ogUrl: shareObjectUrl,
 })
 
 // From site config, not the request: ISR would bake in whichever host first asked for the page
