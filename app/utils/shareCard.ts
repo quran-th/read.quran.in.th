@@ -359,6 +359,12 @@ function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: n
 }
 
 /** Draws the card; returns whether the text had to be clipped at the minimum size */
+/** Centres by measuring: iOS Safari has drawn textAlign 'center' Thai from the centre point instead */
+function fillCentered(ctx: CanvasRenderingContext2D, line: string, cx: number, y: number) {
+  ctx.textAlign = 'left'
+  ctx.fillText(line, cx - ctx.measureText(line).width / 2, y)
+}
+
 export function renderShareCard(
   canvas: HTMLCanvasElement,
   content: ShareCardContent,
@@ -412,7 +418,7 @@ export function renderShareCard(
     ctx.globalAlpha = 0.62
     ctx.font = `400 26px ${THAI_FONT}`
     const lines = wrapTokens(ctx, thaiLineSegments(content.sourceName), maxWidth, '')
-    lines.slice(0, 2).forEach((l, i, arr) => ctx.fillText(l, W / 2, footerY - (arr.length - 1 - i) * 38))
+    lines.slice(0, 2).forEach((l, i, arr) => fillCentered(ctx, l, W / 2, footerY - (arr.length - 1 - i) * 38))
   }
   ctx.globalAlpha = 1
 
@@ -470,17 +476,17 @@ export function renderShareCard(
   ctx.font = `400 ${thPx}px ${THAI_FONT}`
   ctx.globalAlpha = arLines.length ? 0.9 : 1
   for (const line of thLines) {
-    ctx.fillText(line, W / 2, y + (thPx * THAI_LINE) / 2)
+    fillCentered(ctx, line, W / 2, y + (thPx * THAI_LINE) / 2)
     y += thPx * THAI_LINE
   }
   y += refGap
   ctx.globalAlpha = 0.72
   ctx.font = `400 ${refPx}px ${THAI_FONT}`
   const meaning = content.surahMeaning ? ` (${content.surahMeaning})` : ''
-  ctx.fillText(`ซูเราะห์${content.surahName}${meaning}`, W / 2, y + refLine / 2)
+  fillCentered(ctx, `ซูเราะห์${content.surahName}${meaning}`, W / 2, y + refLine / 2)
   ctx.globalAlpha = 0.6
   ctx.font = `400 ${numberPx}px ${THAI_FONT}`
-  ctx.fillText(shareCardReference(content), W / 2, y + refLine + numberLine / 2)
+  fillCentered(ctx, shareCardReference(content), W / 2, y + refLine + numberLine / 2)
   ctx.globalAlpha = 1
   ctx.restore()
 
