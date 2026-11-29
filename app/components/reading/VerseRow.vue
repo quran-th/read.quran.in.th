@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { storeToRefs } from "pinia";
 import type { QuranWord } from "~/types/quran";
 import ReportModal from "~/components/reading/ReportModal.vue";
+import ShareAyahSheet from "~/components/reading/ShareAyahSheet.vue";
 import { useFontSettingsStore } from "~/stores/fontSettingsStore";
 import { useRecitationStore, DEFAULT_RECITER_ID } from "~/stores/recitationStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
@@ -64,6 +65,8 @@ const isBookmarked = ref(false);
 const showReportModal = ref(false);
 // Mount the modal on first open — one instance per verse row adds up in a full surah
 const hasOpenedReport = ref(false);
+const showShareSheet = ref(false);
+const hasOpenedShare = ref(false);
 const hoveredFootnote = ref<string | null>(null);
 
 /** Split translation text to render (*N*) footnote markers as superscripts */
@@ -170,16 +173,8 @@ function buildShareUrl() {
 }
 
 function handleShare() {
-  const url = buildShareUrl()
-  const text = `${props.surahName || ""} (${props.surahNumber}:${props.verse.verseNumber})\n\n${arabicText.value}\n\n${props.verse.translation}`
-
-  if (navigator.share) {
-    navigator.share({ title: `${props.surahName} ${props.surahNumber}:${props.verse.verseNumber}`, text, url }).catch(() => {})
-  } else {
-    navigator.clipboard.writeText(`${text}\n\n${url}`)
-    isCopied.value = true
-    setTimeout(() => { isCopied.value = false }, 2000)
-  }
+  hasOpenedShare.value = true
+  showShareSheet.value = true
   emit("share", props.verse)
 }
 
@@ -489,6 +484,16 @@ function openReport() {
       :surah-name="surahName"
       :source-id="sourceId"
       @update:visible="showReportModal = $event"
+    />
+
+    <ShareAyahSheet
+      v-if="hasOpenedShare"
+      :visible="showShareSheet"
+      :surah-number="surahNumber"
+      :surah-name="surahName"
+      :ayah="verse.verseNumber"
+      :source-id="sourceId"
+      @update:visible="showShareSheet = $event"
     />
   </div>
 </template>
