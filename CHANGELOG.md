@@ -1,3 +1,9 @@
+# [1.39.0](https://github.com/quran-th/read.quran.in.th/compare/v1.38.1...v1.39.0) (2026-11-29)
+
+### Features
+
+* add four green garden backgrounds and give backgrounds plainer names ([826fd42](https://github.com/quran-th/read.quran.in.th/commit/826fd4230ded1873d2c9466362e375a9cf832a29))
+
 ## [1.38.1](https://github.com/quran-th/read.quran.in.th/compare/v1.38.0...v1.38.1) (2026-11-29)
 
 ### Bug Fixes
