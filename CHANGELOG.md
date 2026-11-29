@@ -1,3 +1,10 @@
+# [1.37.0](https://github.com/quran-th/read.quran.in.th/compare/v1.36.0...v1.37.0) (2026-11-29)
+
+### Features
+
+* make Quran pages easier for Google and AI search to find ([4f71899](https://github.com/quran-th/read.quran.in.th/commit/4f71899fbcf4f0542aa7310447a167a05e50c732))
+* share ayahs as a designed image ([5c4b065](https://github.com/quran-th/read.quran.in.th/commit/5c4b06529d5067ba260d6f7e872292ce35afc329))
+
 # [1.36.0](https://github.com/quran-th/quran-web/compare/v1.35.0...v1.36.0) (2026-11-28)
 
 ### Features
