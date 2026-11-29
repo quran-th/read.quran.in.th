@@ -1,3 +1,9 @@
+## [1.38.1](https://github.com/quran-th/read.quran.in.th/compare/v1.38.0...v1.38.1) (2026-11-29)
+
+### Bug Fixes
+
+* centre share-image text on iPhone ([9862125](https://github.com/quran-th/read.quran.in.th/commit/9862125cc7dd44d390922e5aef5173be1d8b7d65))
+
 # [1.38.0](https://github.com/quran-th/read.quran.in.th/compare/v1.37.0...v1.38.0) (2026-11-29)
 
 ### Features
