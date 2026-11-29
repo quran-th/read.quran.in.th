@@ -22,14 +22,15 @@
 
 ## Part of the Open Thai Quran Project
 
-This repo is the public reader. It sits next to three sibling repos:
+This repo is the public reader. It sits next to these sibling repos:
 
 | Repo | Purpose |
 |------|---------|
-| `quran-web` (this repo) | Public reader, Nuxt 4 SSR on Cloudflare Workers |
+| [`read.quran.in.th`](https://github.com/quran-th/read.quran.in.th) (this repo) | Public reader, Nuxt 4 SSR on Cloudflare Workers |
+| [`quran.in.th`](https://github.com/quran-th/quran.in.th) | Home page at [quran.in.th](https://quran.in.th), Astro on Cloudflare Workers |
 | `quran-api` | Hono REST API on Cloudflare Workers + D1 |
-| `quran-admin` | Contributor panel for translation correction |
-| `listen-quran` | Audio player at [listen.quran.in.th](https://listen.quran.in.th) |
+| [`contribute`](https://github.com/quran-th/contribute) | Contributor and proofing panel for translation correction |
+| [`listen.quran.in.th`](https://github.com/quran-th/listen.quran.in.th) | Audio player at [listen.quran.in.th](https://listen.quran.in.th) |
 
 The reader fetches surahs, translations and recitation data from `quran-api`; static assets (fonts, audio) are served from `assets.quran.in.th`.
 
@@ -91,4 +92,4 @@ Pushes to `main` run lint, then [semantic-release](https://semantic-release.gitb
 
 Contributions are welcome — code, translations and bug reports. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Found a wrong translation? Use the report button on the verse in the reader, or join the contributor panel (`quran-admin`).
+Found a wrong translation? Use the report button on the verse in the reader, or join the contributor panel (`contribute`).

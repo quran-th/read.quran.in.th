@@ -13,8 +13,8 @@ Thank you for helping make the Quran easier to read in Thai. This guide covers h
 Requires Node.js 20+.
 
 ```bash
-git clone git@github.com:quran-th/quran-web.git
-cd quran-web
+git clone git@github.com:quran-th/read.quran.in.th.git read-quran-in-th
+cd read-quran-in-th
 npm install
 cp .env.example .env
 npm run dev          # http://localhost:3000
