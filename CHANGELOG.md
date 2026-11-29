@@ -1,3 +1,9 @@
+## [1.39.1](https://github.com/quran-th/read.quran.in.th/compare/v1.39.0...v1.39.1) (2026-11-29)
+
+### Bug Fixes
+
+* keep shared card designs in Facebook previews, smaller share images, swipeable tools ([f440e20](https://github.com/quran-th/read.quran.in.th/commit/f440e20b84ef83bd7d180cb5802b0a6991022c4c))
+
 # [1.39.0](https://github.com/quran-th/read.quran.in.th/compare/v1.38.1...v1.39.0) (2026-11-29)
 
 ### Features
