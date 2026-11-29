@@ -1,3 +1,13 @@
+# [1.40.0](https://github.com/quran-th/read.quran.in.th/compare/v1.39.1...v1.40.0) (2026-11-29)
+
+### Bug Fixes
+
+* save share images to the phone's photo library ([c68b72c](https://github.com/quran-th/read.quran.in.th/commit/c68b72c42331c045b47ae75f647175695978e9b9))
+
+### Features
+
+* name share backgrounds after what they look like, and deepen the starry one ([6f8ac02](https://github.com/quran-th/read.quran.in.th/commit/6f8ac024a28ba8384080679267df0f14d21d16fb))
+
 ## [1.39.1](https://github.com/quran-th/read.quran.in.th/compare/v1.39.0...v1.39.1) (2026-11-29)
 
 ### Bug Fixes
