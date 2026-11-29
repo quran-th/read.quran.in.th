@@ -27,7 +27,7 @@ export const SHARE_PRESETS: SharePreset[] = [
   { id: 'dusk', background: { base: '#2b2150', blobs: ['#7b4f9e', '#e07a5f', '#3d5a80', '#f2a65a'], scrim: 0.1 }, text: '#ffffff' },
   { id: 'hereafter', background: { base: '#2b2f3a', blobs: ['#8a8f9c', '#3c4252', '#c9b48a', '#1c1f28'], scrim: 0.1 }, text: '#f3efe6' },
   { id: 'lonely', background: { base: '#3a4250', blobs: ['#5b6676', '#2a313d', '#6f7b8a', '#232933'], scrim: 0.06 }, text: '#e6eaef' },
-  { id: 'majesty', background: { base: '#141633', blobs: ['#2a2f6b', '#6b5a2e', '#1d2350', '#3b2f5e'] }, text: '#f2dfa6' },
+  { id: 'majesty', background: { base: '#080a1f', blobs: ['#2a2a6e', '#4b2d6b', '#0e1233', '#1c4766'] }, text: '#f2dfa6' },
   { id: 'night', background: { base: '#0e1524', blobs: ['#1f3358', '#174a5e', '#4b3466', '#0f2238'] }, text: '#f3e7c6' },
   { id: 'ember', background: { base: '#2a1512', blobs: ['#7a2e1f', '#3d1a14', '#a8552c', '#1c0d0b'] }, text: '#f6e6d8' },
   { id: 'hellfire', background: { base: '#120504', blobs: ['#2a0a06', '#4a0f0a', '#c2410c', '#7f1d1d'] }, text: '#fde8d4' },
