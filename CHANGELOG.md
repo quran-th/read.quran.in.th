@@ -1,3 +1,9 @@
+# [1.43.0](https://github.com/quran-th/read.quran.in.th/compare/v1.42.0...v1.43.0) (2026-11-29)
+
+### Features
+
+* include the ayah text when sharing the link on mobile ([8e24630](https://github.com/quran-th/read.quran.in.th/commit/8e2463024a29904ae6134fb1219bff337a0a8e88))
+
 # [1.42.0](https://github.com/quran-th/read.quran.in.th/compare/v1.41.0...v1.42.0) (2026-11-29)
 
 ### Features
