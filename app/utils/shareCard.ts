@@ -1,11 +1,13 @@
 import { thaiLineSegments } from '~/utils/thaiWordBreak'
 
-export type ShareCardFormat = 'story' | 'post' | 'square'
+export type ShareCardFormat = 'story' | 'post' | 'square' | 'landscape' | 'wide'
 
 export const SHARE_CARD_SIZES: Record<ShareCardFormat, { width: number; height: number }> = {
   story: { width: 1080, height: 1920 },
   post: { width: 1080, height: 1350 },
   square: { width: 1080, height: 1080 },
+  landscape: { width: 1440, height: 1080 },
+  wide: { width: 1920, height: 1080 },
 }
 
 export interface ShareCardBackground {
@@ -34,6 +36,8 @@ export interface ShareCardAyah {
 
 export interface ShareCardContent {
   surahName: string
+  /** Thai meaning of the surah name, drawn under the reference */
+  surahMeaning?: string
   surahNumber: number
   ayahs: ShareCardAyah[]
   sourceName?: string
@@ -46,6 +50,8 @@ export interface ShareCardStyle {
   showArabic: boolean
   showTranslation: boolean
   textScale: number
+  /** Translation token indexes that start a new line, chosen by the reader */
+  lineBreaks?: ReadonlySet<number>
 }
 
 /** The quran.in.th lockup: "quran" in bold, ".in.th" regular */
@@ -230,10 +236,14 @@ function drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number, bg:
 }
 
 /** Greedy wrap over pre-split tokens; joiner is what goes between tokens on one line */
-function wrapTokens(ctx: CanvasRenderingContext2D, tokens: string[], maxWidth: number, joiner: string) {
+function wrapTokens(ctx: CanvasRenderingContext2D, tokens: string[], maxWidth: number, joiner: string, breaks?: ReadonlySet<number>) {
   const lines: string[] = []
   let line = ''
-  for (const token of tokens) {
+  for (const [i, token] of tokens.entries()) {
+    if (breaks?.has(i) && line.trim()) {
+      lines.push(line.trimEnd())
+      line = ''
+    }
     const candidate = line ? line + joiner + token : token.trimStart()
     if (line && ctx.measureText(candidate.trimEnd()).width > maxWidth) {
       lines.push(line.trimEnd())
@@ -312,7 +322,8 @@ function wrapArabic(tokens: ArabicToken[], maxWidth: number, gap: number) {
   return lines
 }
 
-function thaiTokens(ayahs: ShareCardAyah[]) {
+/** Translation split into the units the card wraps on; line breaks are indexes into this list */
+export function thaiTokens(ayahs: ShareCardAyah[]) {
   const many = ayahs.length > 1
   const tokens: string[] = []
   ayahs.forEach((ayah, i) => {
@@ -361,7 +372,8 @@ export function renderShareCard(
   drawBackground(ctx, W, H, style.background)
 
   const isStory = style.format === 'story'
-  const pad = Math.round(W * 0.09)
+  // Text column caps at 1200px so translation lines on wide cards stay a readable length
+  const pad = Math.round(Math.max(W * 0.09, (W - 1200) / 2))
   const maxWidth = W - pad * 2
   const text = style.textColor
 
@@ -369,7 +381,7 @@ export function renderShareCard(
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
 
-  // Header: brand mark, then surah and ayah reference
+  // Header: brand mark
   const headerY = isStory ? 170 : 96
   const brandPx = 46
   ctx.direction = 'ltr'
@@ -394,11 +406,6 @@ export function renderShareCard(
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
 
-  ctx.globalAlpha = 0.72
-  ctx.font = `400 32px ${THAI_FONT}`
-  const refY = headerY + 80
-  ctx.fillText(`ซูเราะห์${content.surahName} (${shareCardReference(content)})`, W / 2, refY)
-
   // Footer: translation source
   const footerY = H - (isStory ? 170 : 88)
   if (content.sourceName && style.showTranslation) {
@@ -410,7 +417,7 @@ export function renderShareCard(
   ctx.globalAlpha = 1
 
   // Body: shrink both blocks together until they fit between header and footer
-  const top = refY + (isStory ? 110 : 70)
+  const top = headerY + (isStory ? 150 : 100)
   const bottom = footerY - (isStory ? 110 : 70)
   const avail = bottom - top
   const arTokens = style.showArabic ? arabicTokens(content.ayahs) : []
@@ -422,12 +429,18 @@ export function renderShareCard(
   let thLines: string[] = []
   let total = 0
   const gapFor = (a: number) => (arTokens.length && thTokens.length ? a * 0.8 : 0)
+  // Surah and ayah reference closes the body, at a fixed size
+  const refPx = 32
+  const refLine = refPx * 1.4
+  const numberPx = 26
+  const numberLine = numberPx * 1.5
+  const refGap = isStory ? 64 : 48
   for (;;) {
     arLines = arTokens.length ? wrapArabic(measureArabic(ctx, arTokens, arPx), maxWidth, arPx * ARABIC_GAP) : []
     ctx.direction = 'ltr'
     ctx.font = `400 ${thPx}px ${THAI_FONT}`
-    thLines = thTokens.length ? wrapTokens(ctx, thTokens, maxWidth, '') : []
-    total = arLines.length * arPx * ARABIC_LINE + gapFor(arPx) + thLines.length * thPx * THAI_LINE
+    thLines = thTokens.length ? wrapTokens(ctx, thTokens, maxWidth, '', style.lineBreaks) : []
+    total = arLines.length * arPx * ARABIC_LINE + gapFor(arPx) + thLines.length * thPx * THAI_LINE + refGap + refLine + numberLine
     if (total <= avail || (arPx <= MIN_ARABIC_PX && thPx <= MIN_THAI_PX)) break
     arPx = Math.max(MIN_ARABIC_PX, arPx * 0.94)
     thPx = Math.max(MIN_THAI_PX, thPx * 0.94)
@@ -460,6 +473,15 @@ export function renderShareCard(
     ctx.fillText(line, W / 2, y + (thPx * THAI_LINE) / 2)
     y += thPx * THAI_LINE
   }
+  y += refGap
+  ctx.globalAlpha = 0.72
+  ctx.font = `400 ${refPx}px ${THAI_FONT}`
+  const meaning = content.surahMeaning ? ` (${content.surahMeaning})` : ''
+  ctx.fillText(`ซูเราะห์${content.surahName}${meaning}`, W / 2, y + refLine / 2)
+  ctx.globalAlpha = 0.6
+  ctx.font = `400 ${numberPx}px ${THAI_FONT}`
+  ctx.fillText(shareCardReference(content), W / 2, y + refLine + numberLine / 2)
+  ctx.globalAlpha = 1
   ctx.restore()
 
   return { overflow }
