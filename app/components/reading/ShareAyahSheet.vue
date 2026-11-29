@@ -14,6 +14,7 @@ import {
   luminance,
   renderShareCard,
   shareCardReference,
+  stripFootnoteMarkers,
   thaiTokens,
 } from '~/utils/shareCard'
 
@@ -345,6 +346,12 @@ function shareTitle() {
   return `${props.surahName ?? ''} (${shareCardReference({ surahName: '', surahNumber: props.surahNumber, ayahs: ayahs.value })})`
 }
 
+// Pasted into a post on desktop, a bare link reads as spam; lead with the ayah and its reference
+function sharePostText() {
+  const text = ayahs.value.map((a) => stripFootnoteMarkers(a.translation)).filter(Boolean).join(' ')
+  return [text && `“${text}”`, shareTitle()].filter(Boolean).join('\n')
+}
+
 async function shareImage() {
   const file = imageBlob.value
   if (!file) return
@@ -394,7 +401,7 @@ async function shareLink() {
     await navigator.share({ title: shareTitle(), url }).catch(() => {})
     return
   }
-  await navigator.clipboard.writeText(url)
+  await navigator.clipboard.writeText(`${sharePostText()}\n\n${url}`)
   linkCopied.value = true
   setTimeout(() => (linkCopied.value = false), 2000)
 }
