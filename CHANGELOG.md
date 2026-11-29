@@ -1,3 +1,9 @@
+## [1.40.1](https://github.com/quran-th/read.quran.in.th/compare/v1.40.0...v1.40.1) (2026-11-29)
+
+### Bug Fixes
+
+* hide the share sheet on desktop after closing it ([4136735](https://github.com/quran-th/read.quran.in.th/commit/413673578ab5da5d2df9c82e66d55f07db461b6b))
+
 # [1.40.0](https://github.com/quran-th/read.quran.in.th/compare/v1.39.1...v1.40.0) (2026-11-29)
 
 ### Bug Fixes
