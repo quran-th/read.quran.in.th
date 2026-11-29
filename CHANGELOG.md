@@ -1,3 +1,9 @@
+# [1.42.0](https://github.com/quran-th/read.quran.in.th/compare/v1.41.0...v1.42.0) (2026-11-29)
+
+### Features
+
+* copy the ayah text with the link on desktop ([a28f746](https://github.com/quran-th/read.quran.in.th/commit/a28f746f3ab0eb8cb98c98679e1e75df3bb78361))
+
 # [1.41.0](https://github.com/quran-th/read.quran.in.th/compare/v1.40.2...v1.41.0) (2026-11-29)
 
 ### Features
