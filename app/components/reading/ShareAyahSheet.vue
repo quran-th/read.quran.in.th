@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuranVerseEntry } from '~/types/quran'
 import WheelPicker from '~/components/reading/WheelPicker.vue'
+import { SHARE_PRESETS } from '~/utils/sharePresets'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { DEFAULT_RECITER_ID, useRecitationStore } from '~/stores/recitationStore'
 import {
@@ -33,36 +34,6 @@ const recitation = useRecitationStore()
 
 /** More ayahs than this shrink the text past easy reading on a phone */
 const MAX_AYAHS = 10
-
-interface Preset {
-  id: string
-  background: ShareCardBackground
-  text: string
-}
-
-// Ordered light to dark, each tuned to a mood common in the Qur'an
-const presets: Preset[] = [
-  { id: 'nur', background: { base: '#f7f0dc', blobs: ['#fffaf0', '#f1dca6', '#fbefd0', '#e8d3a0'] }, text: '#3a2f1c' },
-  { id: 'dawn', background: { base: '#3d5f73', blobs: ['#e9a77f', '#3f8a8c', '#c7627a', '#f0c27b'], scrim: 0.12 }, text: '#ffffff' },
-  { id: 'blossom', background: { base: '#f6dcd6', blobs: ['#f3b7c3', '#fde3c3', '#cfe1ea', '#f0c9d8'] }, text: '#3b2a33' },
-  { id: 'forgiveness', background: { base: '#d9d1ea', blobs: ['#efe8f6', '#b9acd8', '#f2dfe6', '#c7d3ea'] }, text: '#2f2840' },
-  { id: 'paper', background: { base: '#f6f1e6', blobs: ['#ead9bd', '#dfe6d3', '#f3dccd', '#e6ddc9'] }, text: '#2b2925' },
-  { id: 'mist', background: { base: '#c9ced3', blobs: ['#e6e9ec', '#aab4bd', '#dde2e0', '#b8c2c8'] }, text: '#2a3038' },
-  { id: 'desert', background: { base: '#d1a473', blobs: ['#ecd0a6', '#b8794e', '#f3e0bf', '#a8643f'] }, text: '#2e1f14' },
-  { id: 'sage', background: { base: '#4d6b58', blobs: ['#9db59a', '#2f4437', '#c9b98f', '#6f8f7a'], scrim: 0.06 }, text: '#fbf8f1' },
-  { id: 'garden', background: { base: '#1f4d3a', blobs: ['#4f9a6b', '#a7c97f', '#173a2c', '#2f7a6a'], scrim: 0.08 }, text: '#f6f3e4' },
-  { id: 'rain', background: { base: '#2f5d66', blobs: ['#7fb7b0', '#3e7f7a', '#a9c8c0', '#25474f'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'lagoon', background: { base: '#16424d', blobs: ['#2a9d8f', '#9cc5a1', '#1d3557', '#e9c46a'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'sea', background: { base: '#0b2a3f', blobs: ['#145a7a', '#0f3d5c', '#2f8aa0', '#06192a'] }, text: '#e9f4f7' },
-  { id: 'dusk', background: { base: '#2b2150', blobs: ['#7b4f9e', '#e07a5f', '#3d5a80', '#f2a65a'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'hereafter', background: { base: '#2b2f3a', blobs: ['#8a8f9c', '#3c4252', '#c9b48a', '#1c1f28'], scrim: 0.1 }, text: '#f3efe6' },
-  { id: 'lonely', background: { base: '#3a4250', blobs: ['#5b6676', '#2a313d', '#6f7b8a', '#232933'], scrim: 0.06 }, text: '#e6eaef' },
-  { id: 'majesty', background: { base: '#141633', blobs: ['#2a2f6b', '#6b5a2e', '#1d2350', '#3b2f5e'] }, text: '#f2dfa6' },
-  { id: 'night', background: { base: '#0e1524', blobs: ['#1f3358', '#174a5e', '#4b3466', '#0f2238'] }, text: '#f3e7c6' },
-  { id: 'ember', background: { base: '#2a1512', blobs: ['#7a2e1f', '#3d1a14', '#a8552c', '#1c0d0b'] }, text: '#f6e6d8' },
-  { id: 'hellfire', background: { base: '#120504', blobs: ['#2a0a06', '#4a0f0a', '#c2410c', '#7f1d1d'] }, text: '#fde8d4' },
-  { id: 'despair', background: { base: '#0b0c0f', blobs: ['#1a1d24', '#121418', '#22262e', '#08090b'] }, text: '#c9ccd3' },
-]
 
 const textSwatches = ['#ffffff', '#fbf3dc', '#f0d28c', '#2b2925', '#3f5848', '#4a2f3d']
 
@@ -153,10 +124,10 @@ const linkCopied = ref(false)
 const background = computed<ShareCardBackground>(() =>
   presetId.value === 'custom'
     ? backgroundFromColor(customBg.value)
-    : presets.find((p) => p.id === presetId.value)!.background,
+    : SHARE_PRESETS.find((p) => p.id === presetId.value)!.background,
 )
 const autoText = computed(() => {
-  if (presetId.value !== 'custom') return presets.find((p) => p.id === presetId.value)!.text
+  if (presetId.value !== 'custom') return SHARE_PRESETS.find((p) => p.id === presetId.value)!.text
   return luminance(customBg.value) > 0.4 ? '#2b2925' : '#ffffff'
 })
 const textColor = computed(() => customText.value ?? autoText.value)
@@ -335,6 +306,9 @@ function shareUrl() {
   if (sourceId.value && !source?.is_default) params.set('translation', String(sourceId.value))
   if (recitation.reciterId !== DEFAULT_RECITER_ID) params.set('reciter', String(recitation.reciterId))
   // The design rides along so the link preview (og:image) shows this card
+  if (toAyah.value > fromAyah.value) params.set('to', String(toAyah.value))
+  params.set('bg', presetId.value === 'custom' ? customBg.value.slice(1).toLowerCase() : presetId.value)
+  if (customText.value) params.set('tc', customText.value.slice(1).toLowerCase())
   const query = params.toString()
   return `${window.location.origin}/${props.surahNumber}/${fromAyah.value}${query ? `?${query}` : ''}`
 }
@@ -576,7 +550,7 @@ async function shareLink() {
 
         <div v-else-if="activeTool === 'background'" class="grid grid-cols-7 justify-items-center gap-y-2.5 py-1">
           <button
-            v-for="p in presets"
+            v-for="p in SHARE_PRESETS"
             :key="p.id"
             class="size-9 rounded-full shadow-sm transition"
             :class="presetId === p.id ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"

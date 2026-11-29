@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { designColors, designFromQuery } from "~/utils/sharePresets";
 import { storeToRefs } from "pinia";
 import { onMounted, onBeforeUnmount, ref, watch, computed, nextTick, resolveComponent } from "vue";
 import { useQuranStore } from "~/stores/quranStore";
@@ -794,11 +795,38 @@ const pageDescription = computed(() => {
   return `${where}${quote} อ่านพร้อมคำแปลภาษาไทยและฟังเสียงอ่านอัลกุรอาน`;
 });
 
+// Link preview card, drawn by the quran-og worker. A shared link carries the card's design
+// (?to=&bg=&tc=, from the share sheet); a plain link gets the default card for its section.
+const { public: { ogBaseUrl } } = useRuntimeConfig();
+const ogImage = computed(() => {
+  const from = ayahParam ?? currentPageInfo.value?.verseFrom ?? 1;
+  const params = new URLSearchParams();
+  const toRaw = Number(route.query.to);
+  const versesCount = currentSurah.value?.verses_count ?? from;
+  if (Number.isInteger(toRaw) && toRaw > from) params.set("to", String(Math.min(toRaw, from + 9, versesCount)));
+  if (sourceParam) params.set("t", String(sourceParam));
+  const design = designFromQuery(route.query.bg, route.query.tc);
+  if (design) {
+    const { background, text } = designColors(design);
+    params.set("bg", [background.base, ...background.blobs].map((c) => c.slice(1)).join("."));
+    if (background.scrim) params.set("s", String(Math.round(background.scrim * 100)));
+    params.set("tc", text.slice(1));
+  }
+  const query = params.toString();
+  return `${ogBaseUrl}/${surahId}/${from}.jpg${query ? `?${query}` : ""}`;
+});
+
 useSeoMeta({
   title: pageTitle,
   ogTitle: pageTitle,
   description: pageDescription,
   ogDescription: pageDescription,
+  ogImage,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: "image/jpeg",
+  ogImageAlt: pageTitle,
+  twitterImage: ogImage,
 })
 
 // From site config, not the request: ISR would bake in whichever host first asked for the page
