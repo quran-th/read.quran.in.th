@@ -1,3 +1,10 @@
+# [1.38.0](https://github.com/quran-th/read.quran.in.th/compare/v1.37.0...v1.38.0) (2026-11-29)
+
+### Features
+
+* give the share image a desktop layout, more sizes and manual line breaks ([692c06c](https://github.com/quran-th/read.quran.in.th/commit/692c06c61071f90c5ba604ab3557f443e1991d13))
+* show each shared ayah's card as its link preview ([0bc917b](https://github.com/quran-th/read.quran.in.th/commit/0bc917bb45ccda9271de680b28f0c31e41ed39ae))
+
 # [1.37.0](https://github.com/quran-th/read.quran.in.th/compare/v1.36.0...v1.37.0) (2026-11-29)
 
 ### Features
