@@ -393,14 +393,18 @@
     "bg_forgiveness": "การอภัย",
     "bg_mist": "ความอดทน",
     "bg_desert": "ผืนทราย",
-    "bg_garden": "สวนสวรรค์",
+    "bg_garden": "สวนเขียวขจี",
+    "bg_firdaus": "ใบไม้ผลิ",
+    "bg_orchard": "สวนผลไม้",
+    "bg_rivers": "ธารน้ำใส",
+    "bg_shade": "ร่มไม้",
     "bg_rain": "ฝนชุบชีวิต",
     "bg_sea": "ห้วงสมุทร",
     "bg_majesty": "ความยิ่งใหญ่",
     "bg_ember": "คำเตือน",
-    "bg_hereafter": "วันปรโลก",
+    "bg_hereafter": "ฟ้าครึ้ม",
     "bg_lonely": "ความเดียวดาย",
-    "bg_hellfire": "ไฟนรก",
+    "bg_hellfire": "เปลวเพลิง",
     "bg_despair": "ความมืดมน"
   }
 }
