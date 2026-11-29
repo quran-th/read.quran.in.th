@@ -1,3 +1,9 @@
+## [1.40.2](https://github.com/quran-th/read.quran.in.th/compare/v1.40.1...v1.40.2) (2026-11-29)
+
+### Bug Fixes
+
+* copy and download instead of the system share menu on desktop ([0a27ca8](https://github.com/quran-th/read.quran.in.th/commit/0a27ca8dcd584ecc08a6e97141a8366b41fd1d43))
+
 ## [1.40.1](https://github.com/quran-th/read.quran.in.th/compare/v1.40.0...v1.40.1) (2026-11-29)
 
 ### Bug Fixes
