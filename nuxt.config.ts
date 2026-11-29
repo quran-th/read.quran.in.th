@@ -34,12 +34,16 @@ export default defineNuxtConfig({
 
   // Surah reader lives at /1…/114 (+ /N/{ayah}); enumerated so ISR never
   // covers /api, /page or static assets
-  routeRules: Object.fromEntries(
-    Array.from({ length: 114 }, (_, i) => i + 1).flatMap((id) => [
-      [`/${id}`, { isr: 3600 }],
-      [`/${id}/**`, { isr: 3600 }],
-    ]),
-  ),
+  routeRules: {
+    // Crawlers enter here; cached so each visit doesn't hit the API for the surah list
+    '/': { isr: 3600 },
+    ...Object.fromEntries(
+      Array.from({ length: 114 }, (_, i) => i + 1).flatMap((id) => [
+        [`/${id}`, { isr: 3600 }],
+        [`/${id}/**`, { isr: 3600 }],
+      ]),
+    ),
+  },
 
   modules: [
     "nitro-cloudflare-dev",

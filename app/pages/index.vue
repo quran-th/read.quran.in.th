@@ -34,7 +34,20 @@
 </template>
 
 <script setup lang="ts">
+import type { Surah } from '~/stores/quranStore'
+import { useQuranStore } from '~/stores/quranStore'
+
 const activeTab = ref<'surah' | 'juz'>('surah')
+
+// Server-rendered so crawlers find a link to every surah; the list used to load only in the browser
+const apiFetch = useQuranApiFetch()
+const quranStore = useQuranStore()
+const { data: surahsData } = await useAsyncData('all-surahs', () =>
+  apiFetch<{ success: boolean; data: Surah[] }>('/surahs'),
+)
+if (surahsData.value?.success && quranStore.surahs.length === 0) {
+  quranStore.surahs = surahsData.value.data
+}
 
 useSeoMeta({
   title: 'อัลกุรอาน - อัลกุรอานพร้อมคำแปลภาษาไทย',
