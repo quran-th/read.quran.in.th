@@ -346,7 +346,7 @@ function shareTitle() {
   return `${props.surahName ?? ''} (${shareCardReference({ surahName: '', surahNumber: props.surahNumber, ayahs: ayahs.value })})`
 }
 
-// Pasted into a post on desktop, a bare link reads as spam; lead with the ayah and its reference
+// A bare link reads as spam in a post or chat; lead with the ayah and its reference
 function sharePostText() {
   const text = ayahs.value.map((a) => stripFootnoteMarkers(a.translation)).filter(Boolean).join(' ')
   return [text && `“${text}”`, shareTitle()].filter(Boolean).join('\n')
@@ -398,7 +398,7 @@ async function copyImage() {
 async function shareLink() {
   const url = shareUrl()
   if (navigator.share && isTouch()) {
-    await navigator.share({ title: shareTitle(), url }).catch(() => {})
+    await navigator.share({ title: shareTitle(), text: sharePostText(), url }).catch(() => {})
     return
   }
   await navigator.clipboard.writeText(`${sharePostText()}\n\n${url}`)
