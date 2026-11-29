@@ -35,3 +35,8 @@ export function useSpreadMode() {
 export function usePaneMode() {
   return useMediaQuery(PANE_QUERY)
 }
+
+/** True from Tailwind's lg breakpoint up, where a dialog has room for a side panel. False during SSR. */
+export function useDesktopLayout() {
+  return useMediaQuery('(min-width: 64rem)')
+}

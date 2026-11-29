@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuranVerseEntry } from '~/types/quran'
 import WheelPicker from '~/components/reading/WheelPicker.vue'
+import { SHARE_PRESETS } from '~/utils/sharePresets'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { DEFAULT_RECITER_ID, useRecitationStore } from '~/stores/recitationStore'
 import {
@@ -13,6 +14,7 @@ import {
   luminance,
   renderShareCard,
   shareCardReference,
+  thaiTokens,
 } from '~/utils/shareCard'
 
 const props = defineProps<{
@@ -33,44 +35,15 @@ const recitation = useRecitationStore()
 /** More ayahs than this shrink the text past easy reading on a phone */
 const MAX_AYAHS = 10
 
-interface Preset {
-  id: string
-  background: ShareCardBackground
-  text: string
-}
-
-// Ordered light to dark, each tuned to a mood common in the Qur'an
-const presets: Preset[] = [
-  { id: 'nur', background: { base: '#f7f0dc', blobs: ['#fffaf0', '#f1dca6', '#fbefd0', '#e8d3a0'] }, text: '#3a2f1c' },
-  { id: 'dawn', background: { base: '#3d5f73', blobs: ['#e9a77f', '#3f8a8c', '#c7627a', '#f0c27b'], scrim: 0.12 }, text: '#ffffff' },
-  { id: 'blossom', background: { base: '#f6dcd6', blobs: ['#f3b7c3', '#fde3c3', '#cfe1ea', '#f0c9d8'] }, text: '#3b2a33' },
-  { id: 'forgiveness', background: { base: '#d9d1ea', blobs: ['#efe8f6', '#b9acd8', '#f2dfe6', '#c7d3ea'] }, text: '#2f2840' },
-  { id: 'paper', background: { base: '#f6f1e6', blobs: ['#ead9bd', '#dfe6d3', '#f3dccd', '#e6ddc9'] }, text: '#2b2925' },
-  { id: 'mist', background: { base: '#c9ced3', blobs: ['#e6e9ec', '#aab4bd', '#dde2e0', '#b8c2c8'] }, text: '#2a3038' },
-  { id: 'desert', background: { base: '#d1a473', blobs: ['#ecd0a6', '#b8794e', '#f3e0bf', '#a8643f'] }, text: '#2e1f14' },
-  { id: 'sage', background: { base: '#4d6b58', blobs: ['#9db59a', '#2f4437', '#c9b98f', '#6f8f7a'], scrim: 0.06 }, text: '#fbf8f1' },
-  { id: 'garden', background: { base: '#1f4d3a', blobs: ['#4f9a6b', '#a7c97f', '#173a2c', '#2f7a6a'], scrim: 0.08 }, text: '#f6f3e4' },
-  { id: 'rain', background: { base: '#2f5d66', blobs: ['#7fb7b0', '#3e7f7a', '#a9c8c0', '#25474f'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'lagoon', background: { base: '#16424d', blobs: ['#2a9d8f', '#9cc5a1', '#1d3557', '#e9c46a'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'sea', background: { base: '#0b2a3f', blobs: ['#145a7a', '#0f3d5c', '#2f8aa0', '#06192a'] }, text: '#e9f4f7' },
-  { id: 'dusk', background: { base: '#2b2150', blobs: ['#7b4f9e', '#e07a5f', '#3d5a80', '#f2a65a'], scrim: 0.1 }, text: '#ffffff' },
-  { id: 'hereafter', background: { base: '#2b2f3a', blobs: ['#8a8f9c', '#3c4252', '#c9b48a', '#1c1f28'], scrim: 0.1 }, text: '#f3efe6' },
-  { id: 'lonely', background: { base: '#3a4250', blobs: ['#5b6676', '#2a313d', '#6f7b8a', '#232933'], scrim: 0.06 }, text: '#e6eaef' },
-  { id: 'majesty', background: { base: '#141633', blobs: ['#2a2f6b', '#6b5a2e', '#1d2350', '#3b2f5e'] }, text: '#f2dfa6' },
-  { id: 'night', background: { base: '#0e1524', blobs: ['#1f3358', '#174a5e', '#4b3466', '#0f2238'] }, text: '#f3e7c6' },
-  { id: 'ember', background: { base: '#2a1512', blobs: ['#7a2e1f', '#3d1a14', '#a8552c', '#1c0d0b'] }, text: '#f6e6d8' },
-  { id: 'hellfire', background: { base: '#120504', blobs: ['#2a0a06', '#4a0f0a', '#c2410c', '#7f1d1d'] }, text: '#fde8d4' },
-  { id: 'despair', background: { base: '#0b0c0f', blobs: ['#1a1d24', '#121418', '#22262e', '#08090b'] }, text: '#c9ccd3' },
-]
-
 const textSwatches = ['#ffffff', '#fbf3dc', '#f0d28c', '#2b2925', '#3f5848', '#4a2f3d']
 
-type Tool = 'ayahs' | 'source' | 'show' | 'format' | 'size' | 'background' | 'text'
+type Tool = 'ayahs' | 'source' | 'show' | 'lines' | 'format' | 'size' | 'background' | 'text'
 const tools: { id: Tool; icon?: string[] }[] = [
   { id: 'ayahs', icon: ['M4 6h16', 'M4 12h16', 'M4 18h10'] },
   { id: 'source', icon: ['m5 8 6 6', 'm4 14 6-6 2-3', 'M2 5h12', 'M7 2h1', 'm22 22-5-10-5 10', 'M14 18h6'] },
   { id: 'show', icon: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'] },
-  { id: 'format', icon: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'] },
+  { id: 'lines', icon: ['M3 6h18', 'M3 12h15a3 3 0 1 1 0 6h-4', 'm16 16-2 2 2 2', 'M3 18h7'] },
+  { id: 'format', icon: ['M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z'] },
   { id: 'size', icon: ['M3 18 7.5 6 12 18', 'M4.6 14h5.8', 'M14 18l3.5-9 3.5 9', 'M15.2 15h4.6'] },
   { id: 'background' },
   { id: 'text' },
@@ -82,7 +55,19 @@ const chromeHidden = ref(false)
 const glassButton = 'bg-white/18 text-white backdrop-blur-xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.55),inset_0_0_0_1px_rgba(255,255,255,0.22),0_8px_24px_-8px_rgba(0,0,0,0.4)] hover:bg-white/28'
 const glassButtonActive = 'bg-white/85 text-ink backdrop-blur-xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),inset_0_0_0_1px_rgba(255,255,255,0.6),0_8px_24px_-8px_rgba(0,0,0,0.45)]'
 const glassPanel = 'bg-white/62 text-ink backdrop-blur-2xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),inset_0_0_0_1px_rgba(255,255,255,0.5),0_16px_40px_-12px_rgba(0,0,0,0.5)]'
+const deskButton = 'bg-paper-tray/60 text-ink-icon hover:bg-paper-tray hover:text-ink'
+const deskButtonActive = 'bg-sage-600 text-white shadow-sm'
+
+// Desktop moves the controls into a side panel beside the preview instead of over it
+const isDesktop = useDesktopLayout()
+const chromeButton = computed(() => (isDesktop.value ? deskButton : glassButton))
+const toolButton = (id: Tool) =>
+  activeTool.value === id
+    ? (isDesktop.value ? deskButtonActive : glassButtonActive)
+    : (isDesktop.value ? deskButton : glassButton)
+
 function onPreviewTap() {
+  if (isDesktop.value) return
   if (activeTool.value) activeTool.value = null
   else chromeHidden.value = true
 }
@@ -95,10 +80,13 @@ function meshCss(bg: ShareCardBackground) {
   return `radial-gradient(circle at 15% 15%, ${a}, transparent 60%), radial-gradient(circle at 95% 45%, ${b}, transparent 60%), radial-gradient(circle at 20% 85%, ${c}, transparent 60%), radial-gradient(circle at 85% 100%, ${d ?? c}, transparent 60%), ${bg.base}`
 }
 
-const formats: { id: ShareCardFormat; ratio: string }[] = [
-  { id: 'story', ratio: '9:16' },
-  { id: 'post', ratio: '4:5' },
-  { id: 'square', ratio: '1:1' },
+// icon is the ratio drawn as a small outline, in px
+const formats: { id: ShareCardFormat; ratio: string; icon: [number, number] }[] = [
+  { id: 'story', ratio: '9:16', icon: [14, 24] },
+  { id: 'post', ratio: '4:5', icon: [19, 24] },
+  { id: 'square', ratio: '1:1', icon: [22, 22] },
+  { id: 'landscape', ratio: '4:3', icon: [26, 20] },
+  { id: 'wide', ratio: '16:9', icon: [28, 16] },
 ]
 
 const textScales = [
@@ -121,8 +109,11 @@ const customText = ref<string | null>(null)
 const showArabic = ref(true)
 const showTranslation = ref(true)
 const textScale = ref(1)
+/** Reader-chosen breaks: only where lines start changes, never the words themselves */
+const lineBreaks = ref<ReadonlySet<number>>(new Set())
 
 const versesCount = ref<number>(0)
+const surahMeaning = ref<string | undefined>()
 const ayahs = ref<ShareCardAyah[]>([])
 const loading = ref(false)
 const loadError = ref(false)
@@ -133,13 +124,22 @@ const linkCopied = ref(false)
 const background = computed<ShareCardBackground>(() =>
   presetId.value === 'custom'
     ? backgroundFromColor(customBg.value)
-    : presets.find((p) => p.id === presetId.value)!.background,
+    : SHARE_PRESETS.find((p) => p.id === presetId.value)!.background,
 )
 const autoText = computed(() => {
-  if (presetId.value !== 'custom') return presets.find((p) => p.id === presetId.value)!.text
+  if (presetId.value !== 'custom') return SHARE_PRESETS.find((p) => p.id === presetId.value)!.text
   return luminance(customBg.value) > 0.4 ? '#2b2925' : '#ffffff'
 })
 const textColor = computed(() => customText.value ?? autoText.value)
+
+const lineTokens = computed(() => thaiTokens(ayahs.value).map((token) => token.replace(/\u00A0/g, ' ')))
+function toggleBreak(i: number) {
+  const next = new Set(lineBreaks.value)
+  if (next.has(i)) next.delete(i)
+  else next.add(i)
+  lineBreaks.value = next
+}
+watch(ayahs, () => (lineBreaks.value = new Set()))
 
 const sourceName = computed(() => readerSettings.translationSources.find((s) => s.id === sourceId.value)?.name)
 const ayahOptions = computed(() => Array.from({ length: versesCount.value }, (_, i) => i + 1))
@@ -158,6 +158,10 @@ function toggleArabic() {
   if (showArabic.value && !showTranslation.value) return
   showArabic.value = !showArabic.value
 }
+const showRows = computed(() => [
+  { id: 'arabic', on: showArabic.value, locked: showArabic.value && !showTranslation.value, toggle: toggleArabic },
+  { id: 'translation', on: showTranslation.value, locked: showTranslation.value && !showArabic.value, toggle: toggleTranslation },
+])
 function toggleTranslation() {
   if (showTranslation.value && !showArabic.value) return
   showTranslation.value = !showTranslation.value
@@ -176,7 +180,7 @@ function surahWords(surah: number) {
 }
 
 interface ApiVerse { verseNumber: number; content: string; translation: string }
-interface ApiSurah { verses_count: number; sourceId: number; verses: ApiVerse[] }
+interface ApiSurah { verses_count: number; sourceId: number; name_meaning_thai?: string; verses: ApiVerse[] }
 
 let loadToken = 0
 async function loadAyahs() {
@@ -198,6 +202,7 @@ async function loadAyahs() {
     if (token !== loadToken) return
     if (!res.success) throw new Error('surah fetch failed')
     versesCount.value = res.data.verses_count
+    surahMeaning.value = res.data.name_meaning_thai || undefined
     if (sourceId.value === undefined) sourceId.value = res.data.sourceId
     const byNumber = new Map(words.map((v) => [v.verse_number, v.words]))
     const next = res.data.verses.map<ShareCardAyah>((v) => ({
@@ -228,7 +233,7 @@ function draw() {
   if (!canvas.value || !ayahs.value.length) return
   const result = renderShareCard(
     canvas.value,
-    { surahName: props.surahName ?? '', surahNumber: props.surahNumber, ayahs: ayahs.value, sourceName: sourceName.value },
+    { surahName: props.surahName ?? '', surahMeaning: surahMeaning.value, surahNumber: props.surahNumber, ayahs: ayahs.value, sourceName: sourceName.value },
     {
       format: format.value,
       background: background.value,
@@ -236,6 +241,7 @@ function draw() {
       showArabic: showArabic.value,
       showTranslation: showTranslation.value,
       textScale: textScale.value,
+      lineBreaks: lineBreaks.value,
     },
   )
   overflow.value = result.overflow
@@ -252,13 +258,13 @@ function draw() {
 
 function fileName() {
   const range = fromAyah.value === toAyah.value ? `${fromAyah.value}` : `${fromAyah.value}-${toAyah.value}`
-  return `quran-${props.surahNumber}-${range}.png`
+  return `quran-in-th-${props.surahNumber}-${range}.png`
 }
 
 watch([fromAyah, toAyah, sourceId], () => {
   if (props.visible) loadAyahs()
 })
-watch([ayahs, format, background, textColor, showArabic, showTranslation, textScale, sourceName], () => draw(), { flush: 'post' })
+watch([ayahs, format, background, textColor, showArabic, showTranslation, textScale, sourceName, lineBreaks], () => draw(), { flush: 'post' })
 
 watch(() => props.visible, async (open) => {
   const root = document.documentElement
@@ -299,6 +305,10 @@ function shareUrl() {
   const source = readerSettings.translationSources.find((s) => s.id === sourceId.value)
   if (sourceId.value && !source?.is_default) params.set('translation', String(sourceId.value))
   if (recitation.reciterId !== DEFAULT_RECITER_ID) params.set('reciter', String(recitation.reciterId))
+  // The design rides along so the link preview (og:image) shows this card
+  if (toAyah.value > fromAyah.value) params.set('to', String(toAyah.value))
+  params.set('bg', presetId.value === 'custom' ? customBg.value.slice(1).toLowerCase() : presetId.value)
+  if (customText.value) params.set('tc', customText.value.slice(1).toLowerCase())
   const query = params.toString()
   return `${window.location.origin}/${props.surahNumber}/${fromAyah.value}${query ? `?${query}` : ''}`
 }
@@ -345,12 +355,12 @@ async function shareLink() {
   <dialog
     ref="sheet"
     aria-labelledby="share-sheet-title"
-    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#1c1b18] p-0 text-ink backdrop:bg-black/60 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(94dvh,60rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:shadow-2xl"
+    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#1c1b18] p-0 text-ink backdrop:bg-black/60 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(94dvh,60rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:shadow-2xl lg:grid lg:h-[min(90dvh,48rem)] lg:w-[min(94vw,66rem)] lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem] lg:bg-paper-surround"
     @cancel.prevent="close"
   >
     <!-- Full-bleed preview; tapping it closes the open tool, or hides every control -->
     <div
-      class="absolute inset-0 flex items-center justify-center px-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+      class="absolute inset-0 flex items-center justify-center px-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:relative lg:inset-auto lg:min-h-0 lg:p-8"
       @click="onPreviewTap"
     >
       <canvas
@@ -359,10 +369,10 @@ async function shareLink() {
         width="1080"
         height="1920"
       />
-      <div v-if="loading && !ayahs.length" class="absolute inset-0 grid place-items-center text-white/80">
+      <div v-if="loading && !ayahs.length" class="absolute inset-0 grid place-items-center text-white/80 lg:text-ink-muted">
         <InkSpinner />
       </div>
-      <div v-if="loadError" class="absolute inset-0 grid place-items-center px-10 text-center text-sm text-white/80">
+      <div v-if="loadError" class="absolute inset-0 grid place-items-center px-10 text-center text-sm text-white/80 lg:text-ink-muted">
         {{ t('shareImage.load_error') }}
       </div>
     </div>
@@ -373,15 +383,15 @@ async function shareLink() {
       enter-active-class="transition-opacity duration-200"
       leave-active-class="transition-opacity duration-150"
     >
-      <div v-show="!chromeHidden" class="pointer-events-none absolute inset-0 flex flex-col">
+      <div v-show="!chromeHidden || isDesktop" class="pointer-events-none absolute inset-0 flex flex-col lg:pointer-events-auto lg:static lg:min-h-0 lg:bg-paper-pill lg:shadow-[-12px_0_32px_-20px_rgba(70,55,30,0.35)]">
         <!-- Top bar -->
-        <div class="pointer-events-auto flex items-center gap-2 bg-linear-to-b from-black/45 to-transparent px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-6">
-          <button class="grid size-10 place-items-center rounded-full text-white" :class="glassButton" :aria-label="t('shareImage.close')" @click="close">
+        <div class="pointer-events-auto flex items-center gap-2 bg-linear-to-b from-black/45 to-transparent px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-6 lg:bg-none lg:px-5 lg:pt-5 lg:pb-3">
+          <button class="grid size-10 place-items-center rounded-full lg:order-last" :class="chromeButton" :aria-label="t('shareImage.close')" @click="close">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
-          <h2 id="share-sheet-title" tabindex="-1" class="flex-1 text-[0.9375rem] font-semibold text-white outline-none [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]">{{ t('shareImage.title') }}</h2>
+          <h2 id="share-sheet-title" tabindex="-1" class="flex-1 text-[0.9375rem] font-semibold text-white outline-none [text-shadow:0_1px_6px_rgba(0,0,0,0.4)] lg:text-base lg:text-ink lg:[text-shadow:none]">{{ t('shareImage.title') }}</h2>
           <button
-            class="grid size-10 place-items-center rounded-full text-white" :class="glassButton"
+            class="grid size-10 place-items-center rounded-full" :class="chromeButton"
             :aria-label="linkCopied ? t('shareImage.link_copied') : t('shareImage.share_link')"
             :title="linkCopied ? t('shareImage.link_copied') : t('shareImage.share_link')"
             @click="shareLink"
@@ -390,7 +400,8 @@ async function shareLink() {
             <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
           </button>
           <button
-            class="grid size-10 place-items-center rounded-full text-white disabled:opacity-40" :class="glassButton"
+            v-if="!isDesktop || canShareFiles"
+            class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
             :disabled="!imageBlob"
             :aria-label="t('shareImage.save_image')"
             :title="t('shareImage.save_image')"
@@ -400,16 +411,21 @@ async function shareLink() {
           </button>
         </div>
 
-        <p v-if="overflow" class="pointer-events-auto mx-auto mt-1 max-w-[20rem] rounded-xl bg-black/55 px-3 py-2 text-center text-xs text-white backdrop-blur-md">{{ t(format === 'story' ? 'shareImage.too_long_story' : 'shareImage.too_long') }}</p>
+        <p v-if="overflow" class="pointer-events-auto mx-auto mt-1 max-w-[20rem] rounded-xl bg-black/55 px-3 py-2 text-center text-xs text-white backdrop-blur-md lg:mx-5 lg:mt-0 lg:mb-2 lg:max-w-none lg:bg-paper-tint lg:text-left lg:text-ink-soft lg:backdrop-blur-none">{{ t(format === 'story' ? 'shareImage.too_long_story' : 'shareImage.too_long') }}</p>
 
-        <div class="flex-1" />
+        <div class="flex-1 lg:hidden" />
 
-        <!-- Bottom controls -->
-        <div class="pointer-events-auto bg-linear-to-t from-black/50 via-black/25 to-transparent pt-10 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          <div v-if="activeTool" class="mx-3 mb-3 rounded-[1.75rem] p-3.5" :class="glassPanel">
+        <!-- Bottom controls; the side panel on desktop -->
+        <div class="pointer-events-auto bg-linear-to-t from-black/50 via-black/25 to-transparent pt-10 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:bg-none lg:pt-0 lg:pb-5">
+          <div class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:[scrollbar-width:none]">
+          <section
+            v-if="activeTool"
+            :class="isDesktop ? 'px-2 py-3' : ['mx-3 mb-3 rounded-[1.75rem] p-3.5', glassPanel]"
+          >
         <div class="mb-2 flex items-baseline justify-between px-1">
           <p class="text-[13px] font-semibold text-ink">{{ t(`shareImage.tool_${activeTool}`) }}</p>
           <p v-if="activeTool === 'background'" class="text-xs text-ink-muted">{{ t(presetId === 'custom' ? 'shareImage.custom_bg' : `shareImage.bg_${presetId}`) }}</p>
+          <p v-if="activeTool === 'text'" class="text-xs text-ink-muted">{{ t(customText === null ? 'shareImage.auto' : 'shareImage.custom_text_short') }}</p>
           <p v-if="activeTool === 'ayahs'" class="text-xs text-ink-muted tabular-nums">
             {{ fromAyah === toAyah ? t('shareImage.range_one', { n: fromAyah }) : t('shareImage.range_many', { from: fromAyah, to: toAyah, count: toAyah - fromAyah + 1 }) }}
           </p>
@@ -443,7 +459,7 @@ async function shareLink() {
             <button
               role="option"
               :aria-selected="src.id === sourceId"
-              class="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition"
+              class="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-sage-600"
               :class="src.id === sourceId ? 'bg-white/80 font-medium text-ink shadow-sm' : 'text-ink-soft hover:bg-white/40'"
               @click="sourceId = src.id"
             >
@@ -453,29 +469,73 @@ async function shareLink() {
           </li>
         </ul>
 
-        <div v-else-if="activeTool === 'show'" class="flex rounded-full bg-black/[0.07] p-1">
+        <div v-else-if="activeTool === 'show'" class="flex flex-col gap-1">
           <button
-            class="flex-1 rounded-full py-2 text-sm transition"
-            :class="showArabic ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-soft'"
-            :aria-pressed="showArabic"
-            @click="toggleArabic"
-          >{{ t('shareImage.arabic') }}</button>
-          <button
-            class="flex-1 rounded-full py-2 text-sm transition"
-            :class="showTranslation ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-soft'"
-            :aria-pressed="showTranslation"
-            @click="toggleTranslation"
-          >{{ t('shareImage.translation') }}</button>
+            v-for="row in showRows"
+            :key="row.id"
+            role="switch"
+            :aria-checked="row.on"
+            :aria-disabled="row.locked"
+            class="flex items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm text-ink outline-none transition hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-sage-600 aria-disabled:cursor-default aria-disabled:hover:bg-transparent"
+            @click="row.toggle"
+          >
+            {{ t(`shareImage.${row.id}`) }}
+            <span
+              class="relative h-7 w-12 shrink-0 rounded-full transition-colors"
+              :class="[row.on ? 'bg-sage-600' : 'bg-black/15', row.locked && 'opacity-50']"
+            >
+              <span
+                class="absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform"
+                :class="row.on && 'translate-x-5'"
+              />
+            </span>
+          </button>
         </div>
 
-        <div v-else-if="activeTool === 'format'" class="flex rounded-full bg-black/[0.07] p-1">
+        <div v-else-if="activeTool === 'lines'">
+          <p v-if="!showTranslation" class="px-1 py-2 text-xs text-ink-muted">{{ t('shareImage.lines_need_translation') }}</p>
+          <template v-else>
+            <p class="px-1 pb-2 text-[11px] text-ink-muted">{{ t('shareImage.lines_hint') }}</p>
+            <div class="max-h-48 overflow-y-auto overscroll-contain rounded-2xl bg-white/55 px-3 py-2.5 text-sm leading-8 text-ink [scrollbar-width:none]">
+              <template v-for="(token, i) in lineTokens" :key="i">
+                <br v-if="lineBreaks.has(i)">
+                <button
+                  class="rounded-md whitespace-pre-wrap outline-none transition hover:bg-sage-600/10 focus-visible:ring-2 focus-visible:ring-sage-600 disabled:hover:bg-transparent"
+                  :class="lineBreaks.has(i) && 'bg-sage-600/15'"
+                  :disabled="i === 0"
+                  :aria-pressed="lineBreaks.has(i)"
+                  @click="toggleBreak(i)"
+                ><span v-if="lineBreaks.has(i)" aria-hidden="true" class="pr-0.5 text-sage-600">↵</span>{{ lineBreaks.has(i) ? token.trimStart() : token }}</button>
+              </template>
+            </div>
+            <button
+              v-if="lineBreaks.size"
+              class="mt-2 rounded-full px-3 py-1.5 text-xs text-ink-soft transition hover:bg-white/50"
+              @click="lineBreaks = new Set()"
+            >{{ t('shareImage.lines_reset') }}</button>
+          </template>
+        </div>
+
+        <div v-else-if="activeTool === 'format'" role="radiogroup" :aria-label="t('shareImage.tool_format')" class="grid grid-cols-5 gap-1">
           <button
             v-for="f in formats"
             :key="f.id"
-            class="flex-1 rounded-full py-2 text-sm transition"
-            :class="format === f.id ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-soft'"
+            role="radio"
+            :aria-checked="format === f.id"
+            class="flex flex-col items-center gap-1 rounded-2xl pt-2.5 pb-2 outline-none transition focus-visible:ring-2 focus-visible:ring-sage-600"
+            :class="format === f.id ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:bg-white/40'"
             @click="format = f.id"
-          >{{ t(`shareImage.format_${f.id}`) }}</button>
+          >
+            <span class="grid h-7 place-items-center">
+              <span
+                class="rounded-[4px] border-2 border-current"
+                :class="format === f.id ? 'bg-sage-600/15 text-sage-600' : 'opacity-70'"
+                :style="{ width: `${f.icon[0]}px`, height: `${f.icon[1]}px` }"
+              />
+            </span>
+            <span class="text-xs" :class="format === f.id && 'font-medium'">{{ t(`shareImage.format_${f.id}`) }}</span>
+            <span class="text-[10px] text-ink-muted tabular-nums">{{ f.ratio }}</span>
+          </button>
         </div>
 
         <div v-else-if="activeTool === 'size'" class="flex rounded-full bg-black/[0.07] p-1">
@@ -490,7 +550,7 @@ async function shareLink() {
 
         <div v-else-if="activeTool === 'background'" class="grid grid-cols-7 justify-items-center gap-y-2.5 py-1">
           <button
-            v-for="p in presets"
+            v-for="p in SHARE_PRESETS"
             :key="p.id"
             class="size-9 rounded-full shadow-sm transition"
             :class="presetId === p.id ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
@@ -516,23 +576,26 @@ async function shareLink() {
           </label>
         </div>
 
-        <div v-else-if="activeTool === 'text'" class="-mx-4 flex items-center justify-between gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none]">
+        <div v-else-if="activeTool === 'text'" class="grid grid-cols-8 justify-items-center py-1">
           <button
-            class="h-9 shrink-0 rounded-full bg-white/70 px-3 text-xs shadow-sm transition"
-            :class="customText === null ? 'font-medium ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : 'text-ink-muted'"
+            class="grid size-9 place-items-center rounded-full text-[15px] leading-none font-semibold shadow-sm transition"
+            :class="customText === null && 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60'"
+            :style="{ background: meshCss(background), color: autoText }"
+            :aria-label="t('shareImage.auto')"
+            :title="t('shareImage.auto')"
             @click="customText = null"
-          >{{ t('shareImage.auto') }}</button>
+          >ก</button>
           <button
             v-for="c in textSwatches"
             :key="c"
-            class="size-9 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(43,41,37,0.14)] transition"
+            class="size-9 rounded-full shadow-[inset_0_0_0_1px_rgba(43,41,37,0.14)] transition"
             :class="customText === c ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: c }"
             :aria-label="c"
             @click="customText = c"
           />
           <label
-            class="relative size-9 shrink-0 cursor-pointer rounded-full shadow-sm"
+            class="relative size-9 cursor-pointer rounded-full shadow-sm"
             :class="customText && !textSwatches.includes(customText) ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: customText && !textSwatches.includes(customText) ? customText : 'conic-gradient(#ffffff, #f0d28c, #c7627a, #3f5848, #2b2925, #ffffff)' }"
             :title="t('shareImage.custom_text')"
@@ -546,9 +609,10 @@ async function shareLink() {
             >
           </label>
         </div>
+          </section>
           </div>
 
-          <div class="grid grid-cols-7 px-2">
+          <div class="grid grid-cols-8 px-1 lg:order-first lg:grid-cols-4 lg:gap-y-4 lg:px-5 lg:pt-1 lg:pb-4">
             <button
               v-for="tool in tools"
               :key="tool.id"
@@ -558,7 +622,7 @@ async function shareLink() {
             >
               <span
                 class="grid size-11 place-items-center rounded-full transition"
-                :class="activeTool === tool.id ? glassButtonActive : glassButton"
+                :class="toolButton(tool.id)"
               >
                 <svg v-if="tool.icon" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path v-for="(d, i) in tool.icon" :key="i" :d="d" />
@@ -570,11 +634,11 @@ async function shareLink() {
                   :style="{ background: meshCss(background), color: textColor }"
                 >ก</span>
               </span>
-              <span class="text-[11px] whitespace-nowrap text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)]" :class="activeTool === tool.id && 'font-semibold'">{{ t(`shareImage.tool_${tool.id}`) }}</span>
+              <span class="text-[11px] whitespace-nowrap text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] lg:text-ink-soft lg:[text-shadow:none]" :class="activeTool === tool.id && 'font-semibold'">{{ t(tool.id === 'lines' ? 'shareImage.tool_lines_short' : `shareImage.tool_${tool.id}`) }}</span>
             </button>
           </div>
 
-          <div class="px-4 pt-3">
+          <div class="px-4 pt-3 lg:px-5">
             <button
               class="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[0.9375rem] font-semibold text-ink transition active:scale-[0.99] disabled:opacity-60" :class="glassButtonActive"
               :disabled="!imageBlob"
@@ -589,7 +653,7 @@ async function shareLink() {
     </Transition>
 
     <button
-      v-if="chromeHidden"
+      v-if="chromeHidden && !isDesktop"
       class="absolute inset-0 size-full cursor-zoom-out"
       :aria-label="t('shareImage.show_controls')"
       @click="chromeHidden = false"
