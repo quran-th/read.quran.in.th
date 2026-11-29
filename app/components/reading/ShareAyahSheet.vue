@@ -143,6 +143,7 @@ const loadError = ref(false)
 const overflow = ref(false)
 const imageBlob = ref<File | null>(null)
 const linkCopied = ref(false)
+const imageCopied = ref(false)
 
 const background = computed<ShareCardBackground>(() =>
   presetId.value === 'custom'
@@ -371,6 +372,22 @@ async function saveImage() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+// The bottom button already saves the image on desktop, so the corner one copies it for pasting into a chat or doc
+const canCopyImage = computed(() => import.meta.client && !isTouch() && 'ClipboardItem' in window && !!navigator.clipboard?.write)
+
+async function copyImage() {
+  const file = imageBlob.value
+  if (!file) return
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ [file.type]: file })])
+  }
+  catch {
+    return
+  }
+  imageCopied.value = true
+  setTimeout(() => (imageCopied.value = false), 2000)
+}
+
 async function shareLink() {
   const url = shareUrl()
   if (navigator.share && isTouch()) {
@@ -433,7 +450,18 @@ async function shareLink() {
             <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
           </button>
           <button
-            v-if="!isDesktop || canShareFiles"
+            v-if="canCopyImage"
+            class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
+            :disabled="!imageBlob"
+            :aria-label="imageCopied ? t('shareImage.image_copied') : t('shareImage.copy_image')"
+            :title="imageCopied ? t('shareImage.image_copied') : t('shareImage.copy_image')"
+            @click="copyImage"
+          >
+            <svg v-if="!imageCopied" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+            <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
+          </button>
+          <button
+            v-else-if="!isDesktop || canShareFiles"
             class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
             :disabled="!imageBlob"
             :aria-label="t('shareImage.save_image')"
