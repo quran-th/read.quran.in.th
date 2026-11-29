@@ -351,9 +351,15 @@ async function shareImage() {
   saveImage()
 }
 
-function saveImage() {
+async function saveImage() {
   const file = imageBlob.value
   if (!file) return
+  // Phones save downloads to Files, where photo pickers (Facebook, Instagram) can't see them.
+  // A share with only the image offers "Save Image", which puts it in the photo library.
+  if (canShareFiles.value && window.matchMedia('(pointer: coarse)').matches) {
+    await navigator.share({ files: [file] }).catch(() => {})
+    return
+  }
   const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
