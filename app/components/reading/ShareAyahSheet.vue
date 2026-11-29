@@ -385,7 +385,7 @@ async function shareLink() {
   <dialog
     ref="sheet"
     aria-labelledby="share-sheet-title"
-    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#1c1b18] p-0 text-ink backdrop:bg-black/60 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(94dvh,60rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:shadow-2xl lg:grid lg:h-[min(90dvh,48rem)] lg:w-[min(94vw,66rem)] lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem] lg:bg-paper-surround"
+    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#1c1b18] p-0 text-ink backdrop:bg-black/60 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(94dvh,60rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:shadow-2xl lg:open:grid lg:h-[min(90dvh,48rem)] lg:w-[min(94vw,66rem)] lg:max-w-none lg:grid-cols-[minmax(0,1fr)_23rem] lg:bg-paper-surround"
     @cancel.prevent="close"
   >
     <!-- Full-bleed preview; tapping it closes the open tool, or hides every control -->
