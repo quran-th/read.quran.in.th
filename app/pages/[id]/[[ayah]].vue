@@ -772,20 +772,26 @@ const pageTitle = computed(() => {
   const source = currentSourceName.value ? ` (${currentSourceName.value})` : '';
   const ayahRange = page ? `อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : "";
   
-  return `ซูเราะห์${currentSurah.value.name_thai} (${currentSurah.value.name_meaning_thai})${ayahRange} แปลไทย${source} | ${siteName}`;
+  return `ซูเราะห์${currentSurah.value.name_thai} (${currentSurah.value.name_meaning_thai}) ${ayahRange} แปลไทย${source} | ${siteName}`;
+});
+
+// Opens with the section's first ayah in Thai, so search snippets and AI answers quote real content
+const firstAyahExcerpt = computed(() => {
+  const first = ssrData.value?.success ? ssrData.value.data.verses[0] : undefined;
+  const text = first?.translation?.replace(/\s*\(\*\d+\*\)/g, "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  return text.length > 110 ? `${text.slice(0, 110).trimEnd()}…` : text;
 });
 
 const pageDescription = computed(() => {
-  const ayahRange = currentPageInfo.value ? `ของอายะฮ์ที่ ${currentPageInfo.value.verseFrom}-${currentPageInfo.value.verseTo}` : "ของอายะห์ต่าง ๆ";
-
   if (!currentSurah.value) {
     return 'อ่านอัลกุรอานออนไลน์พร้อมคำแปลภาษาไทย ฟังเสียงอ่านอัลกุรอาน เลือกอ่านตามซูเราะห์หรือหน้า สะดวกและใช้งานง่าย';
   }
 
-  const source = currentSourceName.value ? `ฉบับ${currentSourceName.value}` : '';
-  const surahName = `ซูเราะห์ ${currentSurah.value.name_thai} (${currentSurah.value.name_simple})`;
-  
-  return `อ่าน${surahName} พร้อมคำแปลภาษาไทย${source} ฟังเสียงอ่านอัลกุรอานออนไลน์ เรียนรู้ความหมายและบริบท${ayahRange}ใน${surahName}`;
+  const page = currentPageInfo.value;
+  const where = `ซูเราะห์${currentSurah.value.name_thai} (${currentSurah.value.name_simple})${page ? ` อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : ""}`;
+  const quote = firstAyahExcerpt.value ? ` “${firstAyahExcerpt.value}”` : "";
+  return `${where}${quote} อ่านพร้อมคำแปลภาษาไทยและฟังเสียงอ่านอัลกุรอาน`;
 });
 
 useSeoMeta({
@@ -795,7 +801,8 @@ useSeoMeta({
   ogDescription: pageDescription,
 })
 
-const baseUrl = useRequestURL().origin;
+// From site config, not the request: ISR would bake in whichever host first asked for the page
+const baseUrl = useSiteConfig().url.replace(/\/$/, "");
 const canonicalUrl = computed(() =>
   currentPageInfo.value
     ? `${baseUrl}${surahPagePath(surahId, currentPageInfo.value)}`
