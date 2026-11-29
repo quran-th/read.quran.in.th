@@ -1,3 +1,9 @@
+# [1.41.0](https://github.com/quran-th/read.quran.in.th/compare/v1.40.2...v1.41.0) (2026-11-29)
+
+### Features
+
+* copy the share image to the clipboard on desktop ([34d73fe](https://github.com/quran-th/read.quran.in.th/commit/34d73fe380dd86d9711a9838d1330e4fe5e1b741))
+
 ## [1.40.2](https://github.com/quran-th/read.quran.in.th/compare/v1.40.1...v1.40.2) (2026-11-29)
 
 ### Bug Fixes
