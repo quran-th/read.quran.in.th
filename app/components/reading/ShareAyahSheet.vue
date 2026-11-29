@@ -319,8 +319,11 @@ function close() {
   emit('update:visible', false)
 }
 
+// Desktop browsers' share menus (Safari's Reading List, AirDrop…) don't help here; a mouse gets copy and download instead
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches
+
 const canShareFiles = computed(() => {
-  if (!import.meta.client || !imageBlob.value || !navigator.canShare) return false
+  if (!import.meta.client || !imageBlob.value || !navigator.canShare || !isTouch()) return false
   return navigator.canShare({ files: [imageBlob.value] })
 })
 
@@ -356,7 +359,7 @@ async function saveImage() {
   if (!file) return
   // Phones save downloads to Files, where photo pickers (Facebook, Instagram) can't see them.
   // A share with only the image offers "Save Image", which puts it in the photo library.
-  if (canShareFiles.value && window.matchMedia('(pointer: coarse)').matches) {
+  if (canShareFiles.value) {
     await navigator.share({ files: [file] }).catch(() => {})
     return
   }
@@ -370,7 +373,7 @@ async function saveImage() {
 
 async function shareLink() {
   const url = shareUrl()
-  if (navigator.share) {
+  if (navigator.share && isTouch()) {
     await navigator.share({ title: shareTitle(), url }).catch(() => {})
     return
   }
