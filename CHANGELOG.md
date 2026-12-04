@@ -1,3 +1,14 @@
+# [1.44.0](https://github.com/quran-th/read.quran.in.th/compare/v1.43.0...v1.44.0) (2026-12-04)
+
+### Bug Fixes
+
+* **dev:** stop watching tools, .omc and .serena ([69fea9f](https://github.com/quran-th/read.quran.in.th/commit/69fea9ffe5c29519bab28eee8f9ff6a11590e53f))
+
+### Features
+
+* fold the paused player and rework reciter switching ([7f73239](https://github.com/quran-th/read.quran.in.th/commit/7f73239053ffd236196c58ae8b62615e633a92cc))
+* name the media album อัลกุรอาน - quran.in.th ([4a3057f](https://github.com/quran-th/read.quran.in.th/commit/4a3057f931808f3d017a9016c93b595aea319fbe))
+
 # [1.43.0](https://github.com/quran-th/read.quran.in.th/compare/v1.42.0...v1.43.0) (2026-11-29)
 
 ### Features
