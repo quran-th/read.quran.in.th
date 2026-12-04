@@ -182,7 +182,16 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css', '~/assets/css/fonts.css', '~/assets/css/mushaf-scales.css', '~/assets/css/surah-name-font.css'],
 
+  // Rendered video frames and agent state hold tens of thousands of files; watching them
+  // exhausts file descriptors and every child-process spawn (esbuild) then fails with EBADF
+  ignore: ["tools/**", "**/.omc/**", ".serena/**"],
+
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      watch: {
+        ignored: ["**/tools/**", "**/.omc/**", "**/.serena/**"],
+      },
+    },
   },
 })
