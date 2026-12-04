@@ -1210,7 +1210,7 @@ export const useRecitationStore = defineStore('recitation', () => {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: [`ซูเราะห์ ${surah?.name_thai ?? chapter.value}`, ayah && `อายะห์ ${ayah}`].filter(Boolean).join(' · '),
       artist: phase.value === 'translation' ? TRANSLATION_ARTIST : reciter ? getReciterLabelTh(reciter) : '',
-      album: 'อัลกุรอานแปลไทย',
+      album: 'อัลกุรอาน - quran.in.th',
       artwork: [
         { src: `${origin}/icons/icon-maskable-192.png`, sizes: '192x192', type: 'image/png' },
         { src: `${origin}/icons/icon-maskable-512.png`, sizes: '512x512', type: 'image/png' },
