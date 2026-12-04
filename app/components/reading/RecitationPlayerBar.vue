@@ -2,7 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { storeToRefs } from "pinia";
 import { useRecitationStore, PLAYBACK_SPEEDS, MAX_REPEAT, MAX_PAUSE_SECONDS } from "~/stores/recitationStore";
-import { getReciterLabelTh, reciterMatchesQuery } from "~/data/reciter-names-th";
+import { getReciterLabelTh, getReciterNameTh, getReciterStyleTh, reciterMatchesQuery } from "~/data/reciter-names-th";
+import type { Reciter } from "~/types/recitation";
 import MarqueeText from "~/components/reading/MarqueeText.vue";
 import WheelPicker from "~/components/reading/WheelPicker.vue";
 import { useQuranStore } from "~/stores/quranStore";
@@ -137,30 +138,110 @@ const verseLabel = computed(() => {
   return status.value === "loading" ? "กำลังโหลด…" : "แตะเพื่อเริ่มฟัง";
 });
 
-const currentReciterLabel = computed(() => {
-  const reciter = reciters.value.find((r) => r.id === reciterId.value);
-  return reciter ? getReciterLabelTh(reciter) : "";
+const currentReciter = computed(() => reciters.value.find((r) => r.id === reciterId.value));
+const currentReciterLabel = computed(() => (currentReciter.value ? getReciterLabelTh(currentReciter.value) : ""));
+
+// How often each reciter was picked, kept on this device so the list opens with the reader's own favourites
+const PICKS_KEY = "reciter-picks";
+const reciterPicks = ref<Record<number, number>>({});
+
+function loadReciterPicks() {
+  try {
+    reciterPicks.value = JSON.parse(localStorage.getItem(PICKS_KEY) ?? "{}") ?? {};
+  } catch {
+    reciterPicks.value = {};
+  }
+}
+
+function countReciterPick(id: number) {
+  reciterPicks.value = { ...reciterPicks.value, [id]: (reciterPicks.value[id] ?? 0) + 1 };
+  try {
+    localStorage.setItem(PICKS_KEY, JSON.stringify(reciterPicks.value));
+  } catch {
+    // Private mode or full storage: the order just isn't remembered
+  }
+}
+
+const STYLE_ORDER = ["Murattal", "Mujawwad", "Muallim"];
+
+interface ReciterGroup {
+  name: string;
+  variants: Reciter[];
+  picks: number;
+}
+
+// One row per reciter; their recordings in other styles become a switch inside the row
+const reciterGroups = computed<ReciterGroup[]>(() => {
+  const byName = new Map<string, Reciter[]>();
+  for (const r of reciters.value) {
+    const name = getReciterNameTh(r);
+    byName.set(name, [...(byName.get(name) ?? []), r]);
+  }
+  return [...byName.entries()]
+    .map(([name, variants]) => ({
+      name,
+      variants: variants.sort((a, b) => STYLE_ORDER.indexOf(a.style) - STYLE_ORDER.indexOf(b.style)),
+      picks: variants.reduce((sum, r) => sum + (reciterPicks.value[r.id] ?? 0), 0),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "th"));
 });
 
+const TOP_PICKS = 5;
 const reciterQuery = ref("");
 const reciterSearchRef = ref<HTMLInputElement | null>(null);
-const filteredReciters = computed(() =>
-  reciters.value
-    .filter((r) => reciterMatchesQuery(r, reciterQuery.value))
-    .sort((a, b) => getReciterLabelTh(a).localeCompare(getReciterLabelTh(b), "th") || a.style.localeCompare(b.style, "en")),
-);
+const reciterListRef = ref<HTMLElement | null>(null);
+
+// The reader's most-picked reciters lead the list; a search drops the split and lists matches A–Z
+const reciterSections = computed(() => {
+  if (reciterQuery.value.trim()) {
+    const matches = reciterGroups.value.filter((g) => g.variants.some((r) => reciterMatchesQuery(r, reciterQuery.value)));
+    return matches.length ? [{ key: "matches", title: "", groups: matches }] : [];
+  }
+  const top = reciterGroups.value
+    .filter((g) => g.picks > 0)
+    .sort((a, b) => b.picks - a.picks)
+    .slice(0, TOP_PICKS);
+  const rest = reciterGroups.value.filter((g) => !top.includes(g));
+  return top.length
+    ? [
+        { key: "top", title: "ที่คุณเลือกบ่อย", groups: top },
+        { key: "all", title: "ผู้อ่านทั้งหมด", groups: rest },
+      ]
+    : [{ key: "all", title: "", groups: rest }];
+});
+
+// Which style each row previews and picks; starts on the one playing, else the first
+const groupStyleChoice = ref<Record<string, number>>({});
+function shownVariant(group: ReciterGroup): Reciter {
+  const chosen = group.variants.find((r) => r.id === groupStyleChoice.value[group.name]);
+  return chosen ?? group.variants.find((r) => r.id === reciterId.value) ?? group.variants[0]!;
+}
+
+function chooseGroupStyle(group: ReciterGroup, id: number) {
+  groupStyleChoice.value = { ...groupStyleChoice.value, [group.name]: id };
+  if (previewId.value !== null && group.variants.some((r) => r.id === previewId.value)) stopPreview();
+}
 
 const { previewId, previewLoading, togglePreview, stopPreview } = useReciterPreview(recitation.loadTimings);
 
+// The preview plays the ayah being read, so voices are compared on the same words
 function onPreviewClick(id: number) {
   if (status.value === "playing") recitation.togglePause();
-  togglePreview(id);
+  const verse = Number(activeVerseKey.value?.split(":")[1]);
+  togglePreview(id, chapter.value && verse ? { chapter: chapter.value, verse } : undefined);
 }
 
 function selectReciter(id: number) {
   stopPreview();
+  if (id !== reciterId.value) countReciterPick(id);
   recitation.setReciter(id);
   settingsView.value = null;
+}
+
+// Tapping the title brings the playing ayah back into view
+const locateRequest = useState("recitation-locate", () => 0);
+function locatePlayingAyah() {
+  locateRequest.value++;
 }
 
 function onDocumentPointerDown(e: PointerEvent) {
@@ -177,20 +258,90 @@ watch(settingsView, async (view) => {
   if (view !== "qari") stopPreview();
   openField.value = null;
   reciterQuery.value = "";
+  groupStyleChoice.value = {};
+  if (view !== "qari") return;
+  await nextTick();
+  const list = reciterListRef.value;
+  const current = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (list && current) list.scrollTop = current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
   // Touch devices would pop the keyboard over the list, so only focus with a mouse
-  if (view === "qari" && window.matchMedia("(pointer: fine)").matches) {
-    await nextTick();
-    reciterSearchRef.value?.focus();
-  }
+  if (window.matchMedia("(pointer: fine)").matches) reciterSearchRef.value?.focus({ preventScroll: true });
 });
 
-watch(status, (s) => {
-  if (s === "idle") settingsView.value = null;
+// While paused and left alone, the bar folds down to its play button so it stops covering the text
+const COLLAPSE_AFTER_PAUSED_MS = 4000;
+const collapsed = ref(false);
+const pointerInside = ref(false);
+const keyboardFocusInside = ref(false);
+let collapseTimer: ReturnType<typeof setTimeout> | undefined;
+
+const canCollapse = computed(
+  () =>
+    status.value === "paused" &&
+    !pointerInside.value &&
+    !keyboardFocusInside.value &&
+    !settingsView.value &&
+    !showPromo.value &&
+    !showTranslationIssue.value,
+);
+
+// Folding: the text fades out first, then the shell eases in. Unfolding: the shell grows
+// with a soft settle, and the text fades in once there is room for it.
+const morphTiming = computed(() =>
+  collapsed.value
+    ? "duration-[480ms] delay-100 ease-[cubic-bezier(0.65,0,0.35,1)]"
+    : "duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+);
+const contentFade = computed(() =>
+  collapsed.value ? "opacity-0 duration-150 ease-out" : "opacity-100 delay-200 duration-300 ease-out",
+);
+
+function scheduleCollapse() {
+  clearTimeout(collapseTimer);
+  if (collapsed.value || !canCollapse.value) return;
+  collapseTimer = setTimeout(() => {
+    if (canCollapse.value) collapsed.value = true;
+  }, COLLAPSE_AFTER_PAUSED_MS);
+}
+
+function expand() {
+  collapsed.value = false;
+  scheduleCollapse();
+}
+
+// Folded, the button only opens the bar; play/pause is pressed once it is open
+function onPlayButtonClick() {
+  if (collapsed.value) {
+    expand();
+    return;
+  }
+  recitation.togglePause();
+}
+
+function onPlayerFocusIn(e: FocusEvent) {
+  keyboardFocusInside.value = (e.target as HTMLElement).matches(":focus-visible");
+}
+
+function onPlayerFocusOut(e: FocusEvent) {
+  if (!playerRef.value?.contains(e.relatedTarget as Node)) keyboardFocusInside.value = false;
+}
+
+watch([canCollapse, status], scheduleCollapse);
+
+watch(status, (s, prev) => {
+  if (s === "idle") {
+    settingsView.value = null;
+    collapsed.value = false;
+    pointerInside.value = false;
+    keyboardFocusInside.value = false;
+  }
+  if ((prev === "idle" && s !== "idle") || s === "playing" || s === "loading") expand();
   if (s === "playing") stopPreview();
 });
 
 onMounted(() => {
   recitation.fetchReciters();
+  loadReciterPicks();
   if (!quran.surahs.length) quran.fetchSurahs();
   readerSettings.fetchTranslationSources();
   document.addEventListener("pointerdown", onDocumentPointerDown);
@@ -200,6 +351,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onDocumentPointerDown);
   document.removeEventListener("keydown", onDocumentKeydown);
+  clearTimeout(collapseTimer);
   translationIssueShown.value = false;
 });
 </script>
@@ -215,7 +367,16 @@ onBeforeUnmount(() => {
       v-if="status !== 'idle'"
       class="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none"
     >
-      <div ref="playerRef" class="pointer-events-auto relative w-full max-w-md">
+      <div
+        ref="playerRef"
+        class="@container relative w-full max-w-md"
+        :class="collapsed ? 'pointer-events-none' : 'pointer-events-auto'"
+        @pointerenter="pointerInside = true"
+        @pointerleave="pointerInside = false"
+        @pointerdown="scheduleCollapse"
+        @focusin="onPlayerFocusIn"
+        @focusout="onPlayerFocusOut"
+      >
         <!-- Mobile only: dims the page behind the bottom sheet -->
         <Transition
           enter-from-class="opacity-0"
@@ -330,46 +491,81 @@ onBeforeUnmount(() => {
                   </button>
                 </div>
               </div>
-              <p v-if="settingsView === 'qari' && filteredReciters.length === 0" class="px-4 py-6 text-center text-sm text-slate-400">
+              <p v-if="settingsView === 'qari' && reciterSections.length === 0" class="px-4 py-6 text-center text-sm text-slate-400">
                 ไม่พบผู้อ่านชื่อนี้
               </p>
-              <ul v-if="settingsView === 'qari' && filteredReciters.length > 0" role="listbox" aria-label="เลือกผู้อ่าน" class="max-h-72 overflow-y-auto py-1">
+              <ul
+                v-if="settingsView === 'qari' && reciterSections.length > 0"
+                ref="reciterListRef"
+                role="listbox"
+                aria-label="เลือกผู้อ่าน"
+                class="relative max-h-80 overflow-y-auto py-1"
+              >
+                <template v-for="section in reciterSections" :key="section.key">
                 <li
-                  v-for="r in filteredReciters"
-                  :key="r.id"
+                  v-if="section.title"
+                  role="presentation"
+                  class="px-4 pb-1 pt-3 text-xs font-medium text-slate-400 first:pt-2"
+                >
+                  {{ section.title }}
+                </li>
+                <li
+                  v-for="g in section.groups"
+                  :key="g.name"
                   role="option"
-                  :aria-selected="r.id === reciterId"
-                  class="flex items-center transition-colors"
-                  :class="r.id === reciterId ? 'bg-amber-50 text-amber-700' : 'text-slate-600 hover:bg-slate-50'"
+                  :aria-selected="g.variants.some((r) => r.id === reciterId)"
+                  class="flex items-start transition-colors"
+                  :class="g.variants.some((r) => r.id === reciterId) ? 'bg-amber-50 text-amber-700' : 'text-slate-600 hover:bg-slate-50'"
                 >
                   <button
-                    class="ml-2 flex size-9 shrink-0 items-center justify-center rounded-full transition-colors"
-                    :class="previewId === r.id ? 'bg-amber-100 text-amber-700' : 'text-slate-400 hover:bg-slate-200/70 hover:text-slate-700'"
-                    :aria-label="previewId === r.id ? 'หยุดตัวอย่าง' : `ฟังตัวอย่างเสียง ${getReciterLabelTh(r)}`"
-                    :title="previewId === r.id ? 'หยุดตัวอย่าง' : 'ฟังตัวอย่าง (อัล-ฟาติหะฮ์)'"
-                    @click="onPreviewClick(r.id)"
+                    class="ml-2 mt-1.5 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
+                    :class="previewId === shownVariant(g).id ? 'bg-amber-100 text-amber-700' : 'text-slate-400 hover:bg-slate-200/70 hover:text-slate-700'"
+                    :aria-label="previewId === shownVariant(g).id ? 'หยุดตัวอย่าง' : `ฟังตัวอย่างเสียง ${getReciterLabelTh(shownVariant(g))}`"
+                    :title="previewId === shownVariant(g).id ? 'หยุดตัวอย่าง' : activeVerseKey ? `ฟังอายะห์ ${activeVerseKey.split(':')[1]} ด้วยเสียงนี้` : 'ฟังตัวอย่าง (อัล-ฟาติหะฮ์)'"
+                    @click="onPreviewClick(shownVariant(g).id)"
                   >
-                    <svg v-if="previewId === r.id && previewLoading" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-                    <svg v-else-if="previewId === r.id" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+                    <svg v-if="previewId === shownVariant(g).id && previewLoading" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+                    <svg v-else-if="previewId === shownVariant(g).id" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
                     <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" /></svg>
                   </button>
-                  <button
-                    class="flex min-w-0 flex-1 items-center justify-between gap-3 py-2.5 pl-2 pr-4 text-left text-sm"
-                    @click="selectReciter(r.id)"
-                  >
-                    <span class="min-w-0">
-                      <span class="block truncate">{{ getReciterLabelTh(r) }}</span>
-                      <span v-if="r.arabicName" class="block truncate text-xs text-slate-400"><bdi lang="ar">{{ r.arabicName }}</bdi></span>
-                    </span>
-                    <span class="flex shrink-0 items-center gap-2">
-                      <span
-                        v-if="r.hasWordTimings"
-                        class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700"
-                      >ไฮไลต์ทีละคำ</span>
-                      <svg v-if="r.id === reciterId" class="shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                    </span>
-                  </button>
+                  <div class="min-w-0 flex-1">
+                    <button
+                      class="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 pl-2 pr-4 text-left text-sm"
+                      @click="selectReciter(shownVariant(g).id)"
+                    >
+                      <span class="min-w-0">
+                        <span class="block truncate">{{ g.name }}</span>
+                        <span v-if="shownVariant(g).arabicName" class="block truncate text-xs text-slate-400"><bdi lang="ar">{{ shownVariant(g).arabicName }}</bdi></span>
+                      </span>
+                      <span class="flex shrink-0 items-center gap-2">
+                        <span
+                          v-if="shownVariant(g).hasWordTimings"
+                          class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700"
+                        >ไฮไลต์ทีละคำ</span>
+                        <svg v-if="shownVariant(g).id === reciterId" class="shrink-0" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                      </span>
+                    </button>
+                    <div
+                      v-if="g.variants.length > 1"
+                      role="radiogroup"
+                      :aria-label="`รูปแบบการอ่านของ ${g.name}`"
+                      class="-mt-1 flex flex-wrap gap-1.5 pb-2.5 pl-2 pr-4"
+                    >
+                      <button
+                        v-for="v in g.variants"
+                        :key="v.id"
+                        role="radio"
+                        :aria-checked="v.id === shownVariant(g).id"
+                        class="cursor-pointer rounded-full px-2.5 py-1 text-xs transition-colors"
+                        :class="v.id === shownVariant(g).id ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'"
+                        @click="chooseGroupStyle(g, v.id)"
+                      >
+                        {{ getReciterStyleTh(v) }}
+                      </button>
+                    </div>
+                  </div>
                 </li>
+                </template>
               </ul>
 
               <ul v-else-if="settingsView === 'source'" role="listbox" aria-label="เลือกคำแปล" class="max-h-72 overflow-y-auto py-1">
@@ -465,35 +661,77 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
+        <!-- One shell morphs between the full bar and just its play button; the row slides so the button stays centred in the circle -->
         <div
-          class="flex items-center gap-3 rounded-full border border-slate-700 bg-slate-800/95 p-2.5 shadow-lg backdrop-blur-xs"
+          class="pointer-events-auto relative mx-auto h-[66px] overflow-hidden rounded-full border border-slate-700 bg-slate-800/95 shadow-lg backdrop-blur-xs transition-[width] motion-reduce:transition-none"
+          :class="[collapsed ? 'w-[66px] cursor-pointer hover:bg-slate-700/95' : 'w-full', morphTiming]"
+          @click="collapsed && expand()"
+        >
+        <div
+          class="absolute inset-y-0 flex w-[calc(100cqw-2px)] items-center gap-3 p-2.5 transition-[left,translate] motion-reduce:transition-none"
+          :class="[collapsed ? 'left-0 translate-x-0' : 'left-1/2 -translate-x-1/2', morphTiming]"
         >
           <button
-            class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 transition-colors hover:bg-slate-200"
-            :title="status === 'playing' ? 'หยุดชั่วคราว' : 'เล่นต่อ'"
-            @click="recitation.togglePause()"
+            class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-300"
+            :class="collapsed ? 'bg-transparent text-white' : 'bg-white text-slate-900 hover:bg-slate-200'"
+            :title="collapsed ? 'เปิดตัวเล่นเสียง' : status === 'playing' ? 'หยุดชั่วคราว' : 'เล่นต่อ'"
+            :aria-label="collapsed ? 'เปิดตัวเล่นเสียง' : status === 'playing' ? 'หยุดชั่วคราว' : 'เล่นต่อ'"
+            @click="onPlayButtonClick"
           >
-            <svg v-if="status === 'loading'" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+            <!-- The headphone waits until the shell is nearly round, then grows in -->
+            <Transition
+              mode="out-in"
+              enter-from-class="scale-50 opacity-0"
+              leave-to-class="scale-75 opacity-0"
+              :enter-active-class="collapsed ? 'transition duration-250 delay-[330ms] ease-out' : 'transition duration-200 ease-out'"
+              leave-active-class="transition duration-150 ease-in"
+            >
+            <svg v-if="collapsed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></svg>
+            <svg v-else-if="status === 'loading'" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
             <svg v-else-if="status === 'playing'" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3" /></svg>
+            </Transition>
           </button>
 
+          <div
+            class="flex min-w-0 flex-1 flex-col items-start gap-0.5 transition-opacity"
+            :class="contentFade"
+            :inert="collapsed"
+          >
+            <button
+              class="w-full min-w-0 cursor-pointer text-left"
+              title="ไปที่อายะห์ที่กำลังอ่าน"
+              @click="locatePlayingAyah"
+            >
+              <MarqueeText class="text-sm font-medium text-slate-100" :text="[surahLabel, verseLabel].filter(Boolean).join(' · ')" />
+            </button>
+            <button
+              class="max-w-full cursor-pointer truncate text-left text-xs text-slate-400 transition-colors hover:text-slate-200"
+              tabindex="-1"
+              aria-hidden="true"
+              @click="toggleSettings('qari')"
+            >
+              {{ currentReciterLabel }}
+            </button>
+          </div>
+
           <button
-            class="group flex min-w-0 flex-1 flex-col items-start text-left"
+            class="-mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-[color,background-color,opacity] hover:bg-slate-700 hover:text-white"
+            :class="[settingsView === 'qari' && 'bg-slate-700 text-white', contentFade]"
+            :inert="collapsed"
+            title="เปลี่ยนผู้อ่าน"
+            :aria-label="`ผู้อ่าน: ${currentReciterLabel} — เปลี่ยนผู้อ่าน`"
             aria-haspopup="listbox"
             :aria-expanded="settingsView === 'qari'"
             @click="toggleSettings('qari')"
           >
-            <MarqueeText class="text-sm font-medium text-slate-100" :text="[surahLabel, verseLabel].filter(Boolean).join(' · ')" />
-            <span class="flex w-full items-center gap-1 text-xs text-slate-400 transition-colors group-hover:text-slate-200">
-              <span class="truncate">{{ currentReciterLabel }}</span>
-              <svg class="shrink-0 transition-transform" :class="settingsView === 'qari' && 'rotate-180'" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6" /></svg>
-            </span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0" /><path d="M18 6.5a4 4 0 0 1 0 5" /><path d="M21 4a8 8 0 0 1 0 10" /></svg>
           </button>
 
           <button
-            class="flex size-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
-            :class="settingsView && 'bg-slate-700 text-white'"
+            class="flex size-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition-[color,background-color,opacity] hover:bg-slate-700 hover:text-white"
+            :class="[settingsView && 'bg-slate-700 text-white', contentFade]"
+            :inert="collapsed"
             title="ตั้งค่า"
             aria-label="ตั้งค่า"
             :aria-expanded="!!settingsView"
@@ -501,6 +739,7 @@ onBeforeUnmount(() => {
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="7" y2="7" /><line x1="4" x2="20" y1="17" y2="17" /><circle cx="9" cy="7" r="2.5" fill="currentColor" /><circle cx="15" cy="17" r="2.5" fill="currentColor" /></svg>
           </button>
+        </div>
         </div>
       </div>
     </div>

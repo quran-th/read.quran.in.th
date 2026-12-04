@@ -146,8 +146,17 @@ export function reciterMatchesQuery(reciter: Reciter, query: string): boolean {
     .some(name => normalizeForSearch(name).includes(q))
 }
 
+export function getReciterNameTh(reciter: Reciter): string {
+  return RECITER_NAMES_TH[reciter.id] ?? reciter.name
+}
+
+/** Short style name for switching between one reciter's recordings */
+export function getReciterStyleTh(reciter: Reciter): string {
+  return RECITATION_STYLES_TH[reciter.style] ?? 'อ่านปกติ'
+}
+
 export function getReciterLabelTh(reciter: Reciter): string {
-  const name = RECITER_NAMES_TH[reciter.id] ?? reciter.name
+  const name = getReciterNameTh(reciter)
   const style = RECITATION_STYLES_TH[reciter.style]
   return style ? `${name} (${style})` : name
 }

@@ -3,10 +3,15 @@ import type { RecitationTimings } from '~/types/recitation'
 
 const PREVIEW_CHAPTER = 1
 const PREVIEW_LAST_VERSE = 2
+// Long ayahs (al-Baqarah 282 runs minutes) are cut short; enough to hear the voice
+const PREVIEW_MAX_MS = 20000
 // Zero-length WAV: playing it inside the tap unlocks the element on iOS before the timings fetch resolves
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
 
-/** Plays the opening ayahs of Al-Fatihah in a reciter's voice, on its own element so the main player is untouched. */
+/**
+ * Plays an ayah in a reciter's voice (the opening of Al-Fatihah when none is given),
+ * on its own element so the main player is untouched.
+ */
 export function useReciterPreview(loadTimings: (chapterId: number, reciterId: number) => Promise<RecitationTimings | null>) {
   const previewId = ref<number | null>(null)
   const previewLoading = ref(false)
@@ -34,7 +39,7 @@ export function useReciterPreview(loadTimings: (chapterId: number, reciterId: nu
     previewLoading.value = false
   }
 
-  async function togglePreview(reciterId: number) {
+  async function togglePreview(reciterId: number, at?: { chapter: number, verse: number }) {
     if (previewId.value === reciterId) return stopPreview()
     stopPreview()
     const mine = token
@@ -44,12 +49,12 @@ export function useReciterPreview(loadTimings: (chapterId: number, reciterId: nu
     previewId.value = reciterId
     previewLoading.value = true
 
-    const timings = await loadTimings(PREVIEW_CHAPTER, reciterId)
+    const timings = await loadTimings(at?.chapter ?? PREVIEW_CHAPTER, reciterId)
     if (mine !== token) return
-    const first = timings?.verses[0]
-    const last = timings?.verses[PREVIEW_LAST_VERSE - 1] ?? first
+    const first = timings?.verses[(at?.verse ?? 1) - 1]
+    const last = at ? first : timings?.verses[PREVIEW_LAST_VERSE - 1] ?? first
     if (!timings || !first || !last) return stopPreview()
-    endMs = last.to
+    endMs = Math.min(last.to, first.from + PREVIEW_MAX_MS)
     audio.src = `${timings.audioUrl}#t=${first.from / 1000}`
     audio.play().catch(() => { if (mine === token) stopPreview() })
   }

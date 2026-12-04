@@ -628,6 +628,8 @@ async function syncToActiveVerse(catchUp = false) {
 }
 
 watch(activeVerseKey, () => syncToActiveVerse());
+// Tapping the player's title asks for the playing ayah, even after the reader scrolled away
+watch(useState("recitation-locate", () => 0), () => syncToActiveVerse(true));
 
 function handleVisibilityChange() {
   if (!document.hidden) syncToActiveVerse(true);

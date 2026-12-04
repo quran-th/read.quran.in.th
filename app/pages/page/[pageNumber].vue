@@ -298,10 +298,10 @@ let followToken = 0;
 
 // Turns to the playing ayah when it leaves the view. A hidden tab is left
 // alone; it catches up when it becomes visible, as audio kept playing meanwhile.
-async function followRecitation(animate: boolean) {
+async function followRecitation(animate: boolean, evenIfPaused = false) {
   const key = activeVerseKey.value;
   const at = parseVerseKey(key);
-  if (!key || !at || playStatus.value !== "playing" || document.hidden) return;
+  if (!key || !at || (!evenIfPaused && playStatus.value !== "playing") || document.hidden) return;
 
   if (mode.value === "book") {
     const book = bookPosition.value;
@@ -325,6 +325,8 @@ async function followRecitation(animate: boolean) {
 }
 
 watch(activeVerseKey, () => followRecitation(true));
+// Tapping the player's title turns to the playing ayah, also while paused
+watch(useState("recitation-locate", () => 0), () => followRecitation(false, true));
 // While audio plays, a layout switch lands on the playing ayah rather than the page's first
 watch(mode, () => followRecitation(false));
 
