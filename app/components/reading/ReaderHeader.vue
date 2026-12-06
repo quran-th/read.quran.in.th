@@ -8,8 +8,6 @@ interface Props {
   mode: SpreadMode;
   translationOn: boolean;
   rangeLabel?: string;
-  hasPrev: boolean;
-  hasNext: boolean;
   backTo: string;
   showTranslationToggle?: boolean;
   indexOpen?: boolean;
@@ -23,8 +21,6 @@ withDefaults(defineProps<Props>(), { showTranslationToggle: true, rangeLabel: un
 const emit = defineEmits<{
   "update:mode": [mode: SpreadMode];
   "toggle-translation": [];
-  prev: [];
-  next: [];
   listen: [];
   report: [];
   settings: [];
@@ -163,27 +159,6 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="flex flex-1 items-center justify-end gap-1">
-        <div data-tour="nav" class="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="หน้าถัดไป"
-            :disabled="!hasNext"
-            class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint disabled:opacity-30"
-            @click="emit('next')"
-          >
-            <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-          </button>
-          <span v-if="rangeLabel" class="min-w-[72px] text-center text-[13px] tabular-nums text-ink-icon">{{ rangeLabel }}</span>
-          <button
-            type="button"
-            aria-label="หน้าก่อนหน้า"
-            :disabled="!hasPrev"
-            class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint disabled:opacity-30"
-            @click="emit('prev')"
-          >
-            <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-          </button>
-        </div>
         <button
           v-if="showHifz"
           type="button"
