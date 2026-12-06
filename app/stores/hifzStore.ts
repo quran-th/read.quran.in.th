@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { useMushafStore } from '~/stores/mushafStore'
-import { computeHifzBlocks, type HifzBlock } from '~/utils/hifzBlocks'
+import { computeHifzBlocks, type HifzBlock, type HifzEngine } from '~/utils/hifzBlocks'
 
 export interface HifzBlockRef {
   id: string
@@ -17,6 +17,9 @@ export const useHifzStore = defineStore('hifz', () => {
   const colorsCookie = useCookie<boolean>('hifz-colors', { default: () => false, maxAge: 60 * 60 * 24 * 365 })
 
   const isHifzColorEnabled = ref<boolean>(colorsCookie.value)
+  const engineCookie = useCookie<HifzEngine>('hifz-engine', { default: () => 'balanced', maxAge: 60 * 60 * 24 * 365 })
+  /** Which segmenting engine cuts the pages into blocks */
+  const engine = ref<HifzEngine>(engineCookie.value === 'thirds' ? 'thirds' : 'balanced')
   /**
    * The recall test over the ayahs on screen, in reading order: every ayah from `hiddenFrom` on
    * is hidden. null when nothing is being tested.
@@ -25,15 +28,16 @@ export const useHifzStore = defineStore('hifz', () => {
   /** The block whose translation card or sheet row is under the pointer, drawn a shade deeper on the page */
   const hoveredBlock = ref<string | null>(null)
 
-  // A page's words never change once cached, so its blocks are worked out once
-  const blocksCache = new Map<number, { blocks: HifzBlock[]; byVerse: Map<string, HifzBlockRef>; hints: Set<string> }>()
+  // A page's words never change once cached, so its blocks are worked out once per engine
+  const blocksCache = new Map<string, { blocks: HifzBlock[]; byVerse: Map<string, HifzBlockRef>; hints: Set<string> }>()
 
   function pageBlocks(page: number) {
-    const cached = blocksCache.get(page)
+    const key = `${engine.value}:${page}`
+    const cached = blocksCache.get(key)
     if (cached) return cached
     const words = mushafStore.pageWordsCache.get(page)
     if (!words?.length) return null
-    const blocks = computeHifzBlocks(words)
+    const blocks = computeHifzBlocks(words, engine.value)
     const byVerse = new Map<string, HifzBlockRef>()
     for (const block of blocks) {
       const entry = { id: `${page}:${block.block_index}`, block }
@@ -49,7 +53,7 @@ export const useHifzStore = defineStore('hifz', () => {
       hints.add(`${w.verse_key}:${w.position}`)
     }
     const result = { blocks, byVerse, hints }
-    blocksCache.set(page, result)
+    blocksCache.set(key, result)
     return result
   }
 
@@ -134,6 +138,13 @@ export const useHifzStore = defineStore('hifz', () => {
     test.value = null
   }
 
+  function setEngine(next: HifzEngine) {
+    if (next === engine.value) return
+    clearTests()
+    engine.value = next
+    engineCookie.value = next
+  }
+
   function setHifzColors(v: boolean) {
     isHifzColorEnabled.value = v
     colorsCookie.value = v
@@ -147,6 +158,8 @@ export const useHifzStore = defineStore('hifz', () => {
 
   return {
     isHifzColorEnabled,
+    engine,
+    setEngine,
     test,
     hoveredBlock,
     getPageBlocks,

@@ -175,7 +175,7 @@ watch(() => props.pageNumber, () => {
   bandHover.value = null;
   cancelHold();
 });
-watch([() => hifz.isHifzColorEnabled, () => props.pageNumber, () => mushafStore.pageWordsCache.get(props.pageNumber)], async () => {
+watch([() => hifz.isHifzColorEnabled, () => hifz.engine, () => props.pageNumber, () => mushafStore.pageWordsCache.get(props.pageNumber)], async () => {
   await nextTick();
   measureBlocks();
   measureHead();

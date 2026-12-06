@@ -39,6 +39,11 @@ function toggleAll() {
   else hifz.testAll()
 }
 
+const engines = [
+  { key: 'balanced', label: '3–4 ช่วงต่อหน้า', hint: 'ช่วงละราว 4 บรรทัด ตัดให้แต่ละช่วงยาวใกล้เคียงกัน' },
+  { key: 'thirds', label: '3 ช่วงต่อหน้า', hint: 'แบ่งหน้าเป็นสามส่วน เหลือง เขียว ฟ้า ช่วงละราว 5 บรรทัด แบบมุศฮัฟฮาฟาซันสามสี' },
+] as const
+
 function status(id: string, total: number) {
   const revealed = hifz.revealedCount(id)
   if (revealed === null) return `${total} อายะห์`
@@ -133,6 +138,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           </button>
 
           <template v-if="hifz.isHifzColorEnabled">
+            <div class="mt-2 px-2">
+              <span class="text-xs font-medium tracking-[0.02em] text-ink-muted">การแบ่งช่วง</span>
+              <div role="radiogroup" aria-label="การแบ่งช่วง" class="mt-1.5 grid grid-cols-2 gap-1 rounded-[10px] bg-paper-tray p-[3px]">
+                <button
+                  v-for="e in engines"
+                  :key="e.key"
+                  type="button"
+                  role="radio"
+                  :aria-checked="hifz.engine === e.key"
+                  class="h-8 cursor-pointer rounded-lg text-[13px] font-medium transition-colors"
+                  :class="hifz.engine === e.key ? 'bg-paper-pill text-ink shadow-pill' : 'text-ink-muted hover:text-ink'"
+                  @click="hifz.setEngine(e.key)"
+                >
+                  {{ e.label }}
+                </button>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">{{ engines.find(e => e.key === hifz.engine)?.hint }}</p>
+            </div>
+
             <div class="mt-3 flex items-center justify-between px-2">
               <span class="text-xs font-medium tracking-[0.02em] text-ink-muted">ทดสอบความจำ</span>
               <button

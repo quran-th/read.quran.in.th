@@ -15,6 +15,17 @@ export interface HifzWordInput {
   verse_key?: string
 }
 
+/**
+ * How a page is cut into blocks:
+ * - balanced: 3-4 blocks of about 3.75 lines each, cut where blocks come out most even
+ * - thirds: 3 blocks per page, each running to the first ayah end at or past the next third
+ *   of the page (5 and 10 lines on a full page), coloured yellow, green, blue. This matches
+ *   the three-colour Hafazan mushafs page for page (checked on pages 213-214)
+ */
+export type HifzEngine = 'balanced' | 'thirds'
+
+const THIRDS_COLORS: HifzColorToken[] = ['hifz-yellow', 'hifz-green', 'hifz-blue']
+
 // A Hafazan block is about a quarter of a 15-line page
 const TARGET_LINES = 3.75
 const MAX_BLOCKS = 4
@@ -35,7 +46,7 @@ interface AyahSpan {
  * and within a surah the cuts minimise how far each block strays from TARGET_LINES:
  * a single ayah longer than that simply stays one block.
  */
-export function computeHifzBlocks(words: readonly HifzWordInput[]): HifzBlock[] {
+export function computeHifzBlocks(words: readonly HifzWordInput[], engine: HifzEngine = 'balanced'): HifzBlock[] {
   const verseWords = words.filter(w => w.verse_key && (w.char_type_name === 'word' || w.char_type_name === 'end'))
   if (verseWords.length === 0) return []
 
@@ -70,14 +81,31 @@ export function computeHifzBlocks(words: readonly HifzWordInput[]): HifzBlock[] 
   }
 
   const groups: AyahSpan[][] = []
-  for (const segment of splitBySurah(ayahs)) groups.push(...groupSegment(segment))
+  if (engine === 'thirds') groups.push(...groupThirds(ayahs, lineNumbers.length))
+  else for (const segment of splitBySurah(ayahs)) groups.push(...groupSegment(segment))
 
+  const colors = engine === 'thirds' ? THIRDS_COLORS : HIFZ_COLOR_TOKENS
   return groups.map((group, i) => ({
     block_index: i + 1,
-    color_token: HIFZ_COLOR_TOKENS[i % HIFZ_COLOR_TOKENS.length]!,
+    color_token: colors[i % colors.length]!,
     ayah_keys: group.map(a => a.key),
     line_range: [group[0]!.firstLine, group[group.length - 1]!.lastLine],
   }))
+}
+
+/** A block closes at the first ayah end reaching the next third of the page, or where a new surah starts */
+function groupThirds(ayahs: AyahSpan[], totalLines: number): AyahSpan[][] {
+  const groups: AyahSpan[][] = [[]]
+  let third = 1
+  ayahs.forEach((ayah, i) => {
+    groups[groups.length - 1]!.push(ayah)
+    const next = ayahs[i + 1]
+    if (!next) return
+    const reachedThird = third < 3 && ayah.end >= (third * totalLines) / 3 - 1e-9
+    if (reachedThird) third++
+    if (reachedThird || next.surah !== ayah.surah) groups.push([])
+  })
+  return groups.filter(g => g.length)
 }
 
 function splitBySurah(ayahs: AyahSpan[]): AyahSpan[][] {
