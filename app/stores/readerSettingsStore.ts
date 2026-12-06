@@ -36,6 +36,10 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
       const result = await $fetch<{ success: boolean; data: TranslationSource[] }>('/api/translation-sources')
       if (result.success) {
         translationSources.value = result.data
+        // A saved source that has since been removed would blank every translation; forget it
+        if (selectedSourceId.value !== undefined && !result.data.some(s => s.id === selectedSourceId.value)) {
+          setTranslationSource(undefined)
+        }
         // Not persisted to the cookie: only an explicit user choice should stick
         if (selectedSourceId.value === undefined && mukhtasarSourceId.value !== undefined) {
           selectedSourceId.value = mukhtasarSourceId.value
