@@ -11,6 +11,7 @@ import { useSwipeTurn } from '~/composables/useSwipeTurn'
 import { useMushafStore } from '~/stores/mushafStore'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { useFontSettingsStore } from '~/stores/fontSettingsStore'
+import { useHifzStore } from '~/stores/hifzStore'
 import { SELECTED_VERSE_KEY } from '~/composables/selectedVerse'
 import {
   toggleFullscreen as toggleFullscreenHelper,
@@ -51,6 +52,7 @@ const emit = defineEmits<{ openTranslation: [verseKey: string]; edgeTurn: [direc
 
 const mushafStore = useMushafStore()
 const readerSettings = useReaderSettingsStore()
+const hifz = useHifzStore()
 
 const currentPage = computed(() => mushafStore.currentPage)
 const hasPrev = computed(() => mushafStore.hasPrevPage)
@@ -68,7 +70,7 @@ function focusVerse(key: string) {
   if (!columnVisible.value) return
   focusedVerse.value = focusedVerse.value?.key === key ? null : { key }
 }
-watch([currentPage, columnVisible, () => props.layerHidden], () => {
+watch([currentPage, columnVisible, () => props.layerHidden, () => hifz.test], () => {
   focusedVerse.value = null
 })
 provide(SELECTED_VERSE_KEY, computed(() => focusedVerse.value?.key ?? null))
@@ -152,6 +154,13 @@ const edgeWidth = computed(() => {
 
 // Odd pages are the right page of a spread, even pages the left
 const paneSide = computed(() => (currentPage.value % 2 === 1 ? 'right' : 'left'))
+const spineSide = computed(() => (paneSide.value === 'right' ? 'left' : 'right'))
+
+// Without its pane a tablet page has no column to highlight, so a tap opens the sheet as on phones
+function paneWordClick(key: string) {
+  if (props.paneTranslation) focusVerse(key)
+  else emit('openTranslation', key)
+}
 
 // The single page in the pane and phone layouts; the spread's layers are found in the sheet
 const pageEl = ref<HTMLElement | null>(null)
@@ -228,20 +237,21 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <!-- Sideways drags turn pages, so the browser keeps only vertical scrolling and pinch zoom here -->
   <div
-    class="relative flex flex-1 flex-col"
+    class="relative flex flex-1 flex-col [touch-action:pan-y_pinch-zoom]"
     :class="spread ? 'overflow-hidden' : 'overflow-x-hidden overflow-y-auto'"
     @touchstart.passive="swipe.onTouchStart"
   >
     <!-- Before hydration the viewport is unknown to JS; CSS picks two pages or one -->
     <template v-if="!mounted">
-      <div class="relative hidden min-h-0 flex-1 px-6 pt-4 pb-10 spread:flex">
+      <div class="relative hidden min-h-0 flex-1 px-6 pt-4 pb-4 spread:flex">
         <div class="paper-surface book-sheet flex min-w-0 flex-1 text-ink">
           <div class="flex flex-[1_1_0] items-center justify-center"><InkSpinner /></div>
           <div aria-hidden="true" class="book-spine w-7 shrink-0" />
           <div class="flex flex-[1_1_0] items-center justify-center"><InkSpinner /></div>
         </div>
-        <div aria-hidden="true" class="book-spine-foot absolute bottom-[31px] left-1/2 h-[9px] w-7 -translate-x-1/2" />
+        <div aria-hidden="true" class="book-spine-foot absolute bottom-[7px] left-1/2 h-[9px] w-7 -translate-x-1/2" />
       </div>
       <div class="paper-surface flex flex-1 items-center justify-center text-ink spread:hidden md:m-2 md:rounded-[4px] md:shadow-paper">
         <InkSpinner />
@@ -253,7 +263,7 @@ onUnmounted(() => {
     <div
       v-else-if="spread"
       ref="spreadEl"
-      class="relative flex min-h-0 flex-1 justify-center px-6 pt-4 pb-10 [container-type:inline-size]"
+      class="relative flex min-h-0 flex-1 justify-center px-6 pt-4 pb-4 [container-type:inline-size]"
       :style="spreadVars"
     >
       <div
@@ -270,7 +280,7 @@ onUnmounted(() => {
           >
             <div class="flex min-w-0 flex-[1_1_0] justify-end">
               <MushafPageTranslationColumn v-if="showColumns" :page="leftPage" side="left" :focused-verse="focusedVerse" />
-              <MushafFittedPage :page-number="leftPage" :is-font-loaded="isFontLoaded" @slot-width="pageSlotWidth = $event" @word-click="focusVerse" />
+              <MushafFittedPage :page-number="leftPage" :is-font-loaded="isFontLoaded" eye-side="left" @slot-width="pageSlotWidth = $event" @word-click="focusVerse" />
             </div>
             <div aria-hidden="true" class="w-7 shrink-0" />
             <div class="flex min-w-0 flex-[1_1_0] justify-start">
@@ -301,7 +311,7 @@ onUnmounted(() => {
       </div>
       <!-- Under the sheet, so the sheet uncovers it as it slides aside rather than the list showing through -->
       <div
-        class="absolute top-4 right-6 bottom-10 z-0 overflow-hidden pl-6"
+        class="absolute top-4 right-6 bottom-4 z-0 overflow-hidden pl-6"
         :class="indexOpen ? '' : 'pointer-events-none'"
         :style="{ width: `${INDEX_WIDTH}px` }"
       >
@@ -309,15 +319,16 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Portrait tablets: one page with the translation pane on the side the page has in the spread -->
-    <div v-else-if="pane" class="relative flex min-h-0 flex-1 px-6 pt-4 pb-6">
-      <div ref="pageEl" class="paper-surface flex min-w-0 flex-1 justify-center overflow-hidden rounded-[4px] shadow-paper">
+    <!-- Portrait tablets: one full-bleed page, with the translation pane on the side the page has in the spread -->
+    <div v-else-if="pane" class="relative flex min-h-0 flex-1">
+      <div ref="pageEl" class="paper-surface relative flex min-w-0 flex-1 justify-center overflow-hidden">
+        <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
         <MushafPageTranslationColumn v-if="paneTranslation && paneSide === 'left'" :page="currentPage" side="left" :focused-verse="focusedVerse" />
-        <MushafFittedPage :page-number="currentPage" :is-font-loaded="isFontLoaded" :fill="!paneTranslation" data-tour="page" @word-click="focusVerse" />
+        <MushafFittedPage :page-number="currentPage" :is-font-loaded="isFontLoaded" :fill="!paneTranslation" :eye-side="paneSide" data-tour="page" @word-click="paneWordClick" />
         <MushafPageTranslationColumn v-if="paneTranslation && paneSide === 'right'" :page="currentPage" side="right" :focused-verse="focusedVerse" />
       </div>
-      <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="top-4 bottom-6 left-0 w-9" @turn="emit('edgeTurn', $event)" />
-      <MushafPageEdge side="right" :disabled="!canPrev" class="top-4 bottom-6 right-0 w-9" @turn="emit('edgeTurn', $event)" />
+      <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="inset-y-0 left-0 w-9" @turn="emit('edgeTurn', $event)" />
+      <MushafPageEdge side="right" :disabled="!canPrev" class="inset-y-0 right-0 w-9" @turn="emit('edgeTurn', $event)" />
     </div>
 
     <!-- Phones: single page on full-bleed paper; tapping an ayah opens its translation -->
@@ -326,12 +337,33 @@ onUnmounted(() => {
         :page-number="currentPage"
         :is-font-loaded="isFontLoaded"
         sheet
+        :eye-side="paneSide"
         data-tour="page"
         @word-click="emit('openTranslation', $event)"
       />
+      <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
       <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="left-0 w-8" @turn="emit('edgeTurn', $event)" />
       <MushafPageEdge side="right" :disabled="!canPrev" class="right-0 w-8" @turn="emit('edgeTurn', $event)" />
     </div>
+
+    <!-- One tap out of a recall test, however much of the screen it has hidden -->
+    <Transition
+      enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+      enter-from-class="-translate-y-2 opacity-0"
+      leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+      leave-to-class="-translate-y-2 opacity-0"
+    >
+      <div v-if="hifz.test && !layerHidden" class="pointer-events-none fixed inset-x-0 top-16 z-30 flex justify-center">
+        <button
+          type="button"
+          class="pointer-events-auto flex h-10 cursor-pointer items-center gap-2 rounded-full bg-paper-pill pr-4 pl-3 text-sm font-medium text-ink shadow-menu hover:bg-paper-tint"
+          @click="hifz.clearTests()"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sage-600"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+          ออกจากโหมดทดสอบความจำ
+        </button>
+      </div>
+    </Transition>
 
     <!-- Fullscreen button — bottom right -->
     <div class="nav-overlay" :class="{ 'nav-overlay--hidden': !uiVisible }">

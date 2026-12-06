@@ -13,9 +13,12 @@ interface Props {
   backTo: string;
   showTranslationToggle?: boolean;
   indexOpen?: boolean;
+  /** The memorisation button only belongs on the Mushaf layer */
+  showHifz?: boolean;
+  hifzOn?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { showTranslationToggle: true, rangeLabel: undefined, indexOpen: false });
+withDefaults(defineProps<Props>(), { showTranslationToggle: true, rangeLabel: undefined, indexOpen: false, showHifz: false, hifzOn: false });
 
 const emit = defineEmits<{
   "update:mode": [mode: SpreadMode];
@@ -26,6 +29,7 @@ const emit = defineEmits<{
   report: [];
   settings: [];
   "toggle-index": [];
+  hifz: [];
 }>();
 
 const tabs: { key: SpreadMode; label: string }[] = [
@@ -103,10 +107,10 @@ onBeforeUnmount(() => {
       <div class="flex flex-1 items-center gap-1">
         <NuxtLink
           :to="backTo"
-          aria-label="กลับ"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
+          class="flex h-11 items-center gap-1 rounded-xl pr-3 pl-2 text-ink-icon hover:bg-paper-tint"
         >
           <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          <span class="text-sm font-medium whitespace-nowrap">หน้าแรก</span>
         </NuxtLink>
         <!-- Single-page tablets can hide the pane to read a full Mushaf page; the spread keeps its layout -->
         <button
@@ -181,6 +185,17 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <button
+          v-if="showHifz"
+          type="button"
+          data-tour="hifz"
+          :aria-pressed="hifzOn"
+          class="flex h-11 items-center gap-1.5 rounded-xl px-3 text-ink-icon hover:bg-paper-tint"
+          @click="emit('hifz')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><template v-if="hifzOn"><rect x="4.5" y="3.5" width="15" height="5.5" fill="#facc15" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="9" width="15" height="6" fill="#4ade80" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="15" width="15" height="5.5" fill="#60a5fa" fill-opacity="0.45" stroke="none" /></template><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16" /><path d="M4 15h16" /></svg>
+          <span class="text-[15px] font-medium text-ink">ท่องจำ</span>
+        </button>
+        <button
           type="button"
           data-tour="report"
           aria-label="แจ้งข้อผิดพลาด"
@@ -245,6 +260,17 @@ onBeforeUnmount(() => {
           @click="emit('toggle-translation')"
         >
           คำแปล
+        </button>
+        <button
+          v-if="showHifz"
+          type="button"
+          data-tour="hifz"
+          aria-label="โหมดท่องจำ"
+          :aria-pressed="hifzOn"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
+          @click="emit('hifz')"
+        >
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><template v-if="hifzOn"><rect x="4.5" y="3.5" width="15" height="5.5" fill="#facc15" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="9" width="15" height="6" fill="#4ade80" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="15" width="15" height="5.5" fill="#60a5fa" fill-opacity="0.45" stroke="none" /></template><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16" /><path d="M4 15h16" /></svg>
         </button>
         <button
           ref="menuTrigger"

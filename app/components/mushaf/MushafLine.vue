@@ -7,7 +7,10 @@
  * Font size, line height, and container width are driven by CSS variables
  * set on the parent MushafPageView via mushaf-scales.css classes.
  */
+import { computed, inject } from 'vue'
 import type { QuranWord } from '~/types/quran'
+import { HIFZ_PAGE_KEY } from '~/composables/selectedVerse'
+import { useHifzStore } from '~/stores/hifzStore'
 
 interface Props {
   words: QuranWord[]
@@ -15,12 +18,35 @@ interface Props {
   centered?: boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 const emit = defineEmits<{ wordClick: [verseKey: string] }>()
+
+// The space either side of a justified line takes the colour of the word beside it,
+// so a block reads as one band across the column. Always rendered, so toggling never moves the words.
+const hifz = useHifzStore()
+const onHifzPage = inject(HIFZ_PAGE_KEY, false)
+function edgeClasses(word: QuranWord | undefined) {
+  if (!onHifzPage || props.centered || !word || !hifz.isHifzColorEnabled) return null
+  const ref = hifz.blockFor(word.page_number, word.verse_key)
+  if (!ref) return null
+  return {
+    id: ref.id,
+    verseKey: word.verse_key,
+    classes: [
+      ref.block.color_token,
+      'hifz-fill',
+      hifz.hoveredBlock === ref.id ? 'hifz-hot' : '',
+      'cursor-pointer',
+    ],
+  }
+}
+const startEdge = computed(() => edgeClasses(props.words.find(w => w.char_type_name !== 'pause')))
+const endEdge = computed(() => edgeClasses(props.words.findLast(w => w.char_type_name !== 'pause')))
 </script>
 
 <template>
   <div class="mushaf-line" :class="{ 'mushaf-line--centered': centered }" dir="rtl">
+    <span aria-hidden="true" class="flex-1" :class="startEdge?.classes" :data-hifz-block="startEdge?.id" :data-verse-key="startEdge?.verseKey" />
     <QuranWord
       v-for="word in words"
       :key="`${word.page_number}-${word.line_number}-${word.position}`"
@@ -28,6 +54,7 @@ const emit = defineEmits<{ wordClick: [verseKey: string] }>()
       :is-font-loaded="isFontLoaded(word.page_number)"
       @click="word.verse_key && emit('wordClick', word.verse_key)"
     />
+    <span aria-hidden="true" class="flex-1" :class="endEdge?.classes" :data-hifz-block="endEdge?.id" :data-verse-key="endEdge?.verseKey" />
   </div>
 </template>
 

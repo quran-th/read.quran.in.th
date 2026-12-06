@@ -123,7 +123,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           </button>
         </div>
         <div ref="body" class="scrollbar-dot relative min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-10">
-          <MushafPageTranslationVerses :verses="verses" size="sheet" :highlight-key="verseKey" />
+          <MushafPageTranslationVerses :verses="verses" size="sheet" :highlight-key="verseKey" :page="page" />
         </div>
       </div>
     </div>

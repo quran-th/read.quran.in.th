@@ -10,6 +10,7 @@ import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 
 import { useMushafStore } from "~/stores/mushafStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { useHifzStore } from "~/stores/hifzStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import type { Verse } from "~/stores/quranStore";
 import type BookSpread from "~/components/book/BookSpread.vue";
@@ -112,8 +113,8 @@ function closeSheet() {
   sheetOpen.value = false;
 }
 
-// Tablets hide the pane only for this visit, so the spread's saved setting is never touched
-const paneTranslation = ref(true);
+// A portrait tablet opens on the full-width page; the pane is opened per visit, so the spread's saved setting is never touched
+const paneTranslation = ref(false);
 
 function handleToggleTranslation() {
   if (isSpread.value) {
@@ -136,6 +137,9 @@ const translationOn = computed(() => {
 });
 
 const showSettings = ref(false);
+const hifzOpen = ref(false);
+const hifz = useHifzStore();
+const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 const showReport = ref(false);
 const reportVerse = ref<Verse | null>(null);
@@ -143,7 +147,7 @@ const reportSurah = ref(1);
 const reportCategories = ref<string[]>([]);
 const { footnotePopoverOpen } = useFootnotePopover();
 const tourSteps = ref<TourStep[] | null>(null);
-const modalOpen = computed(() => showSettings.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -504,6 +508,8 @@ watch(isSpread, (spread) => {
 
 const seoTitle = computed(() => `หน้า ${currentPage.value} - ${mode.value === "book" ? "สองภาษา" : "มุศฮัฟ"} - อัลกุรอานแปลไทย`);
 
+useHead({ htmlAttrs: { class: "reader-page" } });
+
 useSeoMeta({
   title: seoTitle,
   ogTitle: seoTitle,
@@ -523,6 +529,8 @@ useSeoMeta({
       :has-prev="hasPrev"
       :has-next="hasNext"
       :index-open="indexOpen"
+      :show-hifz="mode === 'mushaf'"
+      :hifz-on="hifz.isHifzColorEnabled"
       back-to="/"
       @update:mode="setMode"
       @toggle-translation="handleToggleTranslation"
@@ -532,6 +540,7 @@ useSeoMeta({
       @report="handleReport"
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
+      @hifz="hifzOpen = true"
     />
 
     <MushafReader
@@ -592,6 +601,8 @@ useSeoMeta({
       :verse-key="sheetVerseKey"
       @close="closeSheet"
     />
+
+    <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
 
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"

@@ -11,7 +11,7 @@
  * Surah headers (name glyph + bismillah) are injected before the first verse
  * line when a new surah starts on this page.
  */
-import { computed } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useMushafStore } from "~/stores/mushafStore";
 import { useFontSettingsStore } from "~/stores/fontSettingsStore";
@@ -19,6 +19,8 @@ import type { QuranWord } from "~/types/quran";
 import { getSurahNameGlyph } from "~/composables/useSurahNameGlyph";
 import { toArabicDigits } from "~/helpers/arabicDigits";
 import { MUSHAF_LOCKED_FONT, provideLockedQuranFont } from "~/composables/useQuranFont";
+import { HIFZ_PAGE_KEY } from "~/composables/selectedVerse";
+import { useHifzStore } from "~/stores/hifzStore";
 
 interface Props {
   pageNumber: number;
@@ -27,13 +29,149 @@ interface Props {
   sheet?: boolean;
   /** Tighter footer so a full page fits its container height */
   compact?: boolean;
+  /** The page's outer edge, away from the spine, where the recall-test buttons sit */
+  eyeSide?: "left" | "right";
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { sheet: false, compact: false, eyeSide: "right" });
 const emit = defineEmits<{ wordClick: [verseKey: string] }>();
 const mushafStore = useMushafStore();
 const fontSettings = useFontSettingsStore();
 const { fontScale } = storeToRefs(fontSettings);
+const hifz = useHifzStore();
+
+provide(HIFZ_PAGE_KEY, true);
+
+// ── Recall test: an eye beside each colour block. Glyph taps stay with the translation ──
+
+const content = ref<HTMLElement | null>(null);
+const bandHover = ref<string | null>(null);
+const blockSpans = ref<{ id: string; top: number; bottom: number; total: number }[]>([]);
+
+function measureBlocks() {
+  const root = content.value;
+  if (!root || !hifz.isHifzColorEnabled) {
+    blockSpans.value = [];
+    return;
+  }
+  const origin = root.getBoundingClientRect().top;
+  blockSpans.value = hifz.getPageBlocks(props.pageNumber).flatMap((block) => {
+    const id = `${props.pageNumber}:${block.block_index}`;
+    const rects = [...root.querySelectorAll<HTMLElement>(`[data-hifz-block="${id}"]`)].map(el => el.getBoundingClientRect());
+    if (!rects.length) return [];
+    return [{
+      id,
+      top: Math.min(...rects.map(r => r.top)) - origin,
+      bottom: Math.max(...rects.map(r => r.bottom)) - origin,
+      total: block.ayah_keys.length,
+    }];
+  });
+}
+
+function onBandOver(e: PointerEvent) {
+  if (e.pointerType !== "mouse") return;
+  const target = e.target as HTMLElement;
+  if (target.closest("[data-hifz-eye]")) return;
+  bandHover.value = target.closest<HTMLElement>("[data-hifz-block]")?.dataset.hifzBlock ?? null;
+}
+
+// Touch has no hover, so pressing and holding a band shows that block's eye alone. The eye stays
+// after the finger lifts so it can be tapped, and the release is not taken as a tap on the ayah.
+const HOLD_MS = 350;
+const HOLD_SLOP = 10;
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+let holdStart: { x: number; y: number } | null = null;
+let swallowClick = false;
+
+function cancelHold() {
+  clearTimeout(holdTimer);
+  holdStart = null;
+}
+
+function onBandDown(e: PointerEvent) {
+  if (e.pointerType === "mouse") return;
+  const target = e.target as HTMLElement;
+  if (target.closest("[data-hifz-eye]")) return;
+  swallowClick = false;
+  bandHover.value = null;
+  cancelHold();
+  const id = target.closest<HTMLElement>("[data-hifz-block]")?.dataset.hifzBlock;
+  if (!id) return;
+  holdStart = { x: e.clientX, y: e.clientY };
+  holdTimer = setTimeout(() => {
+    bandHover.value = id;
+    swallowClick = true;
+    holdStart = null;
+  }, HOLD_MS);
+}
+
+function onBandMove(e: PointerEvent) {
+  if (holdStart && Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > HOLD_SLOP) cancelHold();
+}
+
+function takeSwallowedClick() {
+  if (!swallowClick) return false;
+  swallowClick = false;
+  return true;
+}
+
+// A held press opens the phone's text menu; the eye replaces it
+function onBandContextMenu(e: Event) {
+  if (swallowClick) e.preventDefault();
+}
+
+// With the colours on, every tap on the page is a memorise action (see hifz.tapAyah).
+// Glyph taps reach the translation only when the colours are off.
+function onWordClick(verseKey: string) {
+  if (takeSwallowedClick()) return;
+  if (hifz.isHifzColorEnabled && hifz.blockFor(props.pageNumber, verseKey)) {
+    hifz.tapAyah(props.pageNumber, verseKey);
+    return;
+  }
+  emit("wordClick", verseKey);
+}
+
+// The colour either side of a line belongs to the ayah beside it
+function onBandClick(e: MouseEvent) {
+  const target = e.target as HTMLElement;
+  if (target.closest(".quran-word, [data-hifz-eye]")) return;
+  if (takeSwallowedClick()) return;
+  const verseKey = target.closest<HTMLElement>("[data-verse-key]")?.dataset.verseKey;
+  if (verseKey && hifz.isHifzColorEnabled) hifz.tapAyah(props.pageNumber, verseKey);
+}
+
+function blockRef(id: string) {
+  const index = Number(id.split(":")[1]);
+  const block = hifz.getPageBlocks(props.pageNumber).find(b => b.block_index === index);
+  return block ? { id, block } : null;
+}
+
+function pressEye(id: string) {
+  const ref = blockRef(id);
+  if (ref) hifz.pressEye(ref);
+}
+
+let contentObserver: ResizeObserver | null = null;
+onMounted(() => {
+  contentObserver = new ResizeObserver(measureBlocks);
+  watch(content, (el, old) => {
+    if (old) contentObserver?.unobserve(old);
+    if (el) contentObserver?.observe(el);
+    measureBlocks();
+  }, { immediate: true });
+});
+onBeforeUnmount(() => {
+  contentObserver?.disconnect();
+  cancelHold();
+});
+watch(() => props.pageNumber, () => {
+  bandHover.value = null;
+  cancelHold();
+});
+watch([() => hifz.isHifzColorEnabled, () => props.pageNumber, () => mushafStore.pageWordsCache.get(props.pageNumber)], async () => {
+  await nextTick();
+  measureBlocks();
+});
 
 // Other fonts break the page's line alignment; the saved font still applies outside the Mushaf
 provideLockedQuranFont(MUSHAF_LOCKED_FONT);
@@ -104,9 +242,38 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
     <!-- Page content -->
     <div
       v-if="hasWords"
-      class="mushaf-page-content"
-      :class="{ 'mushaf-page-content--centered': isCentered }"
+      ref="content"
+      class="mushaf-page-content relative"
+      :class="{ 'mushaf-page-content--centered': isCentered, 'select-none [-webkit-touch-callout:none]': hifz.isHifzColorEnabled }"
+      @pointerover="onBandOver"
+      @pointerleave="bandHover = null"
+      @click="onBandClick"
+      @pointerdown="onBandDown"
+      @pointermove="onBandMove"
+      @pointerup="cancelHold"
+      @pointercancel="cancelHold"
+      @contextmenu="onBandContextMenu"
     >
+      <button
+        v-for="span in blockSpans"
+        :key="span.id"
+        type="button"
+        data-hifz-eye
+        :aria-label="hifz.revealedCount(span.id) === null ? 'ซ่อนช่วงนี้เพื่อทดสอบความจำ' : 'จบการทดสอบช่วงนี้'"
+        class="absolute z-10 flex h-7 min-w-7 -translate-y-1/2 cursor-pointer items-center justify-center gap-1 rounded-full bg-paper-pill px-1.5 text-ink-icon shadow-pill transition-opacity duration-150 hover:text-ink"
+        :class="[
+          eyeSide === 'right' ? 'right-0 md:-right-3.5' : 'left-0 md:-left-3.5',
+          bandHover === span.id ? 'opacity-100' : 'pointer-events-none opacity-0',
+        ]"
+        :style="{ top: `${(span.top + span.bottom) / 2}px` }"
+        @click="pressEye(span.id)"
+      >
+        <svg v-if="hifz.revealedCount(span.id) === null" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7" /><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m2 2 20 20" /></svg>
+        <template v-else>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+          <span class="text-[11px] font-medium tabular-nums">{{ hifz.revealedCount(span.id) }}/{{ span.total }}</span>
+        </template>
+      </button>
       <template
         v-for="lineNum in sortedLineNumbers"
         :key="`p${pageNumber}-l${lineNum}`"
@@ -137,7 +304,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
           :words="lines[lineNum] ?? []"
           :is-font-loaded="isFontLoaded"
           :centered="isCentered"
-          @word-click="emit('wordClick', $event)"
+          @word-click="onWordClick"
         />
       </template>
     </div>

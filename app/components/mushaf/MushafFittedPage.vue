@@ -18,9 +18,10 @@ interface Props {
   pageNumber: number
   isFontLoaded: (pageNumber: number) => boolean
   fill?: boolean
+  eyeSide?: 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { fill: false })
+const props = withDefaults(defineProps<Props>(), { fill: false, eyeSide: 'right' })
 // The slot's full-height width, so the spread can size its sheet to the pages it holds
 const emit = defineEmits<{ slotWidth: [width: number]; wordClick: [verseKey: string] }>()
 
@@ -111,7 +112,7 @@ watch(() => props.fill, async () => {
       :class="{ 'opacity-0': !fittedHeight }"
       :style="{ height: `${fittedHeight}px` }"
     >
-      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fillVars ?? undefined" compact @word-click="emit('wordClick', $event)" />
+      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fillVars ?? undefined" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
     </div>
   </div>
 </template>
