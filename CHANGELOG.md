@@ -1,3 +1,23 @@
+# [1.45.0](https://github.com/quran-th/read.quran.in.th/compare/v1.44.0...v1.45.0) (2026-12-06)
+
+### Bug Fixes
+
+* draw the juz and surah running head a quarter smaller ([9da8d4e](https://github.com/quran-th/read.quran.in.th/commit/9da8d4ec4af014b3c85a7180519bd5f398159fbd))
+* forget a saved translation source that no longer exists ([c4a268a](https://github.com/quran-th/read.quran.in.th/commit/c4a268a4d37b5567fd9b25a0c83dc225a9aa683a))
+* give a lone portrait-tablet page more room between lines ([7295b23](https://github.com/quran-th/read.quran.in.th/commit/7295b23e27d38bddd570f1084da9547fb483a95c))
+* tag the new reader tour steps with the release they ship in ([bf252e6](https://github.com/quran-th/read.quran.in.th/commit/bf252e6717f0a749625752533e4f1c801f366b15))
+
+### Features
+
+* add a guided memorising session and a seven-day review ([107d9a2](https://github.com/quran-th/read.quran.in.th/commit/107d9a222eae2f808c6069d6e85abaf7a9ce7a32))
+* add hifz mode with colour-coded ayah blocks and a recall test ([023fd19](https://github.com/quran-th/read.quran.in.th/commit/023fd19f5fe2aa0d140aec462755468b2747caeb))
+* add the juz and surah running head above each Mushaf page ([1023bc5](https://github.com/quran-th/read.quran.in.th/commit/1023bc55ee69a942bdc833e02ac218ca90ef56c9))
+* draw the juz title with the QUL juz-name font ([e84eef5](https://github.com/quran-th/read.quran.in.th/commit/e84eef57b1400b6cfc968394d40d325298031d61))
+* drop the page pager from the tablet and desktop reader header ([7241d14](https://github.com/quran-th/read.quran.in.th/commit/7241d148891aa1f688eb88cfc6278c2ccc86e852))
+* let readers choose how hifz blocks are cut ([e9c8be8](https://github.com/quran-th/read.quran.in.th/commit/e9c8be84625f92c515d5997e87c72e95993d2eaa))
+* redesign the phone Mushaf reader around a bottom nav ([823c3e6](https://github.com/quran-th/read.quran.in.th/commit/823c3e6c34da3a36f7db506a6efdd4f745852710))
+* turn the hifz guide into a one-page walkthrough of how to memorise ([4e56665](https://github.com/quran-th/read.quran.in.th/commit/4e5666599e44a0896ed04260e6ab2021723cf1a2))
+
 # [1.44.0](https://github.com/quran-th/read.quran.in.th/compare/v1.43.0...v1.44.0) (2026-12-04)
 
 ### Bug Fixes
