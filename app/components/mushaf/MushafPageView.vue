@@ -20,6 +20,7 @@ import { getSurahNameGlyph } from "~/composables/useSurahNameGlyph";
 import { toArabicDigits } from "~/helpers/arabicDigits";
 import { MUSHAF_LOCKED_FONT, provideLockedQuranFont } from "~/composables/useQuranFont";
 import { HIFZ_PAGE_KEY } from "~/composables/selectedVerse";
+import { juzOfPage, juzTitle } from "~/utils/juz";
 import { useHifzStore } from "~/stores/hifzStore";
 
 interface Props {
@@ -153,15 +154,21 @@ function pressEye(id: string) {
 
 let contentObserver: ResizeObserver | null = null;
 onMounted(() => {
-  contentObserver = new ResizeObserver(measureBlocks);
+  contentObserver = new ResizeObserver(() => {
+    measureBlocks();
+    measureHead();
+  });
   watch(content, (el, old) => {
     if (old) contentObserver?.unobserve(old);
     if (el) contentObserver?.observe(el);
     measureBlocks();
+    measureHead();
   }, { immediate: true });
 });
 onBeforeUnmount(() => {
   contentObserver?.disconnect();
+  wordObserver?.disconnect();
+  cancelAnimationFrame(headFrame);
   cancelHold();
 });
 watch(() => props.pageNumber, () => {
@@ -171,7 +178,51 @@ watch(() => props.pageNumber, () => {
 watch([() => hifz.isHifzColorEnabled, () => props.pageNumber, () => mushafStore.pageWordsCache.get(props.pageNumber)], async () => {
   await nextTick();
   measureBlocks();
+  measureHead();
 });
+
+// ── Running head: the juz and the surah, as printed above every Mushaf page ──
+const juzLabel = computed(() => juzTitle(juzOfPage(props.pageNumber)));
+// The head lines up with the text block, not the page box: QCF lines are centred and slightly
+// narrower than the page, so the labels take the ink's own left and right edges
+const pageEl = ref<HTMLElement | null>(null);
+const headInset = ref({ left: 0, right: 0 });
+function measureHead() {
+  const page = pageEl.value;
+  const words = content.value?.querySelectorAll<HTMLElement>(".quran-word");
+  if (!page || !words?.length) return;
+  const box = page.getBoundingClientRect();
+  let left = Infinity;
+  let right = -Infinity;
+  for (const word of words) {
+    const r = word.getBoundingClientRect();
+    left = Math.min(left, r.left);
+    right = Math.max(right, r.right);
+  }
+  headInset.value = { left: Math.max(0, left - box.left), right: Math.max(0, box.right - right) };
+}
+
+// The text width changes without the page box resizing: glyph fonts load late and a fitted page
+// enlarges its glyphs after the first layout, so the words themselves are watched
+let wordObserver: ResizeObserver | null = null;
+let headFrame = 0;
+function scheduleHeadMeasure() {
+  cancelAnimationFrame(headFrame);
+  headFrame = requestAnimationFrame(measureHead);
+}
+async function observeWords() {
+  await nextTick();
+  wordObserver?.disconnect();
+  wordObserver ??= new ResizeObserver(scheduleHeadMeasure);
+  content.value?.querySelectorAll<HTMLElement>(".quran-word").forEach(word => wordObserver!.observe(word));
+  scheduleHeadMeasure();
+}
+const headSurahGlyph = computed(() => {
+  const first = mushafStore.pageWordsCache.get(props.pageNumber)?.find(w => w.verse_key);
+  return first ? getSurahNameGlyph(Number(first.verse_key!.split(":")[0])) : "";
+});
+
+watch([content, () => mushafStore.pageWordsCache.get(props.pageNumber)], observeWords);
 
 // Other fonts break the page's line alignment; the saved font still applies outside the Mushaf
 provideLockedQuranFont(MUSHAF_LOCKED_FONT);
@@ -236,9 +287,23 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 
 <template>
   <div
-    class="mushaf-page"
+    ref="pageEl"
+    class="mushaf-page relative"
     :class="[scaleClass, { 'paper-surface md:rounded-[4px] md:shadow-paper': sheet, 'mushaf-page--compact': compact }]"
   >
+    <!-- Running head. A fitted page has no height to spare, so its head sits in the slot's top margin -->
+    <div
+      v-if="hasWords"
+      dir="rtl"
+      class="flex items-center justify-between gap-3 text-ink-muted"
+      :class="sheet ? 'pt-2 pb-1' : 'absolute inset-x-0 bottom-[calc(100%+4px)] h-6'"
+      :style="{ paddingLeft: `${headInset.left}px`, paddingRight: `${headInset.right}px` }"
+      lang="ar"
+    >
+      <span class="running-head-pill font-['UthmanicHafs',serif] text-[16px]">{{ juzLabel }}</span>
+      <span class="running-head-pill running-head-surah">{{ headSurahGlyph }}</span>
+    </div>
+
     <!-- Page content -->
     <div
       v-if="hasWords"
@@ -384,6 +449,22 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   align-items: center;
   padding: 0.15em 0;
   width: 100%;
+}
+
+/* Both labels share one height and centre their text, so the plain juz line and the
+   calligraphic surah glyph read as a matched pair */
+.running-head-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  line-height: 1;
+}
+
+.running-head-surah {
+  font-family: "SurahNameV4", sans-serif;
+  /* The calligraphy sits small in its em box; at this size its ink matches the juz line */
+  font-size: 19px;
+  color: var(--color-ink-soft);
 }
 
 .surah-name-pill {

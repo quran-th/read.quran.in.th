@@ -103,7 +103,8 @@ watch(() => props.fill, async () => {
 <template>
   <div
     ref="slot"
-    class="flex min-w-0 items-center justify-center pt-7 pb-2"
+    class="flex min-w-0 items-center justify-center pb-2"
+    :class="fill ? 'pt-11' : 'pt-7'"
     :style="{ flex: fill ? '1 1 0' : maxSlotWidth ? `0 1 ${maxSlotWidth}px` : '1 1 0' }"
   >
     <div
