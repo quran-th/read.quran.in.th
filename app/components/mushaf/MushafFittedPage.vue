@@ -34,8 +34,8 @@ const maxSlotWidth = ref(0)
 const fillVars = ref<Record<string, string> | null>(null)
 const SLOT_BREATHING_ROOM = 24
 // The running head sits above the page and is sized from its glyphs (MushafPageView):
-// 1.15 glyph heights tall, 4px off the text, with 8px clear above it
-const HEAD_RATIO = 1.15
+// 0.86 glyph heights tall, 4px off the text, with 8px clear above it
+const HEAD_RATIO = 0.86
 const HEAD_GAP = 12
 // A filling page's glyphs grow large; its head stays smaller so the titles don't crowd the text
 const FILL_HEAD_SCALE = 0.7

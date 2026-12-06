@@ -457,7 +457,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 /* The head scales with the page's own glyph size, so a big tablet page gets a big head.
    The two title fonts place their ink differently: per 100px a juz glyph spans about 72 above
    the baseline to 8 below, a surah glyph 74 above to 40 below. The sizes below give both the
-   same ink height (~0.97 glyph sizes), and the juz glyph drops by the gap between their ink
+   same ink height (~0.73 glyph sizes, small beside the text), and the juz glyph drops by the gap between their ink
    centres, so on a shared baseline the two read level */
 .running-head-pill {
   display: inline-block;
@@ -467,13 +467,13 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 
 .running-head-juz {
   font-family: "HeaderJuz", serif;
-  font-size: calc(var(--mushaf-font-size, 5.3vw) * 1.21 * var(--running-head-scale, 1));
-  transform: translateY(calc(var(--mushaf-font-size, 5.3vw) * 0.24 * var(--running-head-scale, 1)));
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.91 * var(--running-head-scale, 1));
+  transform: translateY(calc(var(--mushaf-font-size, 5.3vw) * 0.18 * var(--running-head-scale, 1)));
 }
 
 .running-head-surah {
   font-family: "SurahNameV4", sans-serif;
-  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.85 * var(--running-head-scale, 1));
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.64 * var(--running-head-scale, 1));
 }
 
 .surah-name-pill {
