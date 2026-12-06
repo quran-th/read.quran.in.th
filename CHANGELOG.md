@@ -1,3 +1,9 @@
+## [1.45.2](https://github.com/quran-th/read.quran.in.th/compare/v1.45.1...v1.45.2) (2026-12-06)
+
+### Bug Fixes
+
+* keep the hifz guide buttons on one line on phones ([768e4ed](https://github.com/quran-th/read.quran.in.th/commit/768e4ed98ad6bcda5b4ab31fe6c2d6a5204d99f3))
+
 ## [1.45.1](https://github.com/quran-th/read.quran.in.th/compare/v1.45.0...v1.45.1) (2026-12-06)
 
 ### Bug Fixes
