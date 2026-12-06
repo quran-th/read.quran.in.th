@@ -71,6 +71,23 @@ function seenTourVersion(layout: ReaderLayout): string | null {
   return versions.sort(compareVersions).at(-1) ?? null
 }
 
+/**
+ * Header button steps follow the buttons on screen, left to right, so the tour walks along the
+ * bar whatever the layout puts where. Steps about the page keep their place in the list.
+ */
+export function orderByScreen(steps: TourStep[]): TourStep[] {
+  const left = (step: TourStep) => {
+    const el = Array.from(document.querySelectorAll<HTMLElement>(`header [data-tour="${step.target}"]`))
+      .find(e => e.getClientRects().length > 0)
+    return el ? el.getBoundingClientRect().left : null
+  }
+  const slots = steps.map((step, i) => ({ step, i, x: left(step) })).filter(s => s.x !== null)
+  const sorted = [...slots].sort((a, b) => a.x! - b.x! || a.i - b.i)
+  const out = [...steps]
+  slots.forEach((slot, n) => { out[slot.i] = sorted[n]!.step })
+  return out
+}
+
 /** The steps a reader hasn't seen yet: all of them on a first visit, then only newer releases' */
 export function unseenTourSteps(layout: ReaderLayout, steps: TourStep[]): TourStep[] {
   const seen = seenTourVersion(layout)

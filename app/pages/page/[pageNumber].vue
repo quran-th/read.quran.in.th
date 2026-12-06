@@ -23,7 +23,7 @@ import { getQcfFontVersion } from "~/types/quran";
 import { flipPage } from "~/composables/usePageFlip";
 import { usePaneMode, useSpreadMode } from "~/composables/useSpreadMode";
 import { useFootnotePopover } from "~/composables/useFootnotePopover";
-import { hasSeenAnyReaderTour, markReaderTourSeen, readerTourSteps, unseenTourSteps } from "~/composables/useReaderTour";
+import { hasSeenAnyReaderTour, markReaderTourSeen, orderByScreen, readerTourSteps, unseenTourSteps } from "~/composables/useReaderTour";
 import type { ReaderLayout, TourStep } from "~/composables/useReaderTour";
 
 type SpreadMode = "mushaf" | "book";
@@ -377,7 +377,7 @@ function startTour(everything = false) {
   const steps = everything ? tourAllSteps : unseenTourSteps(tourLayout, tourAllSteps);
   if (steps.length === 0) return;
   tourIsUpdate.value = !everything && hasSeenAnyReaderTour(tourLayout);
-  tourSteps.value = steps;
+  tourSteps.value = orderByScreen(steps);
 }
 
 function finishTour() {
