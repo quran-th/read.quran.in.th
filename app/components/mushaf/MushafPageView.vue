@@ -397,7 +397,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  padding: 0 0.5rem;
+  padding: 0;
 }
 
 /* Tablet+: page width scales with font size via --mushaf-line-width */
@@ -414,6 +414,28 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+/* Phone: the font follows the width, so the page has height to spare. The lines open up to
+   fill it, as in a printed Mushaf, but no wider than 1.85 glyph sizes. 15.5 slots, not 15,
+   leave room for a surah header that is taller than the two lines it stands in for */
+@media (max-width: 767px) {
+  .mushaf-page-content:not(.mushaf-page-content--centered) {
+    container-type: size;
+    --mushaf-line-height: min(calc(var(--mushaf-font-size, 5.3vw) * 1.85), calc(100cqh / 15.5));
+    /* Only as tall as the lines need, so the head, text and page number centre as one block */
+    flex: 0 1 calc(var(--mushaf-font-size, 5.3vw) * 1.85 * 15.5);
+    min-height: 0;
+  }
+
+  .mushaf-page {
+    justify-content: center;
+    padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+  }
+
+  .mushaf-page .mushaf-page-footer {
+    margin-bottom: 0.75rem;
+  }
 }
 
 /* Pages 1-2 (few lines): vertically centered */
@@ -459,6 +481,13 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
    the baseline to 8 below, a surah glyph 74 above to 40 below. The sizes below give both the
    same ink height (~0.73 glyph sizes, small beside the text), and the juz glyph drops by the gap between their ink
    centres, so on a shared baseline the two read level */
+/* A phone's glyphs are small, so its head keeps the larger size the tablet gave up */
+@media (max-width: 767px) {
+  .mushaf-page {
+    --running-head-phone: 1.33;
+  }
+}
+
 .running-head-pill {
   display: inline-block;
   line-height: 1;
@@ -467,13 +496,13 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 
 .running-head-juz {
   font-family: "HeaderJuz", serif;
-  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.91 * var(--running-head-scale, 1));
-  transform: translateY(calc(var(--mushaf-font-size, 5.3vw) * 0.18 * var(--running-head-scale, 1)));
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.91 * var(--running-head-scale, 1) * var(--running-head-phone, 1));
+  transform: translateY(calc(var(--mushaf-font-size, 5.3vw) * 0.18 * var(--running-head-scale, 1) * var(--running-head-phone, 1)));
 }
 
 .running-head-surah {
   font-family: "SurahNameV4", sans-serif;
-  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.64 * var(--running-head-scale, 1));
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.64 * var(--running-head-scale, 1) * var(--running-head-phone, 1));
 }
 
 .surah-name-pill {

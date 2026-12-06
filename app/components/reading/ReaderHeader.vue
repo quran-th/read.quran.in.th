@@ -7,7 +7,6 @@ type SpreadMode = "mushaf" | "book";
 interface Props {
   mode: SpreadMode;
   translationOn: boolean;
-  rangeLabel?: string;
   backTo: string;
   showTranslationToggle?: boolean;
   indexOpen?: boolean;
@@ -16,7 +15,7 @@ interface Props {
   hifzOn?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { showTranslationToggle: true, rangeLabel: undefined, indexOpen: false, showHifz: false, hifzOn: false });
+withDefaults(defineProps<Props>(), { showTranslationToggle: true, indexOpen: false, showHifz: false, hifzOn: false });
 
 const emit = defineEmits<{
   "update:mode": [mode: SpreadMode];
@@ -33,14 +32,14 @@ const tabs: { key: SpreadMode; label: string }[] = [
   { key: "book", label: "สองภาษา" },
 ];
 
-const menuOpen = ref(false);
+// Shared so the floating player can step aside while the menu is open
+const menuOpen = useState("reader-menu-open", () => false);
 const menuRoot = ref<HTMLElement | null>(null);
 const menuTrigger = ref<HTMLElement | null>(null);
 
-function pickMenuItem(event: "listen" | "report" | "settings") {
+function pickMenuItem(event: "report" | "settings") {
   menuOpen.value = false;
-  if (event === "listen") emit("listen");
-  else if (event === "report") emit("report");
+  if (event === "report") emit("report");
   else emit("settings");
 }
 
@@ -88,6 +87,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  menuOpen.value = false;
   document.removeEventListener("click", handleOutsideClick);
   document.removeEventListener("keydown", handleKeydown);
 });
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 
 <template>
   <header
-    class="text-ink [&_:is(a,button):focus-visible]:outline-2 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-solid [&_:is(a,button):focus-visible]:outline-sage-500/60"
+    class="text-ink max-md:order-last max-md:pb-[env(safe-area-inset-bottom)] [&_:is(a,button):focus-visible]:outline-2 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-solid [&_:is(a,button):focus-visible]:outline-sage-500/60"
     @mousedown="keepFocusOffButtons"
   >
     <!-- Wide -->
@@ -172,21 +172,21 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          data-tour="report"
-          aria-label="แจ้งข้อผิดพลาด"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
-          @click="emit('report')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
-        </button>
-        <button
-          type="button"
           data-tour="listen"
           class="flex h-11 items-center gap-1.5 rounded-xl px-3 text-ink-icon hover:bg-paper-tint"
           @click="emit('listen')"
         >
           <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
           <span class="text-[15px] font-medium text-ink">ฟัง</span>
+        </button>
+        <button
+          type="button"
+          data-tour="report"
+          aria-label="แจ้งข้อผิดพลาด"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
+          @click="emit('report')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
         </button>
         <button
           type="button"
@@ -222,19 +222,18 @@ onBeforeUnmount(() => {
         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
       </NuxtLink>
 
-      <span v-if="rangeLabel" data-tour="range" class="text-sm tabular-nums text-ink-icon">{{ rangeLabel }}</span>
-
       <div ref="menuRoot" class="relative flex items-center gap-0.5">
         <button
           v-if="showTranslationToggle"
           type="button"
           data-tour="translation"
+          aria-label="คำแปล"
           :aria-pressed="translationOn"
-          class="h-8 rounded-full px-2.5 text-[13px] font-semibold"
-          :class="translationOn ? 'bg-sage-wash text-sage-600' : 'bg-transparent text-ink-icon'"
+          class="flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
+          :class="translationOn ? 'bg-sage-wash text-sage-600' : 'text-ink-icon'"
           @click="emit('toggle-translation')"
         >
-          คำแปล
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
         </button>
         <button
           v-if="showHifz"
@@ -246,6 +245,15 @@ onBeforeUnmount(() => {
           @click="emit('hifz')"
         >
           <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><template v-if="hifzOn"><rect x="4.5" y="3.5" width="15" height="5.5" fill="#facc15" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="9" width="15" height="6" fill="#4ade80" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="15" width="15" height="5.5" fill="#60a5fa" fill-opacity="0.45" stroke="none" /></template><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16" /><path d="M4 15h16" /></svg>
+        </button>
+        <button
+          type="button"
+          data-tour="listen"
+          aria-label="ฟังหน้านี้"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
+          @click="emit('listen')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
         </button>
         <button
           ref="menuTrigger"
@@ -262,18 +270,9 @@ onBeforeUnmount(() => {
         <div
           v-if="menuOpen"
           role="menu"
-          class="absolute right-0 top-full z-30 w-[220px] rounded-[14px] bg-paper-pill p-1.5 shadow-menu"
+          class="absolute right-0 bottom-full z-30 mb-1 w-[220px] rounded-[14px] bg-paper-pill p-1.5 shadow-menu"
           @keydown="handleMenuKeydown"
         >
-          <button
-            type="button"
-            role="menuitem"
-            class="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink hover:bg-paper-tint"
-            @click="pickMenuItem('listen')"
-          >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
-            ฟังหน้านี้
-          </button>
           <button
             type="button"
             role="menuitem"

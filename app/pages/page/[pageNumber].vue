@@ -248,17 +248,6 @@ watch(() => route.query.mode, (queryMode) => {
 
 // ── Header ──
 
-const rangeLabel = computed(() => {
-  if (mode.value === "book") {
-    const book = bookPosition.value;
-    if (!book) return undefined;
-    return book.firstVerse === book.lastVerse ? `อายะห์ ${book.firstVerse}` : `อายะห์ ${book.firstVerse}–${book.lastVerse}`;
-  }
-  if (!isSpread.value) return `หน้า ${currentPage.value}`;
-  const [odd, even] = mushafStore.spreadPages;
-  return `หน้า ${odd}–${even}`;
-});
-
 const hasPrev = computed(() => {
   if (mode.value === "mushaf") return mushafStore.hasPrevPage;
   const book = bookPosition.value;
@@ -522,12 +511,12 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround">
+  <!-- On a phone the reader nav sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it -->
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
     <ReadingReaderHeader
       :mode="mode"
       :translation-on="translationOn"
       :show-translation-toggle="mode === 'mushaf'"
-      :range-label="rangeLabel"
       :index-open="indexOpen"
       :show-hifz="mode === 'mushaf'"
       :hifz-on="hifz.isHifzColorEnabled"

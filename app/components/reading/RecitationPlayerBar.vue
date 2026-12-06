@@ -53,6 +53,8 @@ function toggleTranslationAudio() {
 }
 
 const hifzGuide = useHifzGuideStore();
+// The phone reader menu opens upward over where the player floats
+const readerMenuOpen = useState("reader-menu-open", () => false);
 const promoDismissed = useCookie<boolean>("translation-audio-promo-dismissed", {
   default: () => false,
   maxAge: 60 * 60 * 24 * 365,
@@ -369,7 +371,8 @@ onBeforeUnmount(() => {
   >
     <div
       v-if="status !== 'idle'"
-      class="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none"
+      v-show="!readerMenuOpen"
+      class="fixed inset-x-0 bottom-[calc(1rem_+_var(--reader-nav,0px))] z-40 flex justify-center px-4 pointer-events-none"
     >
       <div
         ref="playerRef"

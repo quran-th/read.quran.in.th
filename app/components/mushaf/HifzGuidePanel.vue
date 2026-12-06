@@ -87,7 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
       v-if="guide.active"
       aria-label="ฝึกท่องทีละช่วง"
       class="fixed inset-x-2 z-40 mx-auto max-w-[440px] rounded-[20px] bg-paper-pill px-4 pt-3 pb-3.5 shadow-menu"
-      :class="atBottom ? 'bottom-24' : 'top-16'"
+      :class="atBottom ? 'bottom-[calc(6rem_+_var(--reader-nav,0px))]' : 'top-3 md:top-16'"
     >
       <!-- Block progress: one pill per block in its colour; done ones full, the current one wide -->
       <div class="flex items-center gap-2">
