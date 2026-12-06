@@ -242,6 +242,12 @@ html[data-flip="prev"]::view-transition-new(book-spread) {
 .hifz-fill.hifz-hot {
   background-color: var(--hifz-fill-hot);
 }
+/* A guided session dims the blocks it is not working on, glyphs and colour alike */
+.hifz-dim {
+  opacity: 0.3;
+  transition: opacity 200ms ease;
+}
+
 /* The glyphs fade out but keep their boxes, so hiding a block never moves a line */
 .hifz-masked > * {
   opacity: 0;

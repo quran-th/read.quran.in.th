@@ -53,6 +53,7 @@ const hifzClasses = computed(() => {
     isRecitationActive.value ? '' : 'hifz-fill',
     hifz.hoveredBlock === block.id ? 'hifz-hot' : '',
     isMasked.value ? 'hifz-masked' : '',
+    hifz.focusBlocks && !hifz.focusBlocks.has(block.id) ? 'hifz-dim' : '',
   ]
 })
 </script>

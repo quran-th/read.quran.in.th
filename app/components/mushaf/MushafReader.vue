@@ -12,6 +12,7 @@ import { useMushafStore } from '~/stores/mushafStore'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { useFontSettingsStore } from '~/stores/fontSettingsStore'
 import { useHifzStore } from '~/stores/hifzStore'
+import { useHifzGuideStore } from '~/stores/hifzGuideStore'
 import { SELECTED_VERSE_KEY } from '~/composables/selectedVerse'
 import {
   toggleFullscreen as toggleFullscreenHelper,
@@ -53,6 +54,7 @@ const emit = defineEmits<{ openTranslation: [verseKey: string]; edgeTurn: [direc
 const mushafStore = useMushafStore()
 const readerSettings = useReaderSettingsStore()
 const hifz = useHifzStore()
+const guide = useHifzGuideStore()
 
 const currentPage = computed(() => mushafStore.currentPage)
 const hasPrev = computed(() => mushafStore.hasPrevPage)
@@ -353,7 +355,7 @@ onUnmounted(() => {
       leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
       leave-to-class="-translate-y-2 opacity-0"
     >
-      <div v-if="hifz.test && !layerHidden" class="pointer-events-none fixed inset-x-0 top-16 z-30 flex justify-center">
+      <div v-if="hifz.test && !layerHidden && !guide.active" class="pointer-events-none fixed inset-x-0 top-16 z-30 flex justify-center">
         <button
           type="button"
           class="pointer-events-auto flex h-10 cursor-pointer items-center gap-2 rounded-full bg-paper-pill pr-4 pl-3 text-sm font-medium text-ink shadow-menu hover:bg-paper-tint"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
+import { useHifzGuideStore, REVIEW_DAYS, REVIEWS_PER_DAY } from '~/stores/hifzGuideStore'
 import { HIFZ_COLOR_TOKENS } from '~/utils/hifzBlocks'
 
 interface Props {
@@ -13,6 +14,21 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ close: [] }>()
 
 const hifz = useHifzStore()
+const guide = useHifzGuideStore()
+
+const pageReviews = computed(() =>
+  props.pages.map(page => ({ page, review: guide.reviewFor(page) })).filter(r => r.review),
+)
+
+function startGuide() {
+  guide.start()
+  emit('close')
+}
+
+function startReview() {
+  guide.startReview()
+  emit('close')
+}
 
 function ayahRange(keys: string[]) {
   const [surah, first] = keys[0]!.split(':')
@@ -55,6 +71,7 @@ let opener: HTMLElement | null = null
 
 watch(() => props.open, async (isOpen) => {
   if (isOpen) {
+    guide.loadReviews()
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     await nextTick()
     closeButton.value?.focus({ preventScroll: true })
@@ -136,6 +153,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
               />
             </span>
           </button>
+
+          <div class="mt-2 rounded-xl bg-paper-tint px-3 py-3">
+            <div class="text-sm font-medium text-ink">ฝึกท่องทีละช่วง</div>
+            <p class="mt-0.5 text-xs leading-relaxed text-ink-muted">อ่านซ้ำ ท่องปิดตัวบท แล้วต่อกับช่วงก่อน ทีละช่วงจนครบหน้า จากนั้นทบทวนวันละ {{ REVIEWS_PER_DAY }} รอบ ต่อเนื่อง {{ REVIEW_DAYS }} วัน</p>
+            <div v-for="r in pageReviews" :key="r.page" class="mt-2 flex items-center gap-2 text-xs text-ink-soft">
+              <span v-if="pageReviews.length > 1" class="text-ink-muted">หน้า {{ r.page }}</span>
+              <span class="tabular-nums">วันที่ {{ r.review!.day }}/{{ REVIEW_DAYS }}</span>
+              <span class="flex gap-1" aria-hidden="true">
+                <span
+                  v-for="(d, i) in r.review!.days"
+                  :key="i"
+                  class="h-2 w-2 rounded-full"
+                  :class="d.done ? 'bg-sage-600' : d.today ? 'bg-sage-500/40 ring-1 ring-sage-600' : 'bg-paper-tray'"
+                />
+              </span>
+              <span class="ml-auto tabular-nums">วันนี้ {{ r.review!.todayRuns }}/{{ REVIEWS_PER_DAY }} รอบ</span>
+            </div>
+            <div class="mt-2.5 flex gap-2">
+              <button type="button" class="h-9 flex-1 cursor-pointer rounded-xl bg-sage-600 px-3 text-sm font-medium text-white hover:bg-sage-700" @click="startGuide">
+                เริ่มฝึกท่องหน้านี้
+              </button>
+              <button v-if="pageReviews.length" type="button" class="h-9 flex-1 cursor-pointer rounded-xl bg-paper-pill px-3 text-sm font-medium text-ink shadow-pill hover:bg-paper-tray" @click="startReview">
+                ทบทวนทั้งหน้า
+              </button>
+            </div>
+          </div>
 
           <template v-if="hifz.isHifzColorEnabled">
             <div class="mt-2 px-2">

@@ -13,11 +13,9 @@ interface Props {
   highlightKey?: string
   /** The Mushaf page these verses sit on, which decides their Hafazan block */
   page?: number
-  /** The card edge facing the Mushaf page, where the block's colour mark goes */
-  stripe?: 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { highlightKey: undefined, page: undefined, stripe: 'left' })
+const props = withDefaults(defineProps<Props>(), { highlightKey: undefined, page: undefined })
 
 const hifz = useHifzStore()
 function verseBlock(verse: Verse) {
@@ -243,8 +241,7 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
     <span
       v-if="verseBlock(verse)"
       aria-hidden="true"
-      class="absolute inset-y-1.5 w-[3px] rounded-full bg-(--hifz-accent) opacity-80"
-      :class="stripe === 'right' ? 'right-0' : 'left-0'"
+      class="mr-1 inline-block h-[0.95em] w-[3px] rounded-full bg-(--hifz-accent) align-[-0.1em] opacity-80"
     />
     <span
       class="mr-1.5 font-semibold tabular-nums"

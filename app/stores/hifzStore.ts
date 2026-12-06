@@ -24,7 +24,11 @@ export const useHifzStore = defineStore('hifz', () => {
    * The recall test over the ayahs on screen, in reading order: every ayah from `hiddenFrom` on
    * is hidden. null when nothing is being tested.
    */
-  const test = ref<{ slots: string[]; hiddenFrom: number } | null>(null)
+  const test = ref<{ slots: string[]; hiddenFrom: number; scoped?: boolean } | null>(null)
+  /** During a guided session, the blocks being worked on; the rest of the page dims */
+  const focusBlocks = ref<Set<string> | null>(null)
+  // A guided session takes page taps on its scoped test, so it can record how each ayah went
+  let scopedTapHandler: (() => void) | null = null
   /** The block whose translation card or sheet row is under the pointer, drawn a shade deeper on the page */
   const hoveredBlock = ref<string | null>(null)
 
@@ -90,6 +94,12 @@ export const useHifzStore = defineStore('hifz', () => {
    */
   function tapAyah(page: number, verseKey: string) {
     const index = slotIndex(page, verseKey)
+    if (test.value?.scoped) {
+      if (index >= test.value.hiddenFrom) scopedTapHandler?.()
+      return
+    }
+    // A guided session between tests (reading, summary) leaves the page text alone
+    if (scopedTapHandler) return
     if (!test.value || index < 0 || index < test.value.hiddenFrom) {
       startFrom(page, verseKey)
       return
@@ -127,6 +137,27 @@ export const useHifzStore = defineStore('hifz', () => {
       return
     }
     startFrom(Number(ref.id.split(':')[0]), ref.block.ayah_keys[0]!)
+  }
+
+  /** A test over the given ayahs only (as `page|verseKey`), for a guided session */
+  function startScoped(slots: string[]) {
+    test.value = slots.length ? { slots, hiddenFrom: 0, scoped: true } : null
+  }
+
+  /** Reveals the next hidden ayah; returns false once nothing is left hidden */
+  function revealNext() {
+    if (!test.value) return false
+    const hiddenFrom = test.value.hiddenFrom + 1
+    test.value = hiddenFrom >= test.value.slots.length ? null : { ...test.value, hiddenFrom }
+    return test.value !== null
+  }
+
+  function setScopedTapHandler(handler: (() => void) | null) {
+    scopedTapHandler = handler
+  }
+
+  function blockSlots(page: number, block: HifzBlock) {
+    return block.ayah_keys.map(key => `${page}|${key}`)
   }
 
   function testAll() {
@@ -167,6 +198,12 @@ export const useHifzStore = defineStore('hifz', () => {
     isWordMasked,
     revealedCount,
     tapAyah,
+    focusBlocks,
+    screenSlots,
+    blockSlots,
+    startScoped,
+    revealNext,
+    setScopedTapHandler,
     pressEye,
     testAll,
     clearTests,

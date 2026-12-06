@@ -11,6 +11,7 @@ import { useMushafStore } from "~/stores/mushafStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
 import { useHifzStore } from "~/stores/hifzStore";
+import { useHifzGuideStore } from "~/stores/hifzGuideStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import type { Verse } from "~/stores/quranStore";
 import type BookSpread from "~/components/book/BookSpread.vue";
@@ -139,6 +140,7 @@ const translationOn = computed(() => {
 const showSettings = ref(false);
 const hifzOpen = ref(false);
 const hifz = useHifzStore();
+const hifzGuide = useHifzGuideStore();
 const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 const showReport = ref(false);
@@ -402,10 +404,10 @@ function replayTour() {
 
 // Waits for a drawn page with nothing else open; a short pause lets the sheet settle
 watch(
-  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, sheetOpen, indexOpen],
+  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, sheetOpen, indexOpen, () => hifzGuide.active],
   ([known, current, currentMode, fontReady, blocked, sheet, index]) => {
     clearTimeout(tourTimer);
-    if (!known || currentMode !== "mushaf" || !fontReady || blocked || sheet || index) return;
+    if (!known || currentMode !== "mushaf" || !fontReady || blocked || sheet || index || hifzGuide.active) return;
     if (unseenTourSteps(current, layoutTourSteps(current)).length === 0) return;
     tourTimer = setTimeout(() => startTour(), 800);
   },
@@ -603,6 +605,9 @@ useSeoMeta({
     />
 
     <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
+    <ClientOnly>
+      <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
+    </ClientOnly>
 
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"

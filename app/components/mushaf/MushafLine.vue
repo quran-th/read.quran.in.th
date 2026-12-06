@@ -36,6 +36,7 @@ function edgeClasses(word: QuranWord | undefined) {
       ref.block.color_token,
       'hifz-fill',
       hifz.hoveredBlock === ref.id ? 'hifz-hot' : '',
+      hifz.focusBlocks && !hifz.focusBlocks.has(ref.id) ? 'hifz-dim' : '',
       'cursor-pointer',
     ],
   }
