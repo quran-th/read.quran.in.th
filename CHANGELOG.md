@@ -1,3 +1,9 @@
+## [1.45.1](https://github.com/quran-th/read.quran.in.th/compare/v1.45.0...v1.45.1) (2026-12-06)
+
+### Bug Fixes
+
+* walk the reader tour along the bar from left to right ([0ba5093](https://github.com/quran-th/read.quran.in.th/commit/0ba5093f15ad99ddec8f811d4e70a06aab017edc))
+
 # [1.45.0](https://github.com/quran-th/read.quran.in.th/compare/v1.44.0...v1.45.0) (2026-12-06)
 
 ### Bug Fixes
