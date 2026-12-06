@@ -10,6 +10,8 @@ import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 
 import { useMushafStore } from "~/stores/mushafStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { useHifzStore } from "~/stores/hifzStore";
+import { useHifzGuideStore } from "~/stores/hifzGuideStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import type { Verse } from "~/stores/quranStore";
 import type BookSpread from "~/components/book/BookSpread.vue";
@@ -112,8 +114,8 @@ function closeSheet() {
   sheetOpen.value = false;
 }
 
-// Tablets hide the pane only for this visit, so the spread's saved setting is never touched
-const paneTranslation = ref(true);
+// A portrait tablet opens on the full-width page; the pane is opened per visit, so the spread's saved setting is never touched
+const paneTranslation = ref(false);
 
 function handleToggleTranslation() {
   if (isSpread.value) {
@@ -136,6 +138,10 @@ const translationOn = computed(() => {
 });
 
 const showSettings = ref(false);
+const hifzOpen = ref(false);
+const hifz = useHifzStore();
+const hifzGuide = useHifzGuideStore();
+const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 const showReport = ref(false);
 const reportVerse = ref<Verse | null>(null);
@@ -143,7 +149,7 @@ const reportSurah = ref(1);
 const reportCategories = ref<string[]>([]);
 const { footnotePopoverOpen } = useFootnotePopover();
 const tourSteps = ref<TourStep[] | null>(null);
-const modalOpen = computed(() => showSettings.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -241,17 +247,6 @@ watch(() => route.query.mode, (queryMode) => {
 });
 
 // ── Header ──
-
-const rangeLabel = computed(() => {
-  if (mode.value === "book") {
-    const book = bookPosition.value;
-    if (!book) return undefined;
-    return book.firstVerse === book.lastVerse ? `อายะห์ ${book.firstVerse}` : `อายะห์ ${book.firstVerse}–${book.lastVerse}`;
-  }
-  if (!isSpread.value) return `หน้า ${currentPage.value}`;
-  const [odd, even] = mushafStore.spreadPages;
-  return `หน้า ${odd}–${even}`;
-});
 
 const hasPrev = computed(() => {
   if (mode.value === "mushaf") return mushafStore.hasPrevPage;
@@ -398,10 +393,10 @@ function replayTour() {
 
 // Waits for a drawn page with nothing else open; a short pause lets the sheet settle
 watch(
-  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, sheetOpen, indexOpen],
+  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, sheetOpen, indexOpen, () => hifzGuide.active],
   ([known, current, currentMode, fontReady, blocked, sheet, index]) => {
     clearTimeout(tourTimer);
-    if (!known || currentMode !== "mushaf" || !fontReady || blocked || sheet || index) return;
+    if (!known || currentMode !== "mushaf" || !fontReady || blocked || sheet || index || hifzGuide.active) return;
     if (unseenTourSteps(current, layoutTourSteps(current)).length === 0) return;
     tourTimer = setTimeout(() => startTour(), 800);
   },
@@ -504,6 +499,8 @@ watch(isSpread, (spread) => {
 
 const seoTitle = computed(() => `หน้า ${currentPage.value} - ${mode.value === "book" ? "สองภาษา" : "มุศฮัฟ"} - อัลกุรอานแปลไทย`);
 
+useHead({ htmlAttrs: { class: "reader-page" } });
+
 useSeoMeta({
   title: seoTitle,
   ogTitle: seoTitle,
@@ -514,24 +511,23 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround">
+  <!-- On a phone the reader nav sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it -->
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
     <ReadingReaderHeader
       :mode="mode"
       :translation-on="translationOn"
       :show-translation-toggle="mode === 'mushaf'"
-      :range-label="rangeLabel"
-      :has-prev="hasPrev"
-      :has-next="hasNext"
       :index-open="indexOpen"
+      :show-hifz="mode === 'mushaf'"
+      :hifz-on="hifz.isHifzColorEnabled"
       back-to="/"
       @update:mode="setMode"
       @toggle-translation="handleToggleTranslation"
-      @prev="turn('prev')"
-      @next="turn('next')"
       @listen="handleListen"
       @report="handleReport"
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
+      @hifz="hifzOpen = true"
     />
 
     <MushafReader
@@ -592,6 +588,11 @@ useSeoMeta({
       :verse-key="sheetVerseKey"
       @close="closeSheet"
     />
+
+    <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
+    <ClientOnly>
+      <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
+    </ClientOnly>
 
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"

@@ -30,6 +30,17 @@ export const LAYOUT_INFO = {
   },
 } as const
 
+const hifzStep: TourStep = {
+  since: '1.44.0',
+  target: 'hifz',
+  title: 'โหมดท่องจำ',
+  body: 'แบ่งหน้ามุศฮัฟเป็นช่วงสีแบบมุศฮัฟฮาฟาซัน ช่วยแบ่งส่วนท่องจำและทบทวนในแต่ละหน้า',
+  points: [
+    { title: 'แถบสี', body: 'แต่ละหน้าแบ่งเป็น 3–4 ช่วง ตัดที่ท้ายอายะห์เสมอ สีเดียวกับแถบข้างคำแปล' },
+    { title: 'ทดสอบความจำ', body: 'ขณะเปิดแถบสี แตะอายะห์ที่จะเริ่มท่อง อายะห์ถัดไปทั้งหมดบนหน้าจอจะถูกซ่อน แล้วแตะต่อเพื่อเฉลยทีละอายะห์' },
+  ],
+}
+
 const STORAGE_PREFIX = 'reader-tour-seen:'
 // Private-mode browsers can refuse localStorage; then the tour only stays dismissed for this visit
 const seenThisVisit = new Map<ReaderLayout, string>()
@@ -98,8 +109,10 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
       mouse
         ? { since: '1.32.0', target: 'edge', title: 'พลิกหน้า', body: 'คลิกขอบซ้ายของหน้าหรือกดปุ่ม ← เพื่อไปหน้าถัดไป และคลิกขอบขวาหรือกดปุ่ม → เพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ' }
         : { since: '1.32.0', target: 'page', gesture: 'swipe', title: 'ปัดเพื่อพลิกหน้า', body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ' },
-      { since: '1.32.0', target: 'translation', title: 'คำแปลทั้งหน้า', body: 'เปิดคำแปลของทุกอายะห์ในหน้านี้ได้ในครั้งเดียว' },
-      { since: '1.32.0', target: 'menu', title: 'เมนูเพิ่มเติม', body: 'ฟังเสียงอ่าน แจ้งคำแปลที่ผิดพลาด และตั้งค่าฉบับแปลกับขนาดตัวอักษร' },
+      { since: '1.44.0', target: 'translation', title: 'คำแปลทั้งหน้า', body: 'แตะไอคอนลูกโลกเพื่อเปิดคำแปลของทุกอายะห์ในหน้านี้ได้ในครั้งเดียว' },
+      { since: '1.44.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้' },
+      { since: '1.44.0', target: 'menu', title: 'เมนูเพิ่มเติม', body: 'แจ้งคำแปลที่ผิดพลาด และตั้งค่าฉบับแปลกับขนาดตัวอักษร' },
+      hifzStep,
     ]
   }
 
@@ -123,8 +136,9 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
           target: 'page',
           gesture: 'swipe',
           title: 'ปัดเพื่อพลิกหน้า',
-          body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ หรือกดลูกศรด้านบน',
+          body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ',
         },
+    hifzStep,
     { since: '1.32.0', target: 'report', title: 'แจ้งข้อผิดพลาด', body: 'พบคำแปลที่ผิดหรือพิมพ์ผิด แจ้งเราได้ที่นี่ เพื่อช่วยกันปรับปรุงคำแปล' },
     { since: '1.32.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้ เปิดเสียงคำแปลภาษาไทยเพิ่มได้ที่แถบเครื่องเล่น' },
     {
@@ -143,7 +157,7 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
 
   if (layout === 'pane') {
     return [
-      { since: '1.32.0', target: 'translation', title: 'เปิด–ปิดคำแปล', body: 'ซ่อนคอลัมน์คำแปลเมื่ออยากอ่านหน้ามุศฮัฟเต็มจอ แล้วเปิดกลับได้ทุกเมื่อ' },
+      { since: '1.32.0', target: 'translation', title: 'เปิด–ปิดคำแปล', body: 'หน้ามุศฮัฟแสดงเต็มจอ เปิดคอลัมน์คำแปลไว้ข้างหน้าได้เมื่อต้องการ หรือแตะอายะห์เพื่ออ่านคำแปลจากด้านล่าง' },
       ...(verseTapWorks ? [verseTap] : []),
       ...common,
     ]

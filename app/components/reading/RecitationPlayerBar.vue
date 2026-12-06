@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { storeToRefs } from "pinia";
 import { useRecitationStore, PLAYBACK_SPEEDS, MAX_REPEAT, MAX_PAUSE_SECONDS } from "~/stores/recitationStore";
+import { useHifzGuideStore } from "~/stores/hifzGuideStore";
 import { getReciterLabelTh, getReciterNameTh, getReciterStyleTh, reciterMatchesQuery } from "~/data/reciter-names-th";
 import type { Reciter } from "~/types/recitation";
 import MarqueeText from "~/components/reading/MarqueeText.vue";
@@ -51,6 +52,9 @@ function toggleTranslationAudio() {
   else enableTranslationAudio();
 }
 
+const hifzGuide = useHifzGuideStore();
+// The phone reader menu opens upward over where the player floats
+const readerMenuOpen = useState("reader-menu-open", () => false);
 const promoDismissed = useCookie<boolean>("translation-audio-promo-dismissed", {
   default: () => false,
   maxAge: 60 * 60 * 24 * 365,
@@ -61,7 +65,9 @@ const showPromo = computed(
     translationAudio.value === "off" &&
     currentChapterHasTranslation.value &&
     !promoDismissed.value &&
-    !settingsView.value,
+    !settingsView.value &&
+    // One floating card at a time: the hifz guide panel goes first
+    !hifzGuide.active,
 );
 
 function selectSource(id: number) {
@@ -365,7 +371,8 @@ onBeforeUnmount(() => {
   >
     <div
       v-if="status !== 'idle'"
-      class="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none"
+      v-show="!readerMenuOpen"
+      class="fixed inset-x-0 bottom-[calc(1rem_+_var(--reader-nav,0px))] z-40 flex justify-center px-4 pointer-events-none"
     >
       <div
         ref="playerRef"

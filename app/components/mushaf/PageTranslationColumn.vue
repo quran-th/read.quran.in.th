@@ -84,7 +84,7 @@ watch(verses, async () => {
       >
         <!-- Pages 1–2 are centred short pages, so their translation sits centred beside them -->
         <div dir="ltr" :class="page <= 2 ? 'flex min-h-full flex-col justify-center' : ''">
-          <MushafPageTranslationVerses :verses="verses" size="column" :highlight-key="focusedVerse?.key" />
+          <MushafPageTranslationVerses :verses="verses" size="column" :highlight-key="focusedVerse?.key" :page="page" />
         </div>
       </div>
       <!-- Floats on the scroller's faded tail so the footer holds only the caption -->

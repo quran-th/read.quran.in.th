@@ -227,3 +227,56 @@ html[data-flip="prev"]::view-transition-new(book-spread) {
     touch-action: manipulation;
   }
 }
+
+/* Hafazan colour blocks: a low-glare fill behind each block's words, a deeper fill
+   while its translation card is hovered, and a solid accent for the card's edge mark */
+.hifz-yellow { --hifz-fill: rgba(250, 204, 21, 0.16); --hifz-fill-hot: rgba(250, 204, 21, 0.28); --hifz-accent: #eab308; }
+.hifz-green { --hifz-fill: rgba(74, 222, 128, 0.16); --hifz-fill-hot: rgba(74, 222, 128, 0.28); --hifz-accent: #22c55e; }
+.hifz-blue { --hifz-fill: rgba(96, 165, 250, 0.16); --hifz-fill-hot: rgba(96, 165, 250, 0.28); --hifz-accent: #3b82f6; }
+.hifz-pink { --hifz-fill: rgba(244, 114, 182, 0.15); --hifz-fill-hot: rgba(244, 114, 182, 0.27); --hifz-accent: #ec4899; }
+
+.hifz-fill {
+  background-color: var(--hifz-fill);
+  transition: background-color 150ms ease;
+}
+.hifz-fill.hifz-hot {
+  background-color: var(--hifz-fill-hot);
+}
+/* A guided session dims the blocks it is not working on, glyphs and colour alike */
+.hifz-dim {
+  opacity: 0.3;
+  transition: opacity 200ms ease;
+}
+
+/* The glyphs fade out but keep their boxes, so hiding a block never moves a line */
+.hifz-masked > * {
+  opacity: 0;
+}
+
+/* A lone page curving into its binding: the spine side of an odd (right-hand) page is its left
+   edge, of an even page its right, so a single page still shows which way the Mushaf opens */
+.page-curve {
+  position: absolute;
+  inset-block: 0;
+  /* Wider on a tablet's broad page, so the bend reads at a glance */
+  width: clamp(56px, 14vw, 140px);
+  pointer-events: none;
+  z-index: 1;
+  --curve: rgba(45, 60, 35, 0.3) 0, rgba(255, 255, 255, 0.4) 1.5px, rgba(45, 60, 35, 0.2) 3px,
+    rgba(45, 60, 35, 0.11) 12%, rgba(45, 60, 35, 0.05) 40%, rgba(45, 60, 35, 0.015) 75%, rgba(45, 60, 35, 0) 100%;
+}
+.page-curve--left {
+  left: 0;
+  background: linear-gradient(90deg, var(--curve));
+}
+.page-curve--right {
+  right: 0;
+  background: linear-gradient(270deg, var(--curve));
+}
+
+/* The reader turns pages with sideways drags; without this the browser's own overscroll or
+   swipe-back bounce drags the whole app aside and shows a blank page behind it */
+html.reader-page,
+html.reader-page body {
+  overscroll-behavior: none;
+}

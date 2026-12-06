@@ -14,7 +14,8 @@ import type { QuranWord } from '~/types/quran'
 import { getWordTextField } from '~/types/quran'
 import { useQuranFont } from '~/composables/useQuranFont'
 import { useRecitationStore } from '~/stores/recitationStore'
-import { SELECTED_VERSE_KEY } from '~/composables/selectedVerse'
+import { HIFZ_PAGE_KEY, SELECTED_VERSE_KEY } from '~/composables/selectedVerse'
+import { useHifzStore } from '~/stores/hifzStore'
 
 interface Props {
   word: QuranWord
@@ -34,13 +35,39 @@ const isSelected = computed(() => !!props.word.verse_key && selectedVerseKey?.va
 const isGlowing = computed(
   () => props.word.char_type_name === 'end' && status.value === 'playing' && activeVerseKey.value === props.word.verse_key,
 )
+
+const hifz = useHifzStore()
+const onHifzPage = inject(HIFZ_PAGE_KEY, false)
+const hifzBlock = computed(() =>
+  onHifzPage && hifz.isHifzColorEnabled ? hifz.blockFor(props.word.page_number, props.word.verse_key) : null,
+)
+const isMasked = computed(() => !!hifzBlock.value && hifz.isWordMasked(props.word.page_number, props.word))
+// The recitation highlight keeps its own fill on top of the block colour
+// With the colours on, a tap on a word hides or reveals its block, so the words read as a button
+const isUnderTest = computed(() => !!hifzBlock.value)
+const hifzClasses = computed(() => {
+  const block = hifzBlock.value
+  if (!block) return null
+  return [
+    block.block.color_token,
+    isRecitationActive.value ? '' : 'hifz-fill',
+    hifz.hoveredBlock === block.id ? 'hifz-hot' : '',
+    isMasked.value ? 'hifz-masked' : '',
+    hifz.focusBlocks && !hifz.focusBlocks.has(block.id) ? 'hifz-dim' : '',
+  ]
+})
 </script>
 
 <template>
   <div
     v-if="word.char_type_name !== 'pause'"
-    class="quran-word rounded-md transition-colors duration-150"
-    :class="{ 'bg-amber-100 text-amber-900': isRecitationActive, 'ayah-glow': isGlowing, 'text-[#22c55e]': isSelected && !isRecitationActive && !isGlowing }"
+    class="quran-word transition-colors duration-150"
+    :class="[
+      { 'bg-amber-100 text-amber-900': isRecitationActive, 'ayah-glow': isGlowing, 'text-[#22c55e]': isSelected && !isRecitationActive && !isGlowing && !isUnderTest },
+      hifzClasses ?? 'rounded-md',
+      isUnderTest ? 'cursor-pointer' : 'cursor-default',
+    ]"
+    :data-hifz-block="hifzBlock?.id"
   >
     <!-- QCF glyph fonts: V1, V2, Tajweed V4 -->
     <QuranGlyphWord
@@ -59,6 +86,5 @@ const isGlowing = computed(
 <style scoped>
 .quran-word {
   display: inline-block;
-  cursor: default;
 }
 </style>

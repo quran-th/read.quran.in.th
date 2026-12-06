@@ -5,14 +5,36 @@ import { useRecitationStore } from '~/stores/recitationStore'
 import type { Verse } from '~/stores/quranStore'
 import { splitFootnoteMarkers } from '~/composables/usePageTranslations'
 import { useFootnotePopover } from '~/composables/useFootnotePopover'
+import { useHifzStore } from '~/stores/hifzStore'
 
 interface Props {
   verses: Verse[]
   size: 'column' | 'sheet'
   highlightKey?: string
+  /** The Mushaf page these verses sit on, which decides their Hafazan block */
+  page?: number
 }
 
-defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { highlightKey: undefined, page: undefined })
+
+const hifz = useHifzStore()
+function verseBlock(verse: Verse) {
+  if (!hifz.isHifzColorEnabled || !props.page) return null
+  return hifz.blockFor(props.page, `${verse.surahNumber}:${verse.verseNumber}`)
+}
+
+// A mouse hovers a card to deepen its block on the page; a touch tap does the same until tapped again
+function onCardEnter(e: PointerEvent, verse: Verse) {
+  if (e.pointerType === 'mouse') hifz.hoveredBlock = verseBlock(verse)?.id ?? null
+}
+function onCardLeave(e: PointerEvent) {
+  if (e.pointerType === 'mouse') hifz.hoveredBlock = null
+}
+function onCardDown(e: PointerEvent, verse: Verse) {
+  if (e.pointerType === 'mouse') return
+  const id = verseBlock(verse)?.id ?? null
+  hifz.hoveredBlock = hifz.hoveredBlock === id ? null : id
+}
 
 const { activeVerseKey, status } = storeToRefs(useRecitationStore())
 
@@ -206,12 +228,21 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
     v-for="verse in verses"
     :key="`${verse.surahNumber}:${verse.verseNumber}`"
     :data-verse-key="`${verse.surahNumber}:${verse.verseNumber}`"
-    class="-mx-2 mb-1.5 rounded-lg px-2 py-1 font-reading text-ink-soft transition-colors"
+    class="relative -mx-2 mb-1.5 rounded-lg px-2 py-1 font-reading text-ink-soft transition-colors"
     :class="[
+      verseBlock(verse)?.block.color_token,
       size === 'sheet' ? 'text-[15px] leading-[1.7]' : 'text-[13.5px] leading-[1.6] @min-[236px]:text-[14.5px] @min-[236px]:leading-[1.65] @min-[340px]:text-base @min-[340px]:leading-[1.75]',
       highlightKey === `${verse.surahNumber}:${verse.verseNumber}` ? 'bg-paper-wash' : '',
     ]"
+    @pointerenter="onCardEnter($event, verse)"
+    @pointerleave="onCardLeave"
+    @pointerdown="onCardDown($event, verse)"
   >
+    <span
+      v-if="verseBlock(verse)"
+      aria-hidden="true"
+      class="mr-1 inline-block h-[0.95em] w-[3px] rounded-full bg-(--hifz-accent) align-[-0.1em] opacity-80"
+    />
     <span
       class="mr-1.5 font-semibold tabular-nums"
       :class="status === 'playing' && activeVerseKey === `${verse.surahNumber}:${verse.verseNumber}`
