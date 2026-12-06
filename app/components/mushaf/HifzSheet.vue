@@ -16,17 +16,15 @@ const emit = defineEmits<{ close: [] }>()
 const hifz = useHifzStore()
 const guide = useHifzGuideStore()
 
-const pageReviews = computed(() =>
-  props.pages.map(page => ({ page, review: guide.reviewFor(page) })).filter(r => r.review),
-)
+// The routine printed in hifz Mushafs: per colour block, read up to 40 minutes, then memorise for 20
+const memoriseSteps = [
+  { title: 'อ่านซ้ำ', time: 'ไม่เกิน 40 นาที', hint: 'อ่านหรือฟังวนช่วงนี้จนคล่องปาก' },
+  { title: 'ท่องจำ', time: '20 นาที', hint: 'แตะหรือคลิกบนช่วงสี เพื่อปิดตัวบทและเริ่มท่องจากความจำ ลืมจุดไหน แตะบริเวณอายะห์นั้นเพื่อเปิดดู' },
+  { title: 'ต่อกับช่วงก่อน', time: '', hint: 'เมื่อสามารถจดจำทั้งช่วงสีได้แล้ว ให้ท่องตั้งแต่ส่วนก่อนหน้าที่ท่องไปแล้วเชื่อมกับช่วงสีปัจจุบันที่ท่อง และให้ทบทวนซ้ำในทุก ๆ วันต่อเนื่อง' },
+]
 
 function startGuide() {
   guide.start()
-  emit('close')
-}
-
-function startReview() {
-  guide.startReview()
   emit('close')
 }
 
@@ -71,7 +69,6 @@ let opener: HTMLElement | null = null
 
 watch(() => props.open, async (isOpen) => {
   if (isOpen) {
-    guide.loadReviews()
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     await nextTick()
     closeButton.value?.focus({ preventScroll: true })
@@ -155,29 +152,41 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           </button>
 
           <div class="mt-2 rounded-xl bg-paper-tint px-3 py-3">
-            <div class="text-sm font-medium text-ink">ฝึกท่องทีละช่วง</div>
-            <p class="mt-0.5 text-xs leading-relaxed text-ink-muted">อ่านซ้ำ ท่องปิดตัวบท แล้วต่อกับช่วงก่อน ทีละช่วงจนครบหน้า จากนั้นทบทวนวันละ {{ REVIEWS_PER_DAY }} รอบ ต่อเนื่อง {{ REVIEW_DAYS }} วัน</p>
-            <div v-for="r in pageReviews" :key="r.page" class="mt-2 flex items-center gap-2 text-xs text-ink-soft">
-              <span v-if="pageReviews.length > 1" class="text-ink-muted">หน้า {{ r.page }}</span>
-              <span class="tabular-nums">วันที่ {{ r.review!.day }}/{{ REVIEW_DAYS }}</span>
-              <span class="flex gap-1" aria-hidden="true">
-                <span
-                  v-for="(d, i) in r.review!.days"
-                  :key="i"
-                  class="h-2 w-2 rounded-full"
-                  :class="d.done ? 'bg-sage-600' : d.today ? 'bg-sage-500/40 ring-1 ring-sage-600' : 'bg-paper-tray'"
-                />
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-medium text-ink">วิธีท่องจำทีละช่วง</span>
+              <span aria-hidden="true" class="flex gap-0.5">
+                <span v-for="token in HIFZ_COLOR_TOKENS.slice(0, 3)" :key="token" class="h-2.5 w-2.5 rounded-full bg-(--hifz-accent) opacity-70" :class="token" />
               </span>
-              <span class="ml-auto tabular-nums">วันนี้ {{ r.review!.todayRuns }}/{{ REVIEWS_PER_DAY }} รอบ</span>
             </div>
-            <div class="mt-2.5 flex gap-2">
-              <button type="button" class="h-9 flex-1 cursor-pointer rounded-xl bg-sage-600 px-3 text-sm font-medium text-white hover:bg-sage-700" @click="startGuide">
-                เริ่มฝึกท่องหน้านี้
-              </button>
-              <button v-if="pageReviews.length" type="button" class="h-9 flex-1 cursor-pointer rounded-xl bg-paper-pill px-3 text-sm font-medium text-ink shadow-pill hover:bg-paper-tray" @click="startReview">
-                ทบทวนทั้งหน้า
-              </button>
+            <p class="mt-0.5 text-xs text-ink-muted">ท่องจำทีละช่วงสี ใช้เวลาช่วงสีละประมาณ 1 ชั่วโมง</p>
+
+            <ol class="mt-2.5 space-y-2">
+              <li v-for="(s, i) in memoriseSteps" :key="s.title" class="flex gap-2.5">
+                <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-600 text-[11px] font-semibold tabular-nums text-white">{{ i + 1 }}</span>
+                <span class="min-w-0">
+                  <span class="flex items-baseline gap-1.5">
+                    <span class="text-[13px] font-medium text-ink">{{ s.title }}</span>
+                    <span v-if="s.time" class="text-[11px] tabular-nums text-sage-700">{{ s.time }}</span>
+                  </span>
+                  <span class="block text-xs leading-relaxed text-ink-muted">{{ s.hint }}</span>
+                </span>
+              </li>
+            </ol>
+
+            <div class="mt-2.5 rounded-lg bg-paper-pill px-2.5 py-2 shadow-pill">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[13px] font-medium text-ink">ทบทวนเมื่อครบหน้า</span>
+                <span class="text-[11px] tabular-nums text-sage-700">วันละ {{ REVIEWS_PER_DAY }} รอบ</span>
+              </div>
+              <p class="text-xs leading-relaxed text-ink-muted">ท่องทั้งหน้าซ้ำต่อเนื่อง {{ REVIEW_DAYS }} วัน</p>
+              <div aria-hidden="true" class="mt-1.5 grid grid-cols-7 gap-1">
+                <span v-for="d in REVIEW_DAYS" :key="d" class="flex h-5 items-center justify-center rounded-md bg-paper-tint text-[10px] tabular-nums text-ink-muted">{{ d }}</span>
+              </div>
             </div>
+
+            <button type="button" class="mt-3 h-9 w-full cursor-pointer rounded-xl bg-sage-600 px-3 text-sm font-medium text-white hover:bg-sage-700" @click="startGuide">
+              ดูตัวอย่างวิธีใช้งานระบบช่วยท่องจำ
+            </button>
           </div>
 
           <template v-if="hifz.isHifzColorEnabled">

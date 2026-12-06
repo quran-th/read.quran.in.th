@@ -2,16 +2,17 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
 import { useMushafStore } from '~/stores/mushafStore'
-import { useRecitationStore } from '~/stores/recitationStore'
+import { useRecitationStore, type TranslationAudioSetting } from '~/stores/recitationStore'
 import type { HifzBlock } from '~/utils/hifzBlocks'
 
 /**
- * A guided memorising session over the page(s) on screen, one colour block at a time:
+ * A guided memorising session that walks the reader through one page, one colour block at a
+ * time, to show how the reciting helper works:
  *   read  — read (or listen to) the block again and again
  *   recall — recite it with the text hidden, revealing one ayah at a time and marking each
  *            as remembered or looked at; looked-at ayahs get one more round
  *   link  — from the second block on, recite every block so far, to join them up
- * then a summary, and a seven-day review kept on this device.
+ * then a summary that suggests how to keep reviewing the page.
  */
 export type GuideStep = 'read' | 'recall' | 'link' | 'done'
 
@@ -22,24 +23,6 @@ interface GuideBlock {
   id: string
   page: number
   block: HifzBlock
-}
-
-interface ReviewEntry {
-  /** Local date (YYYY-MM-DD) the page was memorised */
-  startedOn: string
-  /** Full-page review runs per local date */
-  runs: Record<string, number>
-}
-
-const REVIEW_STORAGE_KEY = 'hifz-review'
-
-function localDate(d = new Date()) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-function daysBetween(from: string, to: string) {
-  return Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86_400_000)
 }
 
 export const useHifzGuideStore = defineStore('hifzGuide', () => {
@@ -60,11 +43,11 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
   const looping = ref(false)
   // The loop restarts only after playback has reached the block, not while it is still starting
   let loopReachedBlock = false
-  /** True while a full-page review run (outside a session) is going */
-  const reviewing = ref(false)
+  // The Thai translation voice is muted while a block loops (it would break up the Arabic being
+  // learnt) and restored when the loop stops
+  let translationBeforeLoop: TranslationAudioSetting | null = null
 
   const current = computed(() => blocks.value[index.value] ?? null)
-  const pages = computed(() => [...new Set(blocks.value.map(b => b.page))])
 
   function slotsOf(list: GuideBlock[]) {
     return list.flatMap(b => hifz.blockSlots(b.page, b.block))
@@ -100,15 +83,15 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     }
   }
 
+  // The walkthrough covers one page; in a spread that is the right-hand page, read first
   function start() {
-    const visible = mushafStore.spreadMode ? [...mushafStore.spreadPages] : [mushafStore.currentPage]
-    const list = visible.flatMap(page => hifz.getPageBlocks(page).map(block => ({ id: `${page}:${block.block_index}`, page, block })))
+    const page = mushafStore.spreadMode ? mushafStore.spreadPages[0] : mushafStore.currentPage
+    const list = hifz.getPageBlocks(page).map(block => ({ id: `${page}:${block.block_index}`, page, block }))
     if (!list.length) return
     if (!hifz.isHifzColorEnabled) hifz.setHifzColors(true)
     blocks.value = list
     index.value = 0
     lookedAt.value = []
-    reviewing.value = false
     active.value = true
     hifz.setScopedTapHandler(() => mark(true))
     beginStep('read')
@@ -117,7 +100,6 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
   function end() {
     stopLoop()
     active.value = false
-    reviewing.value = false
     blocks.value = []
     hifz.clearTests()
     hifz.focusBlocks = null
@@ -134,10 +116,6 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
       if (!lookedAt.value.includes(slot)) lookedAt.value.push(slot)
     }
     if (hifz.revealNext()) return
-    if (reviewing.value) {
-      finishReview()
-      return
-    }
     finishPass()
   }
 
@@ -160,10 +138,7 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
   }
 
   function nextBlockStep(): GuideStep {
-    if (index.value + 1 >= blocks.value.length) {
-      recordMemorised()
-      return 'done'
-    }
+    if (index.value + 1 >= blocks.value.length) return 'done'
     index.value++
     return 'read'
   }
@@ -185,6 +160,10 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     if (!block) return
     looping.value = true
     loopReachedBlock = false
+    if (recitation.translationAudio !== 'off') {
+      translationBeforeLoop = recitation.translationAudio
+      recitation.setTranslationAudio('off')
+    }
     const { surah, verse } = blockStart(block)
     recitation.playVerse(surah, verse)
   }
@@ -193,6 +172,10 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     if (!looping.value) return
     looping.value = false
     recitation.stop()
+    if (translationBeforeLoop) {
+      recitation.setTranslationAudio(translationBeforeLoop)
+      translationBeforeLoop = null
+    }
   }
 
   function toggleLoop() {
@@ -216,85 +199,6 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     },
   )
 
-  // ── Seven-day review, kept on this device ──
-
-  const reviews = ref<Record<string, ReviewEntry>>({})
-
-  function loadReviews() {
-    if (!import.meta.client) return
-    try {
-      reviews.value = JSON.parse(window.localStorage.getItem(REVIEW_STORAGE_KEY) ?? '{}')
-    }
-    catch {
-      reviews.value = {}
-    }
-  }
-
-  function saveReviews() {
-    try {
-      window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviews.value))
-    }
-    catch {
-      // private browsing: the review lives for this visit only
-    }
-  }
-
-  function recordMemorised() {
-    const today = localDate()
-    for (const page of pages.value) {
-      const entry = reviews.value[page]
-      if (!entry || daysBetween(entry.startedOn, today) >= REVIEW_DAYS) reviews.value[page] = { startedOn: today, runs: {} }
-    }
-    reviews.value = { ...reviews.value }
-    saveReviews()
-  }
-
-  /** Review progress for a page: which of the seven days are done and today's runs, or null */
-  function reviewFor(page: number) {
-    const entry = reviews.value[page]
-    if (!entry) return null
-    const today = localDate()
-    const day = daysBetween(entry.startedOn, today)
-    if (day >= REVIEW_DAYS) return null
-    const days = Array.from({ length: REVIEW_DAYS }, (_, i) => {
-      const date = new Date(`${entry.startedOn}T00:00:00`)
-      date.setDate(date.getDate() + i)
-      const runs = entry.runs[localDate(date)] ?? 0
-      return { runs, done: runs >= REVIEWS_PER_DAY, today: i === day, past: i < day }
-    })
-    return { day: day + 1, days, todayRuns: entry.runs[today] ?? 0 }
-  }
-
-  /** A full-page recall run that counts toward today's review */
-  function startReview() {
-    const visible = mushafStore.spreadMode ? [...mushafStore.spreadPages] : [mushafStore.currentPage]
-    const list = visible.flatMap(page => hifz.getPageBlocks(page).map(block => ({ id: `${page}:${block.block_index}`, page, block })))
-    if (!list.length) return
-    if (!hifz.isHifzColorEnabled) hifz.setHifzColors(true)
-    blocks.value = list
-    index.value = 0
-    lookedAt.value = []
-    active.value = true
-    reviewing.value = true
-    step.value = 'link'
-    hifz.focusBlocks = null
-    hifz.setScopedTapHandler(() => mark(true))
-    hifz.startScoped(slotsOf(list))
-  }
-
-  function finishReview() {
-    const today = localDate()
-    for (const page of pages.value) {
-      const entry = reviews.value[page]
-      if (entry) entry.runs[today] = (entry.runs[today] ?? 0) + 1
-    }
-    reviews.value = { ...reviews.value }
-    saveReviews()
-    reviewing.value = false
-    step.value = 'done'
-    hifz.focusBlocks = null
-  }
-
   // A page turn ends whatever was going on
   watch(() => mushafStore.currentPage, () => {
     if (active.value) end()
@@ -309,15 +213,10 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     lookedAt,
     retrying,
     looping,
-    reviewing,
-    reviews,
     start,
     end,
     mark,
     skipStep,
     toggleLoop,
-    loadReviews,
-    reviewFor,
-    startReview,
   }
 })
