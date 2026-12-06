@@ -41,7 +41,7 @@ const HEAD_GAP = 12
 const FILL_HEAD_SCALE = 0.7
 const headRoom = ref(28)
 // Tightest line pitch, as a multiple of the glyph size, before stacked marks crowd the next line
-const MIN_LINE_PITCH = 1.6
+const MIN_LINE_PITCH = 1.75
 
 /** The scale class's sizes in cqh, read before any fill override replaces them */
 let scale: { font: number; line: number; width: number } | null = null
