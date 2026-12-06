@@ -182,7 +182,10 @@ watch([() => hifz.isHifzColorEnabled, () => props.pageNumber, () => mushafStore.
 });
 
 // ── Running head: the juz and the surah, as printed above every Mushaf page ──
-const juzLabel = computed(() => juzTitle(juzOfPage(props.pageNumber)));
+const juz = computed(() => juzOfPage(props.pageNumber));
+const juzLabel = computed(() => juzTitle(juz.value));
+// The HeaderJuz font draws juz N at U+E000 + N
+const juzGlyph = computed(() => String.fromCodePoint(0xe000 + juz.value));
 // The head lines up with the text block, not the page box: QCF lines are centred and slightly
 // narrower than the page, so the labels take the ink's own left and right edges
 const pageEl = ref<HTMLElement | null>(null);
@@ -295,13 +298,13 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
     <div
       v-if="hasWords"
       dir="rtl"
-      class="flex items-center justify-between gap-3 text-ink-muted"
-      :class="sheet ? 'pt-2 pb-1' : 'absolute inset-x-0 bottom-[calc(100%+4px)] h-6'"
+      class="flex items-baseline justify-between gap-3 text-ink-muted"
+      :class="sheet ? 'pt-2 pb-1' : 'absolute inset-x-0 bottom-[calc(100%+4px)]'"
       :style="{ paddingLeft: `${headInset.left}px`, paddingRight: `${headInset.right}px` }"
       lang="ar"
     >
-      <span class="running-head-pill font-['UthmanicHafs',serif] text-[16px]">{{ juzLabel }}</span>
-      <span class="running-head-pill running-head-surah">{{ headSurahGlyph }}</span>
+      <span class="running-head-pill running-head-juz" :aria-label="juzLabel">{{ juzGlyph }}</span>
+      <span class="running-head-pill running-head-surah" aria-hidden="true">{{ headSurahGlyph }}</span>
     </div>
 
     <!-- Page content -->
@@ -451,20 +454,26 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   width: 100%;
 }
 
-/* Both labels share one height and centre their text, so the plain juz line and the
-   calligraphic surah glyph read as a matched pair */
+/* The head scales with the page's own glyph size, so a big tablet page gets a big head.
+   The two title fonts place their ink differently: per 100px a juz glyph spans about 72 above
+   the baseline to 8 below, a surah glyph 74 above to 40 below. The sizes below give both the
+   same ink height (~0.97 glyph sizes), and the juz glyph drops by the gap between their ink
+   centres, so on a shared baseline the two read level */
 .running-head-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
+  display: inline-block;
   line-height: 1;
+  color: var(--color-ink-soft);
+}
+
+.running-head-juz {
+  font-family: "HeaderJuz", serif;
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 1.21 * var(--running-head-scale, 1));
+  transform: translateY(calc(var(--mushaf-font-size, 5.3vw) * 0.24 * var(--running-head-scale, 1)));
 }
 
 .running-head-surah {
   font-family: "SurahNameV4", sans-serif;
-  /* The calligraphy sits small in its em box; at this size its ink matches the juz line */
-  font-size: 19px;
-  color: var(--color-ink-soft);
+  font-size: calc(var(--mushaf-font-size, 5.3vw) * 0.85 * var(--running-head-scale, 1));
 }
 
 .surah-name-pill {

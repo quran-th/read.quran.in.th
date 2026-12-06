@@ -1,0 +1,9 @@
+/* Juz titles for the Mushaf running head: "header-juz" by QUL (Tarteel), designed by Naveed Ahmad
+   and Muath Ahmed Ibn-Hassan, CC BY 4.0 (https://qul.tarteel.ai/resources/font/juz-name-header-font).
+   Juz N is drawn by the private-use codepoint U+E000 + N. */
+@font-face {
+  font-family: 'HeaderJuz';
+  src: url('/fonts/juz-name/header-juz.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+E001-E01E;
+}

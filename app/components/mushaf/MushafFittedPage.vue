@@ -33,6 +33,13 @@ const fittedHeight = ref(0)
 const maxSlotWidth = ref(0)
 const fillVars = ref<Record<string, string> | null>(null)
 const SLOT_BREATHING_ROOM = 24
+// The running head sits above the page and is sized from its glyphs (MushafPageView):
+// 1.15 glyph heights tall, 4px off the text, with 8px clear above it
+const HEAD_RATIO = 1.15
+const HEAD_GAP = 12
+// A filling page's glyphs grow large; its head stays smaller so the titles don't crowd the text
+const FILL_HEAD_SCALE = 0.7
+const headRoom = ref(28)
 // Tightest line pitch, as a multiple of the glyph size, before stacked marks crowd the next line
 const MIN_LINE_PITCH = 1.6
 
@@ -67,7 +74,12 @@ function fit() {
   scale ??= readScale(pageEl)
   if (!scale) return
   const style = getComputedStyle(slotEl)
-  const innerHeight = slotEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+  const available = slotEl.clientHeight - parseFloat(style.paddingBottom)
+  // Largest glyph size this slot can give the page: a fitted page follows its height,
+  // a filling page may grow up to its line pitch
+  const glyph = props.fill ? (available * scale.line) / 100 / MIN_LINE_PITCH : (available * scale.font) / 100
+  headRoom.value = Math.ceil(glyph * HEAD_RATIO * (props.fill ? FILL_HEAD_SCALE : 1)) + HEAD_GAP
+  const innerHeight = available - headRoom.value
   fittedHeight.value = Math.floor(Math.min(innerHeight, (slotEl.clientWidth * 100) / scale.width))
   // Pages claim their full-height width first; only the width left over goes to the translation columns
   maxSlotWidth.value = Math.ceil((innerHeight * scale.width) / 100) + SLOT_BREATHING_ROOM
@@ -104,8 +116,7 @@ watch(() => props.fill, async () => {
   <div
     ref="slot"
     class="flex min-w-0 items-center justify-center pb-2"
-    :class="fill ? 'pt-11' : 'pt-7'"
-    :style="{ flex: fill ? '1 1 0' : maxSlotWidth ? `0 1 ${maxSlotWidth}px` : '1 1 0' }"
+    :style="{ flex: fill ? '1 1 0' : maxSlotWidth ? `0 1 ${maxSlotWidth}px` : '1 1 0', paddingTop: `${headRoom}px` }"
   >
     <div
       ref="container"
@@ -113,7 +124,7 @@ watch(() => props.fill, async () => {
       :class="{ 'opacity-0': !fittedHeight }"
       :style="{ height: `${fittedHeight}px` }"
     >
-      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fillVars ?? undefined" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
+      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fill ? { ...fillVars, '--running-head-scale': FILL_HEAD_SCALE } : undefined" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
     </div>
   </div>
 </template>
