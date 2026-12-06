@@ -131,7 +131,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
           <li
             v-for="(s, i) in steps"
             :key="s.key"
-            class="rounded-full px-2.5 py-1 transition-colors"
+            class="whitespace-nowrap rounded-full px-2 py-1 transition-colors sm:px-2.5"
             :class="i === stepIndex ? 'bg-paper-pill font-semibold text-sage-700 shadow-pill' : i < stepIndex ? 'text-sage-600' : 'text-ink-muted'"
             :aria-current="i === stepIndex ? 'step' : undefined"
           >
@@ -152,7 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
             <svg v-if="!guide.looping" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
             <svg v-else aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
           </button>
-          <button type="button" class="h-10 cursor-pointer rounded-full bg-sage-600 px-5 text-sm font-semibold text-white hover:bg-sage-700" @click="guide.skipStep()">
+          <button type="button" class="h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-sage-600 px-5 text-sm font-semibold text-white hover:bg-sage-700" @click="guide.skipStep()">
             เริ่มท่อง
           </button>
         </template>
@@ -167,10 +167,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" /></svg>
           </button>
-          <button type="button" class="h-10 cursor-pointer rounded-full bg-paper-tint px-4 text-sm font-medium text-ink hover:bg-paper-tray" @click="guide.mark(false)">
+          <button type="button" class="h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-paper-tint px-3 text-sm font-medium text-ink hover:bg-paper-tray sm:px-4" @click="guide.mark(false)">
             ต้องเปิดดู
           </button>
-          <button type="button" class="h-10 cursor-pointer rounded-full bg-sage-600 px-5 text-sm font-semibold text-white hover:bg-sage-700" @click="guide.mark(true)">
+          <button type="button" class="h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-700 sm:px-5" @click="guide.mark(true)">
             จำได้
           </button>
         </template>
