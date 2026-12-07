@@ -1,12 +1,10 @@
 /**
- * The reader's account lives in quran-learn (quran.in.th/learn), which owns the session cookie shared
- * across *.quran.in.th. This forwards /api/account/<path> to /learn/api/<path> so the browser only
- * talks to its own origin.
- *
- * Production: Cloudflare Service Binding (LEARN). Dev: HTTP to NUXT_LEARN_API_URL.
+ * Sign-in state from quran-learn (see server/utils/learn.ts): forwards /api/account/<path> to
+ * /learn/api/<path> so the browser only talks to its own origin. The reader's lists are not Learn's;
+ * they live in this app's own database (server/api/account/reader).
  */
-// Only what the reader needs; the rest of Learn's API stays out of reach through this origin
-const ALLOWED = /^\/learn\/api\/(me|logout|reader\/[\w:%-]+(\/[\w:%-]+)*)$/
+// Only the session endpoints; the rest of Learn's API stays out of reach through this origin
+const ALLOWED = /^\/learn\/api\/(me|logout)$/
 // Local quran-learn signs in a test user with DEV_LOGIN; the cookie must land on this origin
 const DEV_ONLY = /^\/learn\/api\/auth\/dev$/
 const FORWARDED = ['cookie', 'origin', 'content-type', 'accept']
@@ -35,14 +33,7 @@ export default defineEventHandler(async (event) => {
 
   let res: Response
   try {
-    const binding = import.meta.dev ? undefined : event.context.cloudflare?.env?.LEARN as { fetch: typeof fetch } | undefined
-    if (binding) {
-      res = await binding.fetch(new Request(target, init))
-    }
-    else {
-      const base = useRuntimeConfig().learnApiUrl
-      res = await fetch(`${base}${target.pathname}${target.search}`, init)
-    }
+    res = await learnFetch(event, `${target.pathname}${target.search}`, init)
   }
   catch (error) {
     throw createError({ statusCode: 502, statusMessage: 'Bad Gateway', cause: error })

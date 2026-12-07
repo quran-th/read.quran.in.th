@@ -311,7 +311,7 @@ onUnmounted(() => {
     <div
       v-else-if="spread"
       ref="spreadEl"
-      class="relative flex min-h-0 flex-1 justify-center px-6 pt-7 pb-4 [container-type:inline-size] [@media(pointer:coarse)]:pt-10"
+      class="relative flex min-h-0 flex-1 justify-center px-6 pt-7 pb-4 [container-type:inline-size] [@media(pointer:coarse)]:pt-8"
       :style="spreadVars"
     >
       <div
@@ -371,7 +371,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Portrait tablets: one full-bleed page, with the translation pane on the side the page has in the spread -->
-    <div v-else-if="pane" class="relative flex min-h-0 flex-1 pt-7 [@media(pointer:coarse)]:pt-10">
+    <div v-else-if="pane" class="relative flex min-h-0 flex-1 pt-7 [@media(pointer:coarse)]:pt-8">
       <div ref="pageEl" class="paper-surface relative flex min-w-0 flex-1 justify-center overflow-hidden">
         <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
         <MushafPageTranslationColumn v-if="paneTranslation && paneSide === 'left'" :page="currentPage" side="left" :focused-verse="focusedVerse" />
@@ -391,7 +391,7 @@ onUnmounted(() => {
       <!-- Bookmark tabs stand on the paper's top edge as on the spread, toward the page's outer side -->
       <div
         id="page-tabs-single"
-        class="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-7 items-end px-12 [@media(pointer:coarse)]:h-10"
+        class="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-7 items-end px-12 [@media(pointer:coarse)]:h-8"
         :class="outerEdge === 'right' ? 'justify-end' : 'justify-start'"
       />
       <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="inset-y-0 left-0 w-9" @turn="emit('edgeTurn', $event)" />

@@ -15,6 +15,16 @@
     "enabled": true,
   },
   "compatibility_flags": ["nodejs_compat"],
+  // The reader's lists for signed-in readers (server/api/account/reader). New migrations/ go to production with
+  // `npx wrangler d1 migrations apply READER_DB --remote` before deploying
+  "d1_databases": [
+    {
+      "binding": "READER_DB",
+      "database_name": "quran-web-reader",
+      "database_id": "d9ec28db-2855-40a9-9219-537d57117675",
+      "migrations_dir": "migrations",
+    },
+  ],
   "services": [
     { "binding": "QURAN_API", "service": "quran-api" },
     { "binding": "LEARN", "service": "quran-learn" },

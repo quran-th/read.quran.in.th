@@ -68,6 +68,7 @@ export default defineNuxtConfig({
       // The reader's account and synced lists must always come from the network
       runtimeCaching: [
         { urlPattern: ({ url }) => url.pathname.startsWith('/api/account/'), handler: 'NetworkOnly' },
+        { urlPattern: ({ url }) => url.pathname.startsWith('/internal/'), handler: 'NetworkOnly' },
       ],
     },
     client: {
@@ -96,6 +97,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     sources: ['/api/__sitemap__/urls'],
+    exclude: ['/internal/**'],
   },
 
   ogImage: {
@@ -132,6 +134,9 @@ export default defineNuxtConfig({
     quranApiUrl: 'http://localhost:8787',
     // Dev only: local quran-learn origin for /api/account (production uses the LEARN service binding)
     learnApiUrl: 'http://127.0.0.1:8799',
+    // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
+    // Unset means the hook refuses every call
+    accountHookSecret: '',
     public: {
       // Override with NUXT_PUBLIC_ASSETS_BASE_URL env var in production
       assetsBaseUrl: 'https://assets.quran.in.th',

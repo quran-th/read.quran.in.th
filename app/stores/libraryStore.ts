@@ -99,8 +99,15 @@ const RECENT_LIMIT = 20
 const OWNER_KEY = 'library:owner'
 /** Changes not yet accepted by the account, in order, kept across reloads and offline spells */
 const QUEUE_KEY = 'library:queue:v1'
-// Reading moves through many pages and ayahs; send where the reader settled, not every step
-const RECENT_DELAY = 3000
+/**
+ * Reads and writes go to localStorage; the account only catches up. Changes wait in a queue and go up
+ * together in one request at most every SYNC_DELAY (and when the tab is hidden), so a reading session
+ * of many page turns and taps costs a few writes, not one per change.
+ */
+const SYNC_DELAY = 20_000
+/** The account's copy is fetched again only when this one is older than this (other devices' changes) */
+const PULL_EVERY = 5 * 60_000
+const PULLED_KEY = 'library:pulled'
 
 interface QueuedChange {
   method: 'PUT' | 'DELETE'
@@ -180,12 +187,14 @@ function withPending(data: Lists, ops: QueuedChange[]): Lists {
   return { bookmarks: byNewest(bookmarks), recent: byNewest(recent).slice(0, RECENT_LIMIT), memorise: byNewest(memorise) }
 }
 
-async function send(method: string, path: string, body?: unknown) {
+async function send(method: string, path: string, body?: unknown, keepalive = false) {
   return fetch(`/api/account${path}`, {
     method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
+    // Lets the last batch finish after the tab is hidden or closed
+    keepalive,
   })
 }
 
@@ -266,6 +275,12 @@ export const useLibraryStore = defineStore('library', () => {
     window.addEventListener('online', () => {
       if (account.userId) void sync(account.userId)
     })
+    document.addEventListener('visibilitychange', () => {
+      if (!account.userId) return
+      // Leaving: send what is waiting now. Coming back: catch up with other devices if it has been a while
+      if (document.visibilityState === 'hidden') void flush(true)
+      else void sync(account.userId)
+    })
   }
 
   // ── Account sync ──
@@ -279,7 +294,16 @@ export const useLibraryStore = defineStore('library', () => {
   function forgetAccount() {
     owner = null
     storageSet(OWNER_KEY, null)
+    storageSet(PULLED_KEY, null)
     apply(null)
+  }
+
+  function markPulled() {
+    storageSet(PULLED_KEY, String(Date.now()))
+  }
+
+  function pulledRecently() {
+    return Date.now() - Number(storageGet(PULLED_KEY) ?? 0) < PULL_EVERY
   }
 
   async function fetchLists(method: string, path: string, body?: unknown): Promise<Lists | null> {
@@ -315,27 +339,36 @@ export const useLibraryStore = defineStore('library', () => {
         owner = user
         storageSet(OWNER_KEY, user)
         adopt(merged)
-        void flush()
+        markPulled()
+        return
+      }
+      // The lists on this device are already the account's; only look again now and then.
+      // Changes queued before a reload still go up with the next batch.
+      if (pulledRecently()) {
+        if (readQueue()?.ops.length) scheduleFlush(SYNC_DELAY)
         return
       }
       // Send what is waiting first, so the account's copy doesn't undo it
       if (!(await flush())) return
       const data = await fetchLists('GET', '/reader/library')
-      if (data && owner === user) adopt(data)
+      if (data && owner === user) {
+        adopt(data)
+        markPulled()
+      }
     })().finally(() => {
       syncing = null
     })
     return syncing
   }
 
-  function enqueue(op: QueuedChange, delay = 0) {
+  function enqueue(op: QueuedChange) {
     if (!owner) return
     const queue = readQueue()
     let ops = queue?.user === owner ? queue.ops : []
     ops = ops.filter(o => o.path !== op.path && !(op.path === '/reader/recent' && o.path.startsWith('/reader/recent/')))
     ops.push(op)
     writeQueue({ user: owner, ops })
-    scheduleFlush(delay)
+    scheduleFlush(SYNC_DELAY)
   }
 
   function scheduleFlush(delay: number) {
@@ -349,29 +382,32 @@ export const useLibraryStore = defineStore('library', () => {
     }, delay)
   }
 
-  /** Sends queued changes in order; true once nothing is left. Stops at the first failure to retry later */
-  function flush(): Promise<boolean> {
+  /** Sends every queued change in one request; true once nothing is left. On failure the queue waits for the next try */
+  function flush(keepalive = false): Promise<boolean> {
     flushing ??= (async () => {
-      for (;;) {
-        const queue = readQueue()
-        const op = queue?.ops[0]
-        if (!queue || !op) return true
-        if (!owner || queue.user !== owner) return false
-        let status: number
-        try {
-          status = (await send(op.method, op.path, op.body)).status
-        }
-        catch {
-          return false
-        }
-        // Signed out, server trouble or rate limited: keep it for later
-        if (status === 401 || status === 408 || status === 429 || status >= 500) return false
-        // Accepted, or refused for good (a 4xx would fail the same way every time)
-        const latest = readQueue()
-        if (latest && JSON.stringify(latest.ops[0]) === JSON.stringify(op)) {
-          writeQueue({ ...latest, ops: latest.ops.slice(1) })
-        }
+      clearTimeout(flushTimer)
+      flushTimer = undefined
+      const queue = readQueue()
+      if (!queue?.ops.length) return true
+      if (!owner || queue.user !== owner) return false
+      const sent = queue.ops
+      let status: number
+      try {
+        status = (await send('POST', '/reader/changes', { ops: sent }, keepalive)).status
       }
+      catch {
+        return false
+      }
+      // Signed out, server trouble or rate limited: keep them for later
+      if (status === 401 || status === 408 || status === 429 || status >= 500) return false
+      // Accepted (a malformed batch would fail the same way every time, so it is dropped too).
+      // Changes made while it was on its way stay queued.
+      const done = new Set(sent.map(op => JSON.stringify(op)))
+      const latest = readQueue()
+      if (latest) writeQueue({ ...latest, ops: latest.ops.filter(op => !done.has(JSON.stringify(op))) })
+      const left = readQueue()?.ops.length ?? 0
+      if (left) scheduleFlush(SYNC_DELAY)
+      return left === 0
     })().finally(() => {
       flushing = null
     })
@@ -437,7 +473,7 @@ export const useLibraryStore = defineStore('library', () => {
     const latest = { ...entry, key, at: Date.now() }
     list.unshift(latest)
     recent.value = list.slice(0, RECENT_LIMIT)
-    enqueue({ method: 'PUT', path: recentPath(key), body: latest }, RECENT_DELAY)
+    enqueue({ method: 'PUT', path: recentPath(key), body: latest })
   }
 
   function clearRecent() {

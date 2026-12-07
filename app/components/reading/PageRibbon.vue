@@ -302,7 +302,7 @@ function remove() {
       <TransitionGroup
         tag="ol"
         :aria-label="side === 'left' ? 'ที่คั่นหน้าถัดไป' : 'ที่คั่นหน้าก่อนหน้า'"
-        class="flex gap-1 [@media(pointer:coarse)]:[--tab-scale:1.4]"
+        class="flex gap-1 [@media(pointer:coarse)]:[--tab-scale:1.15]"
         :class="edge === 'top' ? ['items-end', side === 'left' ? 'flex-row-reverse' : ''] : ['flex-col', edge === 'right' ? 'items-end' : 'items-start']"
         enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
         leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
