@@ -320,13 +320,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                   ออกจากระบบ
                 </button>
               </div>
-              <a
-                href="https://quran.in.th/learn/qiraati"
-                class="mt-2 inline-flex items-center gap-1 px-1 py-1 text-xs text-ink-muted underline decoration-ink-muted/40 underline-offset-2 hover:text-ink"
-              >
-                จัดการหรือลบบัญชีที่ quran.in.th/learn
-                <svg class="h-3 w-3" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8 7h9v9" /></svg>
-              </a>
             </template>
             <template v-else-if="account.inApp">
               <p class="text-sm font-medium text-ink">เปิดใน Safari หรือ Chrome ก่อนเข้าสู่ระบบ</p>
