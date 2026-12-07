@@ -386,6 +386,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
     <div class="mushaf-page-footer" lang="ar">
       {{ toArabicDigits(pageNumber) }}
     </div>
+    <slot />
   </div>
 </template>
 

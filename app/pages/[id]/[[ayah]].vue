@@ -998,7 +998,7 @@ useSchemaOrg([
               :is-font-loaded="isFontLoaded"
               :source-id="currentSourceId"
               :source-name="currentSourceName"
-              :disable-actions="true"
+              :page-number="group.page?.page"
               :enable-recitation="true"
               :hide-separator="verseIndex === group.verses.length - 1 && groupIndex < loadedPageGroups.length - 1"
             />

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
 import { useMushafStore } from '~/stores/mushafStore'
+import { useLibraryStore } from '~/stores/libraryStore'
 import { useRecitationStore, type TranslationAudioSetting } from '~/stores/recitationStore'
 import type { HifzBlock } from '~/utils/hifzBlocks'
 
@@ -29,6 +30,7 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
   const hifz = useHifzStore()
   const mushafStore = useMushafStore()
   const recitation = useRecitationStore()
+  const library = useLibraryStore()
 
   const active = ref(false)
   const blocks = ref<GuideBlock[]>([])
@@ -80,6 +82,7 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     else {
       hifz.clearTests()
       hifz.focusBlocks = null
+      library.markMemorised(block.page)
     }
   }
 

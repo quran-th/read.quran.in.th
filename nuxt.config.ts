@@ -65,6 +65,11 @@ export default defineNuxtConfig({
       cleanupOutdatedCaches: true,
       skipWaiting: true,
       clientsClaim: true,
+      // The reader's account and synced lists must always come from the network
+      runtimeCaching: [
+        { urlPattern: ({ url }) => url.pathname.startsWith('/api/account/'), handler: 'NetworkOnly' },
+        { urlPattern: ({ url }) => url.pathname.startsWith('/internal/'), handler: 'NetworkOnly' },
+      ],
     },
     client: {
       // Installed PWAs stay open for days; re-check for a new release hourly
@@ -92,6 +97,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     sources: ['/api/__sitemap__/urls'],
+    exclude: ['/internal/**'],
   },
 
   ogImage: {
@@ -126,6 +132,11 @@ export default defineNuxtConfig({
     // REQUIRED in production: set NUXT_QURAN_API_URL=https://api.quran.in.th in
     // Cloudflare Worker environment variables (Workers & Pages → Settings → Variables).
     quranApiUrl: 'http://localhost:8787',
+    // Dev only: local quran-learn origin for /api/account (production uses the LEARN service binding)
+    learnApiUrl: 'http://127.0.0.1:8799',
+    // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
+    // Unset means the hook refuses every call
+    accountHookSecret: '',
     public: {
       // Override with NUXT_PUBLIC_ASSETS_BASE_URL env var in production
       assetsBaseUrl: 'https://assets.quran.in.th',

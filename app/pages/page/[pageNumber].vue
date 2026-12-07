@@ -149,7 +149,9 @@ const reportSurah = ref(1);
 const reportCategories = ref<string[]>([]);
 const { footnotePopoverOpen } = useFootnotePopover();
 const tourSteps = ref<TourStep[] | null>(null);
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const libraryOpen = ref(false);
+const bookmarksOpen = ref(false);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -244,6 +246,17 @@ function setMode(next: SpreadMode) {
 
 watch(() => route.query.mode, (queryMode) => {
   setMode(queryMode === "book" ? "book" : "mushaf");
+});
+
+// A link into the open reader (a book bookmark, say) moves it to the ayah; the reader's own URL
+// updates already match the position, so they pass through
+watch(() => route.query.ayah, (key) => {
+  const at = parseVerseKey(key);
+  if (!at || (at.surah === position.value?.surah && at.verse === position.value?.verse)) return;
+  if (at.surah !== position.value?.surah) bookLeadingPages.value = 0;
+  bookPosition.value = null;
+  position.value = at;
+  bookBreak.value = at;
 });
 
 // ── Header ──
@@ -528,6 +541,8 @@ useSeoMeta({
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
       @hifz="hifzOpen = true"
+      @library="libraryOpen = true"
+      @bookmarks="bookmarksOpen = true"
     />
 
     <MushafReader
@@ -590,6 +605,8 @@ useSeoMeta({
     />
 
     <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
+    <ReadingLibraryPanel :open="libraryOpen" @close="libraryOpen = false" />
+    <ReadingBookmarkSheet :open="bookmarksOpen" :page="currentPage" :mode="mode" @close="bookmarksOpen = false" />
     <ClientOnly>
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
     </ClientOnly>
