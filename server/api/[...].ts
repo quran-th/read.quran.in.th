@@ -18,20 +18,27 @@ export default defineEventHandler(async (event) => {
     if (env?.QURAN_API) {
       const hasBody = !['GET', 'HEAD'].includes(event.method)
       const headers = getRequestHeaders(event)
+      // The account session cookie is for quran-learn only (server/api/account); quran-api never sees it
       const filteredHeaders: Record<string, string> = Object.fromEntries(
-        Object.entries(headers).filter(([, v]) => v !== undefined)
+        Object.entries(headers).filter(([k, v]) => v !== undefined && k !== 'cookie')
       ) as Record<string, string>
-      return env.QURAN_API.fetch(
+      const res: Response = await env.QURAN_API.fetch(
         new Request(new URL(path, 'https://quran-api.internal'), {
           method: event.method,
           headers: filteredHeaders,
           body: hasBody ? await readRawBody(event) : undefined,
         })
       )
+      const out = new Response(res.body, res)
+      out.headers.delete('set-cookie')
+      return out
     }
   }
 
   // Dev: HTTP proxy to local quran-api
   const config = useRuntimeConfig()
-  return proxyRequest(event, `${config.quranApiUrl}${path}`)
+  delete event.node.req.headers.cookie
+  return proxyRequest(event, `${config.quranApiUrl}${path}`, {
+    onResponse: e => e.node.res.removeHeader('set-cookie'),
+  })
 })

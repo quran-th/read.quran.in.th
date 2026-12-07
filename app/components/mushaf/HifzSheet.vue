@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
 import { useHifzGuideStore, REVIEW_DAYS, REVIEWS_PER_DAY } from '~/stores/hifzGuideStore'
+import { useLibraryStore } from '~/stores/libraryStore'
 import { HIFZ_COLOR_TOKENS } from '~/utils/hifzBlocks'
 
 interface Props {
@@ -15,6 +16,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const hifz = useHifzStore()
 const guide = useHifzGuideStore()
+const library = useLibraryStore()
 
 // The routine printed in hifz Mushafs: per colour block, read up to 40 minutes, then memorise for 20
 const memoriseSteps = [
@@ -148,6 +150,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                 class="absolute top-[3px] left-[3px] h-[18px] w-[18px] rounded-full bg-paper-pill shadow-[0_1px_2px_rgba(60,45,25,0.25)] transition-transform"
                 :class="hifz.isHifzColorEnabled ? 'translate-x-4' : 'translate-x-0'"
               />
+            </span>
+          </button>
+
+          <button
+            v-for="page in pages"
+            :key="page"
+            type="button"
+            :aria-pressed="library.isMemorising(page)"
+            class="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-paper-tint"
+            @click="library.toggleMemorise(page)"
+          >
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors"
+              :class="library.isMemorising(page) ? 'bg-sage-600 text-white' : 'bg-paper-tray text-ink-icon'"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-if="library.isMemorising(page)" d="M20 6 9 17l-5-5" /><path v-else d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="text-sm font-medium text-ink">
+                <template v-if="library.isMemorising(page)">{{ pages.length > 1 ? `หน้า ${page} อยู่ในรายการท่องจำ` : 'หน้านี้อยู่ในรายการท่องจำ' }}</template>
+                <template v-else>{{ pages.length > 1 ? `เพิ่มหน้า ${page} ในรายการท่องจำ` : 'เพิ่มหน้านี้ในรายการท่องจำ' }}</template>
+              </span>
+              <span class="text-xs text-ink-muted">{{ library.isMemorising(page) ? 'แตะอีกครั้งเพื่อเอาออก' : 'ดูรายการได้ที่ไอคอนของฉัน' }}</span>
             </span>
           </button>
 

@@ -41,6 +41,20 @@ const hifzStep: TourStep = {
   ],
 }
 
+const bookmarkStep: TourStep = {
+  since: '1.46.0',
+  target: 'bookmark',
+  title: 'คั่นหน้า',
+  body: 'แตะที่คั่นมุมบนของหน้าเพื่อคั่นหน้านั้นไว้ แล้วกลับมาอ่านต่อได้จากไอคอนของฉัน',
+}
+
+const libraryStep: TourStep = {
+  since: '1.46.0',
+  target: 'library',
+  title: 'ของฉัน',
+  body: 'รวมที่คั่นหน้า รายการที่อ่านล่าสุด และหน้าที่กำลังท่องจำไว้ในที่เดียว เก็บไว้ในอุปกรณ์นี้',
+}
+
 const STORAGE_PREFIX = 'reader-tour-seen:'
 // Private-mode browsers can refuse localStorage; then the tour only stays dismissed for this visit
 const seenThisVisit = new Map<ReaderLayout, string>()
@@ -130,6 +144,8 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
       { since: '1.45.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้' },
       { since: '1.45.0', target: 'menu', title: 'เมนูเพิ่มเติม', body: 'แจ้งคำแปลที่ผิดพลาด และตั้งค่าฉบับแปลกับขนาดตัวอักษร' },
       hifzStep,
+      bookmarkStep,
+      libraryStep,
     ]
   }
 
@@ -156,6 +172,8 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
           body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ',
         },
     hifzStep,
+    bookmarkStep,
+    libraryStep,
     { since: '1.32.0', target: 'report', title: 'แจ้งข้อผิดพลาด', body: 'พบคำแปลที่ผิดหรือพิมพ์ผิด แจ้งเราได้ที่นี่ เพื่อช่วยกันปรับปรุงคำแปล' },
     { since: '1.32.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้ เปิดเสียงคำแปลภาษาไทยเพิ่มได้ที่แถบเครื่องเล่น' },
     {

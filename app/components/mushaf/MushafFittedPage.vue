@@ -19,9 +19,19 @@ interface Props {
   isFontLoaded: (pageNumber: number) => boolean
   fill?: boolean
   eyeSide?: 'left' | 'right'
+  /** The page's outer top corner, where its bookmark ribbon hangs */
+  ribbonSide?: 'left' | 'right'
+  /** The page the reader tour points at for bookmarks */
+  ribbonTour?: boolean
+  ribbonInset?: string
+  /** On a spread: which bookmarks this page's tabs show, see PageRibbon */
+  ribbonStack?: 'ahead' | 'behind'
+  /** The strip above the paper that holds this page's bookmark tabs */
+  ribbonTabsTo?: string
+  ribbonTabsEdge?: 'top' | 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { fill: false, eyeSide: 'right' })
+const props = withDefaults(defineProps<Props>(), { fill: false, eyeSide: 'right', ribbonSide: 'left', ribbonTour: false, ribbonInset: undefined, ribbonStack: undefined, ribbonTabsTo: undefined, ribbonTabsEdge: undefined })
 // The slot's full-height width, so the spread can size its sheet to the pages it holds
 const emit = defineEmits<{ slotWidth: [width: number]; wordClick: [verseKey: string] }>()
 
@@ -115,7 +125,7 @@ watch(() => props.fill, async () => {
 <template>
   <div
     ref="slot"
-    class="flex min-w-0 items-center justify-center pb-2"
+    class="relative flex min-w-0 items-center justify-center pb-2"
     :style="{ flex: fill ? '1 1 0' : maxSlotWidth ? `0 1 ${maxSlotWidth}px` : '1 1 0', paddingTop: `${headRoom}px` }"
   >
     <div
@@ -126,5 +136,6 @@ watch(() => props.fill, async () => {
     >
       <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fill ? { ...fillVars, '--running-head-scale': FILL_HEAD_SCALE } : undefined" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
     </div>
+    <ReadingPageRibbon :page="pageNumber" :side="ribbonSide" mode="mushaf" :tour="ribbonTour" :inset="ribbonInset" :stack="ribbonStack" :tabs-to="ribbonTabsTo" :tabs-edge="ribbonTabsEdge" />
   </div>
 </template>

@@ -25,6 +25,8 @@ const emit = defineEmits<{
   settings: [];
   "toggle-index": [];
   hifz: [];
+  library: [];
+  bookmarks: [];
 }>();
 
 const tabs: { key: SpreadMode; label: string }[] = [
@@ -209,6 +211,15 @@ onBeforeUnmount(() => {
         >
           <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg>
         </button>
+        <button
+          type="button"
+          data-tour="library"
+          aria-label="ของฉัน"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
+          @click="emit('library')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+        </button>
       </div>
     </div>
 
@@ -254,6 +265,24 @@ onBeforeUnmount(() => {
           @click="emit('listen')"
         >
           <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+        </button>
+        <!-- Phones have no room for page tabs; the bookmarks open as a list, nearest page first -->
+        <button
+          type="button"
+          aria-label="ที่คั่นหน้า"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
+          @click="emit('bookmarks')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+        </button>
+        <button
+          type="button"
+          data-tour="library"
+          aria-label="ของฉัน"
+          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
+          @click="emit('library')"
+        >
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
         </button>
         <button
           ref="menuTrigger"

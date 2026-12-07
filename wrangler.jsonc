@@ -17,6 +17,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "services": [
     { "binding": "QURAN_API", "service": "quran-api" },
+    { "binding": "LEARN", "service": "quran-learn" },
   ],
   "routes": [
     {

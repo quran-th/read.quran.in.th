@@ -89,6 +89,12 @@ const COLUMN_MAX_WIDTH = 460
 // Outer margin so a full-width column's text doesn't run to the paper's edge
 const SHEET_MARGIN = 16
 const pageSlotWidth = ref(0)
+// A spread page's tabs stand on its outer edge, just outside its glyphs in the slot's breathing room and
+// the margin beyond it, so they don't cover where the lines start and end
+// A single page's outer side, for its bookmark button and tabs: odd pages are right-hand pages in a
+// printed Mushaf, even pages left
+const outerEdge = computed<'left' | 'right'>(() => (currentPage.value % 2 ? 'right' : 'left'))
+const SPREAD_RIBBON_INSET = 'calc(20px - var(--ribbon-w))'
 const mushafWidth = computed(() => {
   if (!pageSlotWidth.value) return 'var(--spread-avail)'
   const natural = 2 * (pageSlotWidth.value + SHEET_MARGIN) + SPINE_WIDTH + (showColumns.value ? 2 * COLUMN_MAX_WIDTH : 0)
@@ -167,6 +173,41 @@ function paneWordClick(key: string) {
 // The single page in the pane and phone layouts; the spread's layers are found in the sheet
 const pageEl = ref<HTMLElement | null>(null)
 
+// Phones: the glyphs follow the screen width, which on most phones makes the page taller than the
+// screen. Cap the glyph size (mushaf-scales.css reads --phone-fit-font) so the whole page fits the
+// height without scrolling. The page's height is (glyph size × a fixed ratio) + fixed padding, so one
+// measurement gives the size that fits.
+const PHONE_FIXED_PX = 40
+const phoneFitFont = ref<number | null>(null)
+let phoneObserver: ResizeObserver | null = null
+
+function fitPhonePage() {
+  const wrap = pageEl.value
+  if (props.spread || props.pane || !wrap || window.innerWidth >= 768) {
+    phoneFitFont.value = null
+    return
+  }
+  const page = wrap.querySelector<HTMLElement>('.mushaf-page')
+  const line = wrap.querySelector<HTMLElement>('.mushaf-line')
+  if (!page || !line) return
+  const font = parseFloat(getComputedStyle(line).fontSize)
+  const height = page.getBoundingClientRect().height
+  if (!font || height <= PHONE_FIXED_PX) return
+  const fit = (font * (wrap.clientHeight - PHONE_FIXED_PX)) / (height - PHONE_FIXED_PX)
+  if (phoneFitFont.value === null || Math.abs(fit - phoneFitFont.value) > 0.5) phoneFitFont.value = Math.floor(fit * 4) / 4
+  // Still a pixel or two over after rounding: step down until it fits
+  else if (height > wrap.clientHeight + 0.5) phoneFitFont.value -= 0.25
+}
+
+watch(pageEl, (el, old) => {
+  phoneObserver ??= new ResizeObserver(() => requestAnimationFrame(fitPhonePage))
+  if (old) phoneObserver.disconnect()
+  if (!el) return
+  phoneObserver.observe(el)
+  const page = el.querySelector('.mushaf-page')
+  if (page) phoneObserver.observe(page)
+})
+
 function turn(direction: 'next' | 'prev') {
   const go = () => (direction === 'next' ? mushafStore.nextPage() : mushafStore.prevPage())
   if (props.spread) {
@@ -184,7 +225,11 @@ function handleKeydown(e: KeyboardEvent) {
   if (props.navLocked || e.metaKey || e.ctrlKey || e.altKey) return
   const target = e.target as HTMLElement | null
   if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
-  if (e.key === 'ArrowRight') {
+  if (e.key === 'Escape' && hifz.test && !props.layerHidden && !guide.active) {
+    e.preventDefault()
+    hifz.clearTests()
+  }
+  else if (e.key === 'ArrowRight') {
     e.preventDefault()
     turn('prev')
   }
@@ -230,6 +275,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   sizeObserver?.disconnect()
+  phoneObserver?.disconnect()
   window.removeEventListener('keydown', handleKeydown)
   document.removeEventListener('fullscreenchange', handleFullscreenChange)
   document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
@@ -265,7 +311,7 @@ onUnmounted(() => {
     <div
       v-else-if="spread"
       ref="spreadEl"
-      class="relative flex min-h-0 flex-1 justify-center px-6 pt-4 pb-4 [container-type:inline-size]"
+      class="relative flex min-h-0 flex-1 justify-center px-6 pt-7 pb-4 [container-type:inline-size] [@media(pointer:coarse)]:pt-10"
       :style="spreadVars"
     >
       <div
@@ -273,6 +319,9 @@ onUnmounted(() => {
         class="relative z-10 shrink-0 transition-[width,transform] duration-300 ease-out motion-reduce:transition-none"
         :style="sheetStyle"
       >
+        <!-- Bookmark tabs stand on the paper's top edge, outside it; each page's PageRibbon fills its half -->
+        <div id="page-tabs-left" class="pointer-events-none absolute right-1/2 bottom-full left-0 flex justify-end pr-12 pl-6" />
+        <div id="page-tabs-right" class="pointer-events-none absolute bottom-full left-1/2 right-0 flex justify-start pr-6 pl-12" />
         <div class="paper-surface book-sheet relative h-full overflow-hidden [view-transition-name:book-spread]">
           <div
             class="absolute inset-y-0 left-1/2 flex -translate-x-1/2 justify-center transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
@@ -282,11 +331,11 @@ onUnmounted(() => {
           >
             <div class="flex min-w-0 flex-[1_1_0] justify-end">
               <MushafPageTranslationColumn v-if="showColumns" :page="leftPage" side="left" :focused-verse="focusedVerse" />
-              <MushafFittedPage :page-number="leftPage" :is-font-loaded="isFontLoaded" eye-side="left" @slot-width="pageSlotWidth = $event" @word-click="focusVerse" />
+              <MushafFittedPage :page-number="leftPage" :is-font-loaded="isFontLoaded" eye-side="left" ribbon-side="left" ribbon-stack="ahead" :ribbon-tabs-to="layerHidden ? undefined : '#page-tabs-left'" :ribbon-inset="SPREAD_RIBBON_INSET" :ribbon-tour="!layerHidden" @slot-width="pageSlotWidth = $event" @word-click="focusVerse" />
             </div>
             <div aria-hidden="true" class="w-7 shrink-0" />
             <div class="flex min-w-0 flex-[1_1_0] justify-start">
-              <MushafFittedPage :page-number="rightPage" :is-font-loaded="isFontLoaded" data-tour="page" @word-click="focusVerse" />
+              <MushafFittedPage :page-number="rightPage" :is-font-loaded="isFontLoaded" ribbon-side="right" ribbon-stack="behind" :ribbon-tabs-to="layerHidden ? undefined : '#page-tabs-right'" :ribbon-inset="SPREAD_RIBBON_INSET" data-tour="page" @word-click="focusVerse" />
               <MushafPageTranslationColumn v-if="showColumns" :page="rightPage" side="right" :focused-verse="focusedVerse" />
             </div>
           </div>
@@ -322,19 +371,40 @@ onUnmounted(() => {
     </div>
 
     <!-- Portrait tablets: one full-bleed page, with the translation pane on the side the page has in the spread -->
-    <div v-else-if="pane" class="relative flex min-h-0 flex-1">
+    <div v-else-if="pane" class="relative flex min-h-0 flex-1 pt-7 [@media(pointer:coarse)]:pt-10">
       <div ref="pageEl" class="paper-surface relative flex min-w-0 flex-1 justify-center overflow-hidden">
         <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
         <MushafPageTranslationColumn v-if="paneTranslation && paneSide === 'left'" :page="currentPage" side="left" :focused-verse="focusedVerse" />
-        <MushafFittedPage :page-number="currentPage" :is-font-loaded="isFontLoaded" :fill="!paneTranslation" :eye-side="paneSide" data-tour="page" @word-click="paneWordClick" />
+        <MushafFittedPage
+          :page-number="currentPage"
+          :is-font-loaded="isFontLoaded"
+          :fill="!paneTranslation"
+          :eye-side="paneSide"
+          :ribbon-side="outerEdge"
+          ribbon-tabs-to="#page-tabs-single"
+          ribbon-tour
+          data-tour="page"
+          @word-click="paneWordClick"
+        />
         <MushafPageTranslationColumn v-if="paneTranslation && paneSide === 'right'" :page="currentPage" side="right" :focused-verse="focusedVerse" />
       </div>
+      <!-- Bookmark tabs stand on the paper's top edge as on the spread, toward the page's outer side -->
+      <div
+        id="page-tabs-single"
+        class="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-7 items-end px-12 [@media(pointer:coarse)]:h-10"
+        :class="outerEdge === 'right' ? 'justify-end' : 'justify-start'"
+      />
       <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="inset-y-0 left-0 w-9" @turn="emit('edgeTurn', $event)" />
       <MushafPageEdge side="right" :disabled="!canPrev" class="inset-y-0 right-0 w-9" @turn="emit('edgeTurn', $event)" />
     </div>
 
     <!-- Phones: single page on full-bleed paper; tapping an ayah opens its translation -->
-    <div v-else ref="pageEl" class="mushaf-page-wrapper relative md:p-2">
+    <div
+      v-else
+      ref="pageEl"
+      class="mushaf-page-wrapper relative md:p-2"
+      :style="phoneFitFont ? { '--phone-fit-font': `${phoneFitFont}px` } : undefined"
+    >
       <MushafPageView
         :page-number="currentPage"
         :is-font-loaded="isFontLoaded"
@@ -342,7 +412,10 @@ onUnmounted(() => {
         :eye-side="paneSide"
         data-tour="page"
         @word-click="emit('openTranslation', $event)"
-      />
+      >
+        <!-- The page runs under the bottom nav by a few pixels; the tail stops short so its notch shows -->
+        <ReadingPageRibbon :page="currentPage" side="left" mode="mushaf" tour class="bottom-2!" />
+      </MushafPageView>
       <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
       <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="left-0 w-8" @turn="emit('edgeTurn', $event)" />
       <MushafPageEdge side="right" :disabled="!canPrev" class="right-0 w-8" @turn="emit('edgeTurn', $event)" />
@@ -363,6 +436,7 @@ onUnmounted(() => {
         >
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sage-600"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
           ออกจากโหมดทดสอบความจำ
+          <kbd class="ml-0.5 hidden rounded-md bg-paper-tint px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-muted [@media(hover:hover)_and_(pointer:fine)]:inline">Esc</kbd>
         </button>
       </div>
     </Transition>

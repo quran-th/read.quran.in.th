@@ -7,6 +7,7 @@ import ShareAyahSheet from "~/components/reading/ShareAyahSheet.vue";
 import { useFontSettingsStore } from "~/stores/fontSettingsStore";
 import { useRecitationStore, DEFAULT_RECITER_ID } from "~/stores/recitationStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { useLibraryStore } from "~/stores/libraryStore";
 
 const fontSettings = useFontSettingsStore();
 const { fontScale, isQcf } = storeToRefs(fontSettings);
@@ -61,7 +62,6 @@ const glyphsReady = computed(() => {
 });
 
 const isCopied = ref(false);
-const isBookmarked = ref(false);
 const showReportModal = ref(false);
 // Mount the modal on first open — one instance per verse row adds up in a full surah
 const hasOpenedReport = ref(false);
@@ -113,8 +113,21 @@ async function handleCopy() {
   }
 }
 
+const library = useLibraryStore();
+const bookmarkKey = computed(() => `a:${props.surahNumber}:${props.verse.verseNumber}`);
+const isBookmarked = computed(() => library.hasBookmark(bookmarkKey.value));
+
+// The Mushaf page this ayah sits on, for reading it in the printed layout
+const versePage = computed(() => props.words?.[0]?.page_number ?? props.pageNumber ?? 0);
+
 function toggleBookmark() {
-  isBookmarked.value = !isBookmarked.value;
+  library.toggleBookmark({
+    key: bookmarkKey.value,
+    kind: "ayah",
+    surah: props.surahNumber,
+    ayah: props.verse.verseNumber,
+    page: versePage.value,
+  });
   emit("bookmark", props.verse);
 }
 
@@ -240,7 +253,8 @@ function openReport() {
             isBookmarked && !disableActions ? 'bg-[#fbf8f3] text-[#cbbd93]' : '',
           ]"
           :disabled="disableActions"
-          :title="isBookmarked ? 'เอาออกจากรายการโปรด' : 'บันทึกในรายการโปรด'"
+          :title="isBookmarked ? 'เอาที่คั่นหน้าออก' : 'คั่นอายะห์นี้'"
+          :aria-pressed="isBookmarked"
           @click="!disableActions && toggleBookmark()"
         >
           <svg
@@ -308,6 +322,17 @@ function openReport() {
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </button>
+        <NuxtLink
+          v-if="versePage"
+          :to="`/page/${versePage}`"
+          class="flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] whitespace-nowrap text-slate-400 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-500"
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 7v14" />
+            <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+          </svg>
+          อ่านแบบเล่ม
+        </NuxtLink>
       </div>
 
       <!-- Right: Share and report -->

@@ -2,6 +2,7 @@
 import { ref } from "vue";
 
 const showSettingsModal = ref(false);
+const showLibrary = ref(false);
 
 function openSettings() {
   showSettingsModal.value = true;
@@ -32,7 +33,7 @@ function openSettings() {
         </NuxtLink>
       </nav>
 
-      <div class="ml-auto flex items-center">
+      <div class="ml-auto flex items-center gap-2">
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[0.85rem] font-semibold text-slate-600 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.97]"
@@ -58,9 +59,19 @@ function openSettings() {
           </svg>
           <span>ตั้งค่า</span>
         </button>
+        <button
+          type="button"
+          aria-label="ของฉัน"
+          title="ของฉัน"
+          class="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.97]"
+          @click="showLibrary = true"
+        >
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+        </button>
       </div>
     </div>
 
     <SettingsReaderSettingsModal v-model:visible="showSettingsModal" />
+    <ReadingLibraryPanel :open="showLibrary" @close="showLibrary = false" />
   </header>
 </template>

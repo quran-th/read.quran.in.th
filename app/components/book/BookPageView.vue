@@ -43,6 +43,13 @@ const verseRange = computed(() => {
   return first === last ? `อายะห์ ${first}` : `อายะห์ ${first}–${last}`;
 });
 
+// A book page is bookmarked as the Mushaf page its first ayah sits on
+const firstVerse = computed(() => rows.value.find(row => row.verse)?.verse);
+const firstAyah = computed(() => {
+  const [surah, ayah] = (firstVerse.value?.key ?? "").split(":").map(Number);
+  return surah && ayah ? { surah, ayah } : null;
+});
+
 const overflow = computed(() => props.page?.overflow ?? false);
 
 // Pagination reserves room for clamped footnotes; show them in full whenever the
@@ -120,7 +127,7 @@ watch(footArea, (el, old) => {
     ref="section"
     :aria-label="verseRange"
     :style="fitStyle ?? undefined"
-    class="flex min-w-0 max-w-[calc(820px*var(--book-scale,1))] flex-1 flex-col px-[30px] pb-3.5 pt-5">
+    class="relative flex min-w-0 max-w-[calc(820px*var(--book-scale,1))] flex-1 flex-col px-[30px] pb-3.5 pt-5">
     <div
       class="flex min-h-6 shrink-0 items-center text-[length:calc(12px*var(--book-scale,1))] text-ink-muted"
       :class="side === 'right' ? 'justify-start' : 'justify-end'"
@@ -165,5 +172,6 @@ watch(footArea, (el, old) => {
     </div>
 
     <div class="flex min-h-[26px] shrink-0 items-end justify-center text-[length:calc(12px*var(--book-scale,1))] text-ink-muted">{{ verseRange }}</div>
+    <ReadingPageRibbon :page="firstVerse?.pageNumber" :side="side" :stack="side === 'left' ? 'ahead' : 'behind'" :tabs-to="`#page-tabs-${side}`" mode="book" :surah="firstAyah?.surah" :ayah="firstAyah?.ayah" inset="calc(26px - var(--ribbon-w))" />
   </section>
 </template>
