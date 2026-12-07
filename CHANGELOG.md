@@ -1,3 +1,15 @@
+# [1.46.0](https://github.com/quran-th/read.quran.in.th/compare/v1.45.2...v1.46.0) (2026-12-07)
+
+### Bug Fixes
+
+* drop the manage-account link from the library for now ([db78ef5](https://github.com/quran-th/read.quran.in.th/commit/db78ef5380cbf9fcc05e097810016ddae30b94ea))
+
+### Features
+
+* keep reader lists in quran-web D1 and clear them when an account is deleted ([f23fdb3](https://github.com/quran-th/read.quran.in.th/commit/f23fdb36cf29611925f500019afff44c6c421192))
+* name the library คลังของฉัน, clearer account card and art for empty lists ([8adebb2](https://github.com/quran-th/read.quran.in.th/commit/8adebb2daf8d64e6d4a75265ce82bc2fe40efa32))
+* reader library with account sync and coloured page tabs ([dba13d3](https://github.com/quran-th/read.quran.in.th/commit/dba13d3dc61243e7c1109f3d37bef1c90080fa9b))
+
 ## [1.45.2](https://github.com/quran-th/read.quran.in.th/compare/v1.45.1...v1.45.2) (2026-12-06)
 
 ### Bug Fixes
