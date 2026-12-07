@@ -169,7 +169,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
         <div class="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-[#cdc6b8] md:hidden" aria-hidden="true" />
         <div class="flex shrink-0 items-start gap-3 pt-2 pr-2 pl-5 md:pt-4">
           <div class="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">
-            <h2 id="library-title" class="text-base font-semibold text-ink">ของฉัน</h2>
+            <h2 id="library-title" class="text-base font-semibold text-ink">คลังของฉัน</h2>
             <span class="text-xs leading-relaxed text-ink-muted">{{ account.signedIn ? 'ซิงก์กับบัญชีแล้ว เปิดเครื่องไหนก็เจอรายการเดียวกัน' : 'เก็บไว้ในอุปกรณ์นี้' }}</span>
           </div>
           <button
@@ -183,7 +183,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
           </button>
         </div>
 
-        <div role="tablist" aria-label="รายการของฉัน" class="mx-4 mt-3 grid shrink-0 grid-cols-3 gap-1 rounded-[10px] bg-paper-tray p-[3px]">
+        <div role="tablist" aria-label="รายการในคลังของฉัน" class="mx-4 mt-3 grid shrink-0 grid-cols-3 gap-1 rounded-[10px] bg-paper-tray p-[3px]">
           <button
             v-for="t in tabs"
             :id="`library-tab-${t.key}`"
@@ -229,7 +229,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
               </li>
             </ul>
             <div v-else class="px-3 py-8 text-center">
-              <p class="text-sm font-medium text-ink">{{ empty.bookmarks.title }}</p>
+              <ReadingEmptyArt kind="bookmarks" />
+              <p class="mt-3 text-sm font-medium text-ink">{{ empty.bookmarks.title }}</p>
               <p class="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-ink-muted">{{ empty.bookmarks.body }}</p>
             </div>
           </template>
@@ -260,7 +261,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
               </div>
             </template>
             <div v-else class="px-3 py-8 text-center">
-              <p class="text-sm font-medium text-ink">{{ empty.recent.title }}</p>
+              <ReadingEmptyArt kind="recent" />
+              <p class="mt-3 text-sm font-medium text-ink">{{ empty.recent.title }}</p>
               <p class="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-ink-muted">{{ empty.recent.body }}</p>
             </div>
           </template>
@@ -293,7 +295,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
               </li>
             </ul>
             <div v-else class="px-3 py-8 text-center">
-              <p class="text-sm font-medium text-ink">{{ empty.memorise.title }}</p>
+              <ReadingEmptyArt kind="memorise" />
+              <p class="mt-3 text-sm font-medium text-ink">{{ empty.memorise.title }}</p>
               <p class="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-ink-muted">{{ empty.memorise.body }}</p>
             </div>
           </template>
@@ -306,23 +309,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                 <svg class="h-4 w-4 shrink-0 text-sage-600" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                 ซิงก์กับบัญชี LINE แล้ว
               </p>
-              <p class="mt-1 text-xs leading-relaxed text-ink-muted">ออกจากระบบแล้ว รายการจะไม่ค้างอยู่บนเครื่องนี้ แต่ยังอยู่ในบัญชีของคุณ</p>
-              <div class="mt-3 flex items-center gap-2">
+              <div class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-paper-pill px-3 py-2.5">
+                <p class="min-w-0 text-xs leading-relaxed text-ink-muted">เมื่อออกจากระบบ รายการจะหายจากเครื่องนี้ แต่ยังอยู่ในบัญชี</p>
                 <button
                   type="button"
                   :disabled="signingOut"
-                  class="h-9 cursor-pointer rounded-full bg-paper-pill px-4 text-[13px] font-medium text-ink shadow-pill disabled:opacity-60"
+                  class="h-9 shrink-0 cursor-pointer rounded-full bg-paper-tint px-4 text-[13px] font-medium text-ink hover:bg-paper-tray disabled:opacity-60"
                   @click="signOut"
                 >
                   ออกจากระบบ
                 </button>
-                <a
-                  href="https://quran.in.th/learn/qiraati"
-                  class="h-9 rounded-full px-3 text-[13px] leading-9 font-medium text-ink-muted hover:text-ink"
-                >
-                  จัดการหรือลบบัญชี
-                </a>
               </div>
+              <a
+                href="https://quran.in.th/learn/qiraati"
+                class="mt-2 inline-flex items-center gap-1 px-1 py-1 text-xs text-ink-muted underline decoration-ink-muted/40 underline-offset-2 hover:text-ink"
+              >
+                จัดการหรือลบบัญชีที่ quran.in.th/learn
+                <svg class="h-3 w-3" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8 7h9v9" /></svg>
+              </a>
             </template>
             <template v-else-if="account.inApp">
               <p class="text-sm font-medium text-ink">เปิดใน Safari หรือ Chrome ก่อนเข้าสู่ระบบ</p>

@@ -172,7 +172,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
                 <template v-if="library.isMemorising(page)">{{ pages.length > 1 ? `หน้า ${page} อยู่ในรายการท่องจำ` : 'หน้านี้อยู่ในรายการท่องจำ' }}</template>
                 <template v-else>{{ pages.length > 1 ? `เพิ่มหน้า ${page} ในรายการท่องจำ` : 'เพิ่มหน้านี้ในรายการท่องจำ' }}</template>
               </span>
-              <span class="text-xs text-ink-muted">{{ library.isMemorising(page) ? 'แตะอีกครั้งเพื่อเอาออก' : 'ดูรายการได้ที่ไอคอนของฉัน' }}</span>
+              <span class="text-xs text-ink-muted">{{ library.isMemorising(page) ? 'แตะอีกครั้งเพื่อเอาออก' : 'ดูรายการได้ที่คลังของฉัน' }}</span>
             </span>
           </button>
 

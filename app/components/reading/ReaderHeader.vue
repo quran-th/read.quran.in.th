@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           data-tour="library"
-          aria-label="ของฉัน"
+          aria-label="คลังของฉัน"
           class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
           @click="emit('library')"
         >
@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           data-tour="library"
-          aria-label="ของฉัน"
+          aria-label="คลังของฉัน"
           class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
           @click="emit('library')"
         >

@@ -130,7 +130,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
             </li>
           </ul>
           <div v-else class="px-3 py-8 text-center">
-            <p class="text-sm font-medium text-ink">ยังไม่มีที่คั่นหน้า</p>
+            <ReadingEmptyArt kind="bookmarks" />
+            <p class="mt-3 text-sm font-medium text-ink">ยังไม่มีที่คั่นหน้า</p>
             <p class="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-ink-muted">แตะไอคอนที่คั่นมุมบนของหน้า เลือกสัญลักษณ์และสี แล้วกลับมาเปิดจากตรงนี้ได้</p>
           </div>
         </div>

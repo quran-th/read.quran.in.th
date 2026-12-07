@@ -61,8 +61,8 @@ function openSettings() {
         </button>
         <button
           type="button"
-          aria-label="ของฉัน"
-          title="ของฉัน"
+          aria-label="คลังของฉัน"
+          title="คลังของฉัน"
           class="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.97]"
           @click="showLibrary = true"
         >
