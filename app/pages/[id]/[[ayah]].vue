@@ -10,6 +10,8 @@ import { useFontSettingsStore } from "~/stores/fontSettingsStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import { useQcfFont } from "~/composables/useQcfFont";
 import { isKnownReciter } from "~/data/reciter-names-th";
+import type { TranslationSource } from "~/types/source";
+import { isIndexedSource } from "#shared/utils/seo";
 // TODO: re-enable when QuranToolbar is unhidden
 // import QuranToolbar from "~/components/reading/QuranToolbar.vue";
 
@@ -769,15 +771,41 @@ const nextPage = computed(() => {
   return orderedPages.value[currentIndex.value + 1];
 });
 
+// Names for the source switcher only load on the client; SEO text and schema need them at SSR
+const { data: ssrSources } = await useAsyncData("translation-sources-seo", () =>
+  apiFetch<ApiResponse<TranslationSource[]>>("/translation-sources"),
+);
+
+// Only sources in INDEXED_SOURCE_IDS get their own canonical (?translation=N); others canonical to the plain URL
+const indexedSourceId = computed(() => {
+  const requested = Number(route.query.translation);
+  return isIndexedSource(requested) && currentSourceId.value === requested ? requested : null;
+});
+
+const indexedSource = computed(() =>
+  indexedSourceId.value
+    ? ssrSources.value?.data?.find((s) => s.id === indexedSourceId.value)
+    : undefined,
+);
+
 const pageTitle = computed(() => {
   const siteName = "read.quran.in.th";
   if (!currentSurah.value) return `อ่านอัลกุรอานออนไลน์ พร้อมคำแปลภาษาไทย | ${siteName}`;
-  
+
   const page = currentPageInfo.value;
-  const source = currentSourceName.value ? ` (${currentSourceName.value})` : '';
-  const ayahRange = page ? `อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : "";
-  
-  return `ซูเราะห์${currentSurah.value.name_thai} (${currentSurah.value.name_meaning_thai}) ${ayahRange} แปลไทย${source} | ${siteName}`;
+  const surah = currentSurah.value;
+  const indexedName = indexedSource.value?.short_name ?? indexedSource.value?.name;
+  const source = indexedName
+    ? ` ฉบับ${indexedName}`
+    : currentSourceName.value ? ` (${currentSourceName.value})` : "";
+  const name = `ซูเราะห์${surah.name_thai} (${surah.name_meaning_thai})`;
+
+  // The surah's first section is its landing page (/N), so it is titled for the whole surah
+  if (page?.verseFrom === 1) {
+    return `${name} แปลไทย ครบ ${surah.verses_count} อายะฮ์${source} | ${siteName}`;
+  }
+  const ayahRange = page ? ` อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : "";
+  return `${name}${ayahRange} แปลไทย${source} | ${siteName}`;
 });
 
 // Opens with the section's first ayah in Thai, so search snippets and AI answers quote real content
@@ -794,9 +822,18 @@ const pageDescription = computed(() => {
   }
 
   const page = currentPageInfo.value;
-  const where = `ซูเราะห์${currentSurah.value.name_thai} (${currentSurah.value.name_simple})${page ? ` อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : ""}`;
+  const surah = currentSurah.value;
   const quote = firstAyahExcerpt.value ? ` “${firstAyahExcerpt.value}”` : "";
-  return `${where}${quote} อ่านพร้อมคำแปลภาษาไทยและฟังเสียงอ่านอัลกุรอาน`;
+  const sourceNote = indexedSource.value
+    ? ` ฉบับ${indexedSource.value.short_name ?? indexedSource.value.name}`
+    : "";
+
+  if (page?.verseFrom === 1) {
+    const place = surah.revelation_place === "makkiyah" ? "มักกียะฮ์" : "มะดะนียะฮ์";
+    return `ซูเราะห์${surah.name_thai} (${surah.name_simple}) ${place} ${surah.verses_count} อายะฮ์${quote} อ่านแปลไทยครบทั้งซูเราะห์${sourceNote} พร้อมฟังเสียงอ่าน`;
+  }
+  const where = `ซูเราะห์${surah.name_thai} (${surah.name_simple})${page ? ` อายะฮ์ที่ ${page.verseFrom}-${page.verseTo}` : ""}`;
+  return `${where}${quote} อ่านพร้อมคำแปลภาษาไทย${sourceNote} และฟังเสียงอ่านอัลกุรอาน`;
 });
 
 // Link preview card, drawn by the quran-og worker. A shared link carries the card's design
@@ -820,8 +857,18 @@ const ogImage = computed(() => {
   return `${ogBaseUrl}/${surahId}/${from}.jpg${query ? `?${query}` : ""}`;
 });
 
+// From site config, not the request: ISR would bake in whichever host first asked for the page
+const baseUrl = useSiteConfig().url.replace(/\/$/, "");
+const canonicalPath = computed(() =>
+  currentPageInfo.value ? surahPagePath(surahId, currentPageInfo.value) : `/${surahId}`,
+);
+const canonicalUrl = computed(
+  () => `${baseUrl}${canonicalPath.value}${indexedSourceId.value ? `?translation=${indexedSourceId.value}` : ""}`,
+);
+
 // Facebook re-reads the page at og:url, so a shared design must stay in it or the preview falls
-// back to the plain card. Only the card's own parameters are kept; rel=canonical stays plain.
+// back to the plain card. Only the card's own parameters are kept; rel=canonical stays plain
+// except for indexed sources, whose og:url follows the canonical path.
 const siteUrl = useSiteConfig().url.replace(/\/$/, "");
 const shareObjectUrl = computed(() => {
   const params = new URLSearchParams();
@@ -829,7 +876,7 @@ const shareObjectUrl = computed(() => {
     const value = route.query[key];
     if (typeof value === "string" && /^[0-9a-z]{1,12}$/i.test(value)) params.set(key, value);
   }
-  const path = ayahParam ? `/${surahId}/${ayahParam}` : `/${surahId}`;
+  const path = indexedSourceId.value ? canonicalPath.value : ayahParam ? `/${surahId}/${ayahParam}` : `/${surahId}`;
   const query = params.toString();
   return `${siteUrl}${path}${query ? `?${query}` : ""}`;
 });
@@ -848,17 +895,16 @@ useSeoMeta({
   ogUrl: shareObjectUrl,
 })
 
-// From site config, not the request: ISR would bake in whichever host first asked for the page
-const baseUrl = useSiteConfig().url.replace(/\/$/, "");
-const canonicalUrl = computed(() =>
-  currentPageInfo.value
-    ? `${baseUrl}${surahPagePath(surahId, currentPageInfo.value)}`
-    : `${baseUrl}/${surahId}`,
-);
-
 useHead({
   link: computed(() => {
-    const links = [{ rel: "canonical", href: canonicalUrl.value }];
+    const links: { rel: string; href: string; type?: string }[] = [
+      { rel: "canonical", href: canonicalUrl.value },
+      {
+        rel: "alternate",
+        type: "text/markdown",
+        href: `/${surahId}.md${indexedSourceId.value ? `?translation=${indexedSourceId.value}` : ""}`,
+      },
+    ];
 
     if (prevPage.value) {
       links.push({
@@ -878,7 +924,33 @@ useHead({
   }),
 })
 
+// nuxt-schema-org's i18n defaults add an empty workTranslation to WebSite; a replacing node drops it
+const siteConfig = useSiteConfig();
+useHead({
+  script: [
+    {
+      type: "application/ld+json",
+      key: "schema-org-website",
+      tagDuplicateStrategy: "replace",
+      // @ts-expect-error nodes is consumed by the schema.org unhead plugin
+      nodes: [
+        defineWebSite({
+          "@id": `${siteUrl}/#website`,
+          url: `${siteUrl}/`,
+          name: siteConfig.name,
+          description: siteConfig.description,
+          inLanguage: "th",
+        }),
+      ],
+    },
+  ],
+});
+
 useSchemaOrg([
+  defineWebPage({
+    "@id": () => `${canonicalUrl.value}#webpage`,
+    url: canonicalUrl,
+  }),
   defineBreadcrumb({
     itemListElement: [
       { name: 'หน้าแรก', item: '/' },
@@ -888,6 +960,19 @@ useSchemaOrg([
   defineArticle({
     headline: computed(() => currentSurah.value ? `ซูเราะห์ ${currentSurah.value.name_thai}` : 'อัลกุรอานแปลไทย'),
     description: pageDescription,
+    inLanguage: 'th',
+    translationOfWork: {
+      "@type": "Book",
+      name: "อัลกุรอาน",
+      alternateName: "Al-Quran",
+      inLanguage: "ar",
+      sameAs: "https://www.wikidata.org/wiki/Q428",
+    },
+    translator: computed(() => {
+      const source = ssrSources.value?.data?.find((s) => s.id === currentSourceId.value);
+      const name = source?.author ?? source?.name.replace(/\s*\(พร้อมเชิงอรรถ\)$/, "");
+      return name ? { "@type": "Organization", name } : undefined;
+    }),
   }),
 ])
 </script>
