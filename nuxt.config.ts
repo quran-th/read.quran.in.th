@@ -61,6 +61,8 @@ export default defineNuxtConfig({
     manifest: false,
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+      // Link-preview image for social crawlers only; not worth 700 KB in every install
+      globIgnores: ['og-image.png'],
       navigateFallback: null,
       cleanupOutdatedCaches: true,
       skipWaiting: true,
@@ -205,14 +207,15 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css', '~/assets/css/fonts.css', '~/assets/css/mushaf-scales.css', '~/assets/css/surah-name-font.css', '~/assets/css/juz-name-font.css'],
 
   // Rendered video frames and agent state hold tens of thousands of files; watching them
-  // exhausts file descriptors and every child-process spawn (esbuild) then fails with EBADF
-  ignore: ["tools/**", "**/.omc/**", ".serena/**"],
+  // exhausts file descriptors and every child-process spawn (esbuild) then fails with EBADF.
+  // Build output and local wrangler state are rewritten constantly and never imported
+  ignore: ["tools/**", "**/.omc/**", ".serena/**", ".wrangler/**"],
 
   vite: {
     plugins: [tailwindcss()],
     server: {
       watch: {
-        ignored: ["**/tools/**", "**/.omc/**", "**/.serena/**"],
+        ignored: ["**/tools/**", "**/.omc/**", "**/.serena/**", "**/.output/**", "**/.wrangler/**", "**/.data/**"],
       },
     },
   },
