@@ -1,3 +1,11 @@
+# [1.48.0](https://github.com/quran-th/read.quran.in.th/compare/v1.47.0...v1.48.0) (2026-12-09)
+
+### Features
+
+* Markdown copies of surahs and ayahs for agents, data and citation in llms.txt ([78a69f1](https://github.com/quran-th/read.quran.in.th/commit/78a69f143e741c2a7d7179c5c00325533d3d1eae))
+* sitemap lists Al-Mukhtasar sections with lastmod, IndexNow key file ([d726ccc](https://github.com/quran-th/read.quran.in.th/commit/d726cccd03c28cf24fa502666c21d2b06177cf9a))
+* whole-surah titles, own canonical for Al-Mukhtasar pages, Quran translation schema ([913e1c1](https://github.com/quran-th/read.quran.in.th/commit/913e1c1ced60250f8ef1765d9f2a25814730d46a))
+
 # [1.47.0](https://github.com/quran-th/read.quran.in.th/compare/v1.46.0...v1.47.0) (2026-12-09)
 
 ### Bug Fixes
