@@ -38,9 +38,11 @@ let path = '/'
 
 /** Route template for a matched route path; the real surah, ayah and page numbers never appear */
 export function routeTemplate(matchedPath: string, params: Record<string, unknown> = {}): string {
-  if (matchedPath === '/:id/:ayah?') return params.ayah ? '/:surah/:ayah' : '/:surah'
-  if (matchedPath === '/page/:pageNumber') return '/page/:page'
-  return matchedPath.replace(/\([^)]*\)/g, '').replace(/[?*+]/g, '').slice(0, 64) || '/'
+  // Nuxt's matched paths carry regex groups and optional marks, e.g. /:id(\d+)/:ayah(\d+)? and /page/:pageNumber()
+  const path = matchedPath.replace(/\([^)]*\)/g, '').replace(/[?*+]/g, '')
+  if (path === '/:id/:ayah') return params.ayah ? '/:surah/:ayah' : '/:surah'
+  if (path === '/page/:pageNumber') return '/page/:page'
+  return path.slice(0, 64) || '/'
 }
 
 export function screenOf(template: string): Screen {
