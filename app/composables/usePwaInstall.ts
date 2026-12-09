@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { feature, track } from '~/composables/useTrack'
 import { pwaPlatform, type PwaPlatform } from '~/utils/pwaPlatform'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -85,6 +86,8 @@ export function initPwaInstall(): void {
   window.addEventListener('appinstalled', () => {
     deferredPrompt.value = null
     installed.value = true
+    track('pwa_install')
+    feature('install')
   })
 
   const preview = PREVIEWS[new URLSearchParams(window.location.search).get('pwa') ?? '']

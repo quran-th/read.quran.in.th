@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shared } from "~/composables/useTrack";
 import type { QuranVerseEntry } from '~/types/quran'
 import WheelPicker from '~/components/reading/WheelPicker.vue'
 import { SHARE_PRESETS } from '~/utils/sharePresets'
@@ -338,6 +339,7 @@ function shareUrl() {
   if (toAyah.value > fromAyah.value) params.set('to', String(toAyah.value))
   params.set('bg', presetId.value === 'custom' ? customBg.value.slice(1).toLowerCase() : presetId.value)
   if (customText.value) params.set('tc', customText.value.slice(1).toLowerCase())
+  params.set('utm_source', 'share')
   const query = params.toString()
   return `${window.location.origin}/${props.surahNumber}/${fromAyah.value}${query ? `?${query}` : ''}`
 }
@@ -356,9 +358,11 @@ async function shareImage() {
   const file = imageBlob.value
   if (!file) return
   if (canShareFiles.value) {
-    await navigator.share({ files: [file], title: shareTitle(), text: shareUrl() }).catch(() => {})
+    const done = await navigator.share({ files: [file], title: shareTitle(), text: shareUrl() }).then(() => true, () => false)
+    if (done) shared('image')
     return
   }
+  shared('image')
   saveImage()
 }
 
@@ -391,6 +395,7 @@ async function copyImage() {
   catch {
     return
   }
+  shared('image')
   imageCopied.value = true
   setTimeout(() => (imageCopied.value = false), 2000)
 }
@@ -398,10 +403,12 @@ async function copyImage() {
 async function shareLink() {
   const url = shareUrl()
   if (navigator.share && isTouch()) {
-    await navigator.share({ title: shareTitle(), text: sharePostText(), url }).catch(() => {})
+    const done = await navigator.share({ title: shareTitle(), text: sharePostText(), url }).then(() => true, () => false)
+    if (done) shared('link')
     return
   }
   await navigator.clipboard.writeText(`${sharePostText()}\n\n${url}`)
+  shared('link')
   linkCopied.value = true
   setTimeout(() => (linkCopied.value = false), 2000)
 }

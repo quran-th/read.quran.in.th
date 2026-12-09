@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { feature } from "~/composables/useTrack";
 /**
  * FontSettingsModal — centered modal for selecting Quran font style.
  *
@@ -70,6 +71,7 @@ function goBack() {
 
 function selectSource(id: number) {
   readerSettings.setTranslationSource(id);
+  feature('translation_change');
   currentView.value = "main";
 }
 
@@ -131,6 +133,7 @@ const filteredOptions = computed(() =>
 
 function selectFont(font: QuranFont) {
   fontSettings.setFont(font);
+  feature('font_change');
 }
 
 function selectTab(category: FontCategory) {

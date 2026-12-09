@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { feature } from '~/composables/useTrack'
 
 /**
  * The reader's optional account, shared with quran.in.th/learn (LINE sign-in). Client only: pages are
@@ -97,7 +98,11 @@ export const useAccountStore = defineStore('account', () => {
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
     }
     userId.value = readUser()
-    void refresh()
+    // Coming back from the provider with a session: a completed sign-in
+    const arrived = !!result && result !== 'failed'
+    void refresh().then(() => {
+      if (arrived && userId.value) feature('sign_in')
+    })
   }
 
   /** LINE signs in on quran.in.th/learn, which sets the shared session and sends the reader back here */
@@ -110,7 +115,10 @@ export const useAccountStore = defineStore('account', () => {
   async function signInDev() {
     failed.value = false
     const ok = await $fetch('/api/account/auth/dev', { method: 'POST', body: {} }).then(() => true, () => false)
-    if (ok) await refresh()
+    if (ok) {
+      await refresh()
+      if (userId.value) feature('sign_in')
+    }
     else failed.value = true
   }
 

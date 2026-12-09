@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { feature, screen } from "~/composables/useTrack";
 
 const showSettingsModal = ref(false);
 const showLibrary = ref(false);
+
+watch(showSettingsModal, (open) => {
+  if (!open) return;
+  feature("settings");
+  screen("settings");
+});
+watch(showLibrary, (open) => {
+  if (!open) return;
+  feature("library");
+  screen("library");
+});
 
 function openSettings() {
   showSettingsModal.value = true;
