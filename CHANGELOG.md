@@ -1,3 +1,21 @@
+# [1.47.0](https://github.com/quran-th/read.quran.in.th/compare/v1.46.0...v1.47.0) (2026-12-09)
+
+### Bug Fixes
+
+* analytics pageview dedupe, audio stretches, resume counting, per-tab visit key ([2dea51c](https://github.com/quran-th/read.quran.in.th/commit/2dea51c88829841315a5eefb588935384fcee632))
+* input after idle or a new day takes the same resume path as coming back to the app ([1f993fe](https://github.com/quran-th/read.quran.in.th/commit/1f993fe35098e88d6a344e9566325eb10fce5076))
+* map Nuxt's matched route paths (regex groups, optional marks) to analytics templates ([0fb3cb9](https://github.com/quran-th/read.quran.in.th/commit/0fb3cb9d153711f3329dbc9d4aca024f35de6e7a))
+* read the beacon body from the buffered request; nitro has already consumed the Workers request ([11031ed](https://github.com/quran-th/read.quran.in.th/commit/11031ed36164b3e02cf147418c2864f106883826))
+* shared analytics ingest module for the read endpoint ([498339a](https://github.com/quran-th/read.quran.in.th/commit/498339ac6756739065c43fc6e78c46c356c37c6e))
+
+### Features
+
+* cookieless usage tracking into Analytics Engine ([21ce13e](https://github.com/quran-th/read.quran.in.th/commit/21ce13ef7a6d1dc759d96f830d79733154eb12d4))
+
+### Performance Improvements
+
+* **analytics:** handle input at most once a second ([eea1918](https://github.com/quran-th/read.quran.in.th/commit/eea19189a82d6882ab54d7d57e04a1a4d4632207))
+
 # [1.46.0](https://github.com/quran-th/read.quran.in.th/compare/v1.45.2...v1.46.0) (2026-12-07)
 
 ### Bug Fixes
