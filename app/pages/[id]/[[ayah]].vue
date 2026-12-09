@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackMode } from "~/composables/useTrack";
 import { designColors, designFromQuery } from "~/utils/sharePresets";
 import { storeToRefs } from "pinia";
 import { onMounted, onBeforeUnmount, ref, watch, computed, nextTick, resolveComponent } from "vue";
@@ -489,6 +490,7 @@ onBeforeRouteLeave(() => teardown());
 onBeforeUnmount(() => teardown());
 
 onMounted(async () => {
+  trackMode("verse");
   sentinelObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) loadNextPage();

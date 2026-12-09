@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { useAccountStore } from '~/stores/accountStore'
+import { listAdd } from '~/composables/useTrack'
 
 /**
  * The reader's own lists. Kept on this device, and when the reader signs in, synced with the account
@@ -444,6 +445,7 @@ export const useLibraryStore = defineStore('library', () => {
       const bookmark = { ...entry, at: Date.now() }
       bookmarks.value.unshift(bookmark)
       enqueue({ method: 'PUT', path: bookmarkPath(entry.key), body: bookmark })
+      listAdd('bookmark')
     }
   }
 
@@ -452,7 +454,10 @@ export const useLibraryStore = defineStore('library', () => {
     load()
     const existing = bookmarks.value.find(b => b.key === entry.key)
     const bookmark = existing ? Object.assign(existing, style) : { ...entry, ...style, at: Date.now() }
-    if (!existing) bookmarks.value.unshift(bookmark)
+    if (!existing) {
+      bookmarks.value.unshift(bookmark)
+      listAdd('bookmark')
+    }
     enqueue({ method: 'PUT', path: bookmarkPath(entry.key), body: { ...bookmark } })
   }
 
@@ -497,6 +502,7 @@ export const useLibraryStore = defineStore('library', () => {
     const entry = { page, at: Date.now() }
     memorise.value.unshift(entry)
     enqueue({ method: 'PUT', path: `/reader/memorise/${page}`, body: entry })
+    listAdd('memorise')
   }
 
   function removeMemorise(page: number) {

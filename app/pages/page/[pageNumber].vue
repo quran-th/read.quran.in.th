@@ -6,6 +6,7 @@
  * show one Mushaf page and open the translation in a bottom sheet on demand.
  */
 import { storeToRefs } from "pinia";
+import { closeOverlay, feature, screen, trackMode } from "~/composables/useTrack";
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useMushafStore } from "~/stores/mushafStore";
 import { useQuranStore } from "~/stores/quranStore";
@@ -120,9 +121,11 @@ const paneTranslation = ref(false);
 function handleToggleTranslation() {
   if (isSpread.value) {
     readerSettings.setShowPageTranslation(!showPageTranslation.value);
+    if (showPageTranslation.value) feature("page_translation");
   }
   else if (isPane.value) {
     paneTranslation.value = !paneTranslation.value;
+    if (paneTranslation.value) feature("page_translation");
   }
   else if (sheetOpen.value) {
     closeSheet();
@@ -150,6 +153,23 @@ const reportCategories = ref<string[]>([]);
 const { footnotePopoverOpen } = useFootnotePopover();
 const tourSteps = ref<TourStep[] | null>(null);
 const libraryOpen = ref(false);
+
+watch(showSettings, (open) => {
+  if (!open) return closeOverlay();
+  feature("settings");
+  screen("settings");
+});
+watch(libraryOpen, (open) => {
+  if (!open) return closeOverlay();
+  feature("library");
+  screen("library");
+});
+watch(hifzOpen, (open) => {
+  if (open) feature("hifz");
+});
+watch(tourSteps, (steps) => {
+  if (steps) feature("tour");
+});
 const bookmarksOpen = ref(false);
 const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
@@ -238,6 +258,8 @@ async function goToSurah(surah: number) {
 function handleIndexKeydown(e: KeyboardEvent) {
   if (e.key === "Escape" && indexOpen.value && !modalOpen.value) indexOpen.value = false;
 }
+
+watch(mode, trackMode, { immediate: true });
 
 function setMode(next: SpreadMode) {
   if (next === "book") bookWarm.value = true;

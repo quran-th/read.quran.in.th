@@ -2,11 +2,13 @@
 import { storeToRefs } from 'pinia'
 import { onMounted, computed } from 'vue'
 import { useQuranStore } from '~/stores/quranStore'
+import { feature } from '~/composables/useTrack'
 
 const quranStore = useQuranStore()
 const { juzs } = storeToRefs(quranStore)
 
 onMounted(() => {
+  feature('juz_list')
   if (juzs.value.length === 0) {
     quranStore.fetchJuzs()
   }

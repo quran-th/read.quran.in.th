@@ -69,6 +69,7 @@ export default defineNuxtConfig({
       runtimeCaching: [
         { urlPattern: ({ url }) => url.pathname.startsWith('/api/account/'), handler: 'NetworkOnly' },
         { urlPattern: ({ url }) => url.pathname.startsWith('/internal/'), handler: 'NetworkOnly' },
+        { urlPattern: ({ url }) => url.pathname === '/api/e', handler: 'NetworkOnly' },
       ],
     },
     client: {

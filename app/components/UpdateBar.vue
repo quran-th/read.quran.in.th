@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRecitationStore } from '~/stores/recitationStore'
+import { feature } from '~/composables/useTrack'
 
 // An installed app resumes from memory and never reloads, so it kept an old release for days.
 // The page compares the build it was loaded with against the deployed one when it comes back
@@ -45,6 +46,7 @@ function onLinkClick(event: MouseEvent) {
 }
 
 function reloadNow() {
+  feature('update')
   window.location.reload()
 }
 

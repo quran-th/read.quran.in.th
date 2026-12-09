@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { feature } from "~/composables/useTrack";
 import { ref, computed, watch } from "vue";
 import { useFingerprint } from "~/composables/useFingerprint";
 import {
@@ -317,6 +318,7 @@ async function handleSubmit() {
 
     if (res.success) {
       submitStatus.value = "success";
+      feature("report");
       emit("submitted");
       setTimeout(() => {
         close();

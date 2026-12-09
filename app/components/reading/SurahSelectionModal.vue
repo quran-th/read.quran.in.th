@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { feature } from "~/composables/useTrack";
 import { ref, watch, nextTick } from "vue";
 import { storeToRefs } from "pinia";
 import { useQuranStore } from "~/stores/quranStore";
@@ -50,6 +51,7 @@ watch(
   () => props.visible,
   async (visible) => {
     if (visible) {
+      feature("surah_picker");
       searchQuery.value = "";
       if (surahs.value.length === 0) {
         await quranStore.fetchSurahs();

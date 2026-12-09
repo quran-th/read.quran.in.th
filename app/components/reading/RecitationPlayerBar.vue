@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { feature } from "~/composables/useTrack";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue";
 import { storeToRefs } from "pinia";
 import { useRecitationStore, PLAYBACK_SPEEDS, MAX_REPEAT, MAX_PAUSE_SECONDS } from "~/stores/recitationStore";
@@ -72,6 +73,7 @@ const showPromo = computed(
 
 function selectSource(id: number) {
   readerSettings.setTranslationSource(id);
+  feature('translation_change');
   settingsView.value = "root";
 }
 
@@ -241,6 +243,7 @@ function selectReciter(id: number) {
   stopPreview();
   if (id !== reciterId.value) countReciterPick(id);
   recitation.setReciter(id);
+  feature('reciter_change');
   settingsView.value = null;
 }
 

@@ -1,4 +1,5 @@
 import { useRecitationStore } from '~/stores/recitationStore'
+import { feature } from '~/composables/useTrack'
 
 /**
  * Applies a new release as soon as it's available: re-checks the service
@@ -16,6 +17,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   function reloadWhenIdle() {
     if (recitation.status === 'idle') {
+      feature('update')
       window.location.reload()
       return
     }
@@ -24,6 +26,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const stop = watch(() => recitation.status, (s) => {
       if (s !== 'idle') return
       stop()
+      feature('update')
       window.location.reload()
     })
   }

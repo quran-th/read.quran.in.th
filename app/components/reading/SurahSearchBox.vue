@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { feature } from "~/composables/useTrack";
 const props = defineProps<{
   modelValue: string;
   placeholder?: string;
@@ -9,6 +10,10 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+watch(() => props.modelValue, (value, previous) => {
+  if (value && !previous) feature('search')
+})
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const boxRef = ref<HTMLElement | null>(null)
