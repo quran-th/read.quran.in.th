@@ -1,3 +1,9 @@
+## [1.48.1](https://github.com/quran-th/read.quran.in.th/compare/v1.48.0...v1.48.1) (2026-12-09)
+
+### Bug Fixes
+
+* **analytics:** send one event per request so Analytics Engine keeps every row ([ddc5547](https://github.com/quran-th/read.quran.in.th/commit/ddc5547f5c381ec2b1978c599c36ad780958dcc5))
+
 # [1.48.0](https://github.com/quran-th/read.quran.in.th/compare/v1.47.0...v1.48.0) (2026-12-09)
 
 ### Features
