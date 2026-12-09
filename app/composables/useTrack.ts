@@ -265,10 +265,10 @@ export function sendSession() {
 }
 
 /** Counts engaged seconds: tab visible, and input in the last 60s or recitation playing */
-export function startEngagement() {
+export function startEngagement(onActive: () => void) {
   if (!enabled()) return
   const onInput = () => {
-    resumeVisit()
+    onActive()
     lastInput = Date.now()
     lastActive = lastInput
   }

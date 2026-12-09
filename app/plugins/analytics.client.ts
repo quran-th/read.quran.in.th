@@ -48,6 +48,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   setLang(() => i18n.locale.value)
   let first = true
   let last: RouteKey | null = null
+  let countedDay = ""
 
   const keyOf = (route: RouteLocationNormalized) => routeKey(route.matched[0]?.path, route.params)
 
@@ -61,6 +62,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       nw: 0,
     }
     store('day', today)
+    countedDay = today
     store('month', month)
     if (READING_ROUTES.includes(template)) {
       fields.nw = store('week') === week ? 0 : 1
@@ -106,7 +108,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   function resume() {
     if (!last) return
     const newVisit = resumeVisit(screenOf(last.template))
-    if (newVisit || store('day') !== localDate()) sendPageview(last.template, true)
+    if (newVisit || countedDay !== localDate()) sendPageview(last.template, true)
   }
 
   // Recitation: seconds actually played, sent when it stops, the route changes or the tab hides
@@ -188,5 +190,5 @@ export default defineNuxtPlugin((nuxtApp) => {
     resume()
   })
 
-  startEngagement()
+  startEngagement(resume)
 })
