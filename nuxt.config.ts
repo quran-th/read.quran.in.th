@@ -88,6 +88,14 @@ export default defineNuxtConfig({
     description: 'อัลกุรอานภาษาไทย - เรียนรู้อัลกุรอานภาษาไทย',
   },
 
+  schemaOrg: {
+    identity: {
+      type: 'Organization',
+      name: 'Open Thai Quran Project',
+      sameAs: ['https://quran.in.th'],
+    },
+  },
+
   seo: {
     meta: {
       ogType: 'website',
@@ -138,6 +146,8 @@ export default defineNuxtConfig({
     // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
     // Unset means the hook refuses every call
     accountHookSecret: '',
+    // IndexNow ownership key, served at /{key}.txt. Unset means no key file (NUXT_INDEXNOW_KEY)
+    indexnowKey: '',
     public: {
       // Override with NUXT_PUBLIC_ASSETS_BASE_URL env var in production
       assetsBaseUrl: 'https://assets.quran.in.th',
