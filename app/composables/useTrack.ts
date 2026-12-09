@@ -267,10 +267,13 @@ export function sendSession() {
 /** Counts engaged seconds: tab visible, and input in the last 60s or recitation playing */
 export function startEngagement(onActive: () => void) {
   if (!enabled()) return
+  // Scroll fires every frame; engagement only needs one-second resolution
   const onInput = () => {
+    const now = Date.now()
+    if (now - lastInput < 1000) return
     onActive()
-    lastInput = Date.now()
-    lastActive = lastInput
+    lastInput = now
+    lastActive = now
   }
   for (const type of ['scroll', 'pointerdown', 'keydown', 'touchstart'] as const) {
     window.addEventListener(type, onInput, { passive: true, capture: true })
