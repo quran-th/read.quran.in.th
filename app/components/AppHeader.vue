@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { feature, screen } from "~/composables/useTrack";
+import { closeOverlay, feature, screen } from "~/composables/useTrack";
 
 const showSettingsModal = ref(false);
 const showLibrary = ref(false);
 
 watch(showSettingsModal, (open) => {
-  if (!open) return;
+  if (!open) return closeOverlay();
   feature("settings");
   screen("settings");
 });
 watch(showLibrary, (open) => {
-  if (!open) return;
+  if (!open) return closeOverlay();
   feature("library");
   screen("library");
 });

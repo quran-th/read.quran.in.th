@@ -1,6 +1,7 @@
 import type { RouteLocationNormalized } from 'vue-router'
+import type { RouteKey } from '~/composables/useTrack'
 import { useRecitationStore } from '~/stores/recitationStore'
-import { feature, flush, resumeVisit, routeTemplate, screen, screenOf, sendSession, setPath, setPlaying, startEngagement, track } from '~/composables/useTrack'
+import { enabled, feature, flush, isNewScreen, resumeVisit, routeKey, screen, screenOf, sendSession, setClosed, setLang, setPath, setPlaying, startEngagement, track } from '~/composables/useTrack'
 
 const MIN_AUDIO_SECONDS = 5
 const READING_ROUTES = ['/:surah', '/:surah/:ayah', '/page/:page']
@@ -40,25 +41,21 @@ function gapBucket(last: string | null, today: string) {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
-  if (import.meta.dev) return
+  if (import.meta.dev || !enabled()) return
 
   const router = useRouter()
   const i18n = nuxtApp.$i18n as { locale: { value: string } }
+  setLang(() => i18n.locale.value)
   let first = true
-  let started = false
+  let last: RouteKey | null = null
 
-  function pageview(route: RouteLocationNormalized) {
-    const template = routeTemplate(route.matched[0]?.path ?? route.path, route.params)
-    setPath(template)
-    flushAudio()
-    screen(screenOf(template))
+  const keyOf = (route: RouteLocationNormalized) => routeKey(route.matched[0]?.path, route.params)
 
+  function sendPageview(template: string, withGap: boolean) {
     const today = localDate()
     const week = isoWeek()
     const month = today.slice(0, 7)
     const fields: Parameters<typeof track>[1] = {
-      lang: i18n.locale.value,
-      display: window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser',
       nd: store('day') === today ? 0 : 1,
       nm: store('month') === month ? 0 : 1,
       nw: 0,
@@ -69,28 +66,48 @@ export default defineNuxtPlugin((nuxtApp) => {
       fields.nw = store('week') === week ? 0 : 1
       store('week', week)
     }
-    if (first) {
-      first = false
+    if (withGap) {
       fields.gap = gapBucket(store('last'), today)
       store('last', today)
+    }
+    if (first) {
+      first = false
       const referrer = document.referrer && new URL(document.referrer).hostname.toLowerCase()
-      if (referrer && referrer !== location.hostname) fields.ref = referrer
+      if (referrer && referrer !== location.hostname && referrer !== 'quran.in.th' && !referrer.endsWith('.quran.in.th')) fields.ref = referrer
       const utm = new URLSearchParams(location.search).get('utm_source')
       if (utm) fields.utm = utm.toLowerCase().slice(0, 32)
     }
     track('pageview', fields)
   }
 
-  router.afterEach((to, from, failure) => {
-    if (failure || (started && to.path === from.path)) return
-    started = true
-    pageview(to)
+  function navigated(route: RouteLocationNormalized) {
+    const next = keyOf(route)
+    const changed = isNewScreen(last, next)
+    const isFirst = !last
+    last = next
+    if (!changed) {
+      setPath(next.template)
+      return
+    }
+    flushAudio()
+    setPath(next.template)
+    screen(screenOf(next.template))
+    sendPageview(next.template, isFirst)
+  }
+
+  router.afterEach((to, _from, failure) => {
+    if (!failure) navigated(to)
   })
   void router.isReady().then(() => {
-    if (started) return
-    started = true
-    pageview(router.currentRoute.value)
+    if (!last) navigated(router.currentRoute.value)
   })
+
+  // Back from memory (installed apps stay open for days): a new day or a new visit counts again
+  function resume() {
+    if (!last) return
+    const newVisit = resumeVisit(screenOf(last.template))
+    if (newVisit || store('day') !== localDate()) sendPageview(last.template, true)
+  }
 
   // Recitation: seconds actually played, sent when it stops, the route changes or the tab hides
   const recitation = useRecitationStore(nuxtApp.$pinia as never)
@@ -102,9 +119,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       playedMs += performance.now() - playingSince
       playingSince = performance.now()
     }
-    const seconds = Math.round(playedMs / 1000)
-    playedMs = 0
-    if (seconds >= MIN_AUDIO_SECONDS) track('audio', { v: seconds })
+    const seconds = Math.floor(playedMs / 1000)
+    if (seconds < MIN_AUDIO_SECONDS) return
+    playedMs -= seconds * 1000
+    track('audio', { v: seconds })
   }
 
   watch(() => recitation.status, (status, previous) => {
@@ -158,9 +176,17 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') onHide()
-    else resumeVisit(screenOf(routeTemplate(router.currentRoute.value.matched[0]?.path ?? '/', router.currentRoute.value.params)))
+    else resume()
   })
-  window.addEventListener('pagehide', onHide)
+  window.addEventListener('pagehide', () => {
+    onHide()
+    setClosed(true)
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return
+    setClosed(false)
+    resume()
+  })
 
   startEngagement()
 })

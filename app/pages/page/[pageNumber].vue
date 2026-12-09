@@ -6,7 +6,7 @@
  * show one Mushaf page and open the translation in a bottom sheet on demand.
  */
 import { storeToRefs } from "pinia";
-import { feature, screen, trackMode } from "~/composables/useTrack";
+import { closeOverlay, feature, screen, trackMode } from "~/composables/useTrack";
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useMushafStore } from "~/stores/mushafStore";
 import { useQuranStore } from "~/stores/quranStore";
@@ -155,12 +155,12 @@ const tourSteps = ref<TourStep[] | null>(null);
 const libraryOpen = ref(false);
 
 watch(showSettings, (open) => {
-  if (!open) return;
+  if (!open) return closeOverlay();
   feature("settings");
   screen("settings");
 });
 watch(libraryOpen, (open) => {
-  if (!open) return;
+  if (!open) return closeOverlay();
   feature("library");
   screen("library");
 });
