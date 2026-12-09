@@ -88,7 +88,8 @@ export function enabled() {
 
 export function flush() {
   if (!queue.length) return
-  const body = JSON.stringify(queue.splice(0, MAX_BATCH))
+  // One event per request: Analytics Engine samples the data points of a single invocation, so batches lose rows
+  const body = JSON.stringify(queue.splice(0, 1))
   if (queue.length) flush()
   try {
     if (navigator.sendBeacon?.(ENDPOINT, body)) return
