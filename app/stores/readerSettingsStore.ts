@@ -2,6 +2,15 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { TranslationSource } from '~/types/source'
 
+const DEFAULT_THAI_SCALE = 3
+/** Sarabun paragraph size in px for Thai text scales 1-5 */
+const THAI_TEXT_PX = [15, 16, 17, 18, 20]
+
+function clampThaiScale(value: unknown) {
+  const n = Math.round(Number(value))
+  return Number.isFinite(n) ? Math.max(1, Math.min(5, n)) : DEFAULT_THAI_SCALE
+}
+
 export const useReaderSettingsStore = defineStore('readerSettings', () => {
   const sourceCookie = useCookie<number | undefined>('selected-source-id', {
     default: () => undefined,
@@ -13,15 +22,35 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
     maxAge: 60 * 60 * 24 * 365, // 1 year
   })
 
+  const thaiScaleCookie = useCookie<number>('thai-text-scale', {
+    default: () => DEFAULT_THAI_SCALE,
+    maxAge: 60 * 60 * 24 * 365, // 1 year
+  })
+
   const selectedSourceId = ref<number | undefined>(sourceCookie.value)
   const showPageTranslation = ref<boolean>(pageTranslationCookie.value)
   const translationSources = ref<TranslationSource[]>([])
+  const thaiTextScale = ref<number>(DEFAULT_THAI_SCALE)
+  const thaiTextPx = computed(() => THAI_TEXT_PX[thaiTextScale.value - 1] ?? THAI_TEXT_PX[DEFAULT_THAI_SCALE - 1]!)
+
+  // ISR-cached HTML is shared, so the server and hydration always use the default; the reader's own
+  // cookie is applied before first paint by the head script in plugins/thai-scale.ts and here once hydrated
+  if (import.meta.client) {
+    onNuxtReady(() => {
+      thaiTextScale.value = clampThaiScale(thaiScaleCookie.value)
+    })
+  }
   /** The source the Thai translation audio reads from */
   const mukhtasarSourceId = computed(() => translationSources.value.find((s) => s.name.includes('มุคตะศ็อร'))?.id)
 
   function setTranslationSource(id: number | undefined) {
     selectedSourceId.value = id
     sourceCookie.value = id
+  }
+
+  function setThaiTextScale(scale: number) {
+    thaiTextScale.value = clampThaiScale(scale)
+    thaiScaleCookie.value = thaiTextScale.value
   }
 
   function setShowPageTranslation(v: boolean) {
@@ -56,6 +85,9 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
     showPageTranslation,
     translationSources,
     mukhtasarSourceId,
+    thaiTextScale,
+    thaiTextPx,
+    setThaiTextScale,
     setTranslationSource,
     setShowPageTranslation,
     fetchTranslationSources,
