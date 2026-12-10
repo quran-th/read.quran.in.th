@@ -29,14 +29,23 @@ export default defineNuxtConfig({
     cloudflare: {
       deployConfig: true,
       nodeCompat: true
-    }
+    },
+
+    // assets.quran.in.th only allows read.quran.in.th to load fonts cross-origin; locally, run with
+    // NUXT_PUBLIC_ASSETS_BASE_URL=/__assets so QCF page fonts come through this same-origin proxy
+    devProxy: {
+      '/__assets': { target: 'https://assets.quran.in.th', changeOrigin: true },
+    },
   },
 
   // Surah reader lives at /1…/114 (+ /N/{ayah}); enumerated so ISR never
   // covers /api, /page or static assets
-  routeRules: {
+  // Not in dev: the dev server would keep serving cached HTML from before an edit
+  routeRules: process.env.NODE_ENV === 'development' ? {} : {
     // Crawlers enter here; cached so each visit doesn't hit the API for the surah list
     '/': { isr: 3600 },
+    '/topics': { isr: 3600 },
+    '/about': { isr: 3600 },
     ...Object.fromEntries(
       Array.from({ length: 114 }, (_, i) => i + 1).flatMap((id) => [
         [`/${id}`, { isr: 3600 }],
@@ -153,6 +162,8 @@ export default defineNuxtConfig({
     public: {
       // Override with NUXT_PUBLIC_ASSETS_BASE_URL env var in production
       assetsBaseUrl: 'https://assets.quran.in.th',
+      // Ayah study sheet/panel; stays off until its content is approved (NUXT_PUBLIC_STUDY_MODE)
+      studyMode: false,
       // quran-og worker that draws link-preview cards (og:image); override with NUXT_PUBLIC_OG_BASE_URL
       ogBaseUrl: 'https://og.quran.in.th',
       // Cloudflare Turnstile site key for anti-spam on public reports

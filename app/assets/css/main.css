@@ -4,6 +4,17 @@
 @custom-variant spread (@media (orientation: landscape) and (min-width: 1024px));
 /* Mouse or trackpad: page-edge click zones only exist here; touch screens swipe instead */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
+/* Reading layout, must match DESK_QUERY / WIDE_QUERY in utils/panelWidth.ts. Tablet landscape (touch, up to
+   1194px) keeps the ☰ drawer; a mouse-driven window from 1024px, or any screen wider than 1194px, gets the rail */
+@custom-variant desk {
+  @media (min-width: 1195px) {
+    @slot;
+  }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant wide (@media (min-width: 1440px));
 
 @theme {
   --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
@@ -82,6 +93,47 @@
   --shadow-paper: 0 1px 1px rgba(70, 55, 30, 0.05), 0 16px 40px rgba(70, 55, 30, 0.1);
   --shadow-pill: 0 1px 2px rgba(60, 45, 25, 0.08), 0 1px 3px rgba(60, 45, 25, 0.06);
   --shadow-menu: 0 8px 24px rgba(60, 45, 25, 0.1);
+
+  /* Redesign (docs/redesign/HANDOFF.md). Named apart from ink/paper/sage, which the mushaf and book modes still use */
+  --color-canvas: #ffffff;
+  --color-surface: #f7f7f8;
+  --color-surface-2: #f4f4f5;
+  --color-surface-panel: #fcfcfc;
+  --color-line: #e4e4e7;
+  --color-hairline: #f2f2f3;
+  --color-fg: #111418;
+  --color-fg-2: #3f3f46;
+  --color-fg-muted: #6b6b70;
+  --color-fg-subtle: #8e8e93;
+  --color-on-dark-muted: #a1a1a6;
+  --color-danger: #a13a2c;
+  /* Emerald accent: ayah/surah numbers, ﴿﴾ markers, progress, "กำลังฟัง" */
+  --color-accent: #0a7d5a;
+  --color-accent-tint: #e8f5ef;
+  --color-playing: #f3faf6;
+  --color-playing-ring: #d5ebdf;
+  /* Only on the dark player */
+  --color-neon: #3dff8b;
+  --color-neon-glow: rgba(61, 255, 139, 0.45);
+  --shadow-seg: 0 1px 3px rgba(17, 20, 24, 0.12);
+}
+
+/* Neon equalizer bars on the dark player */
+@utility eq-bars {
+  & > span {
+    transform-origin: bottom;
+    animation: eq-bounce 0.9s ease-in-out infinite;
+  }
+  & > span:nth-child(2) { animation-delay: -0.3s; }
+  & > span:nth-child(3) { animation-delay: -0.6s; }
+  @media (prefers-reduced-motion: reduce) {
+    & > span { animation: none; }
+  }
+}
+
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
 }
 
 /* The verse being recited: its end-of-ayah mark sits on a breathing gold disc.

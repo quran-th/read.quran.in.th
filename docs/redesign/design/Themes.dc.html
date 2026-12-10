@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>หัวข้อเนื้อหา</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px; min-height:1060px; background:#FFFFFF; font-family:'IBM Plex Sans Thai',sans-serif; color:#111418; display:flex; flex-direction:column">
+
+  <header style="display:flex; align-items:center; gap:4px; padding:8px; border-bottom:1px solid #E4E4E7">
+    <a href="Reader.dc.html" aria-label="กลับ" style="width:44px; height:44px; display:flex; align-items:center; justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+    </a>
+    <h1 style="margin:0; font-size:17px; font-weight:700">หัวข้อเนื้อหา</h1>
+  </header>
+
+  <div style="padding:16px 20px 0">
+    <div role="tablist" aria-label="ขอบเขต" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px; padding:4px; background:#F4F4F5; border-radius:12px">
+      <sc-for list="{{scopes}}" as="t" hint-placeholder-count="2">
+        <sc-if value="{{t.on}}" hint-placeholder-val="{{ false }}">
+          <button role="tab" aria-selected="true" onClick="{{t.pick}}" style="height:38px; border:0; border-radius:9px; font-size:14px; font-weight:600; background:#FFFFFF; color:#111418; box-shadow:0 1px 3px rgba(17,20,24,0.12)">{{t.label}}</button>
+        </sc-if>
+        <sc-if value="{{t.off}}" hint-placeholder-val="{{ true }}">
+          <button role="tab" aria-selected="false" onClick="{{t.pick}}" style="height:38px; border:0; border-radius:9px; font-size:14px; background:transparent; color:#6B6B70">{{t.label}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{isSurah}}" hint-placeholder-val="{{ true }}">
+    <section aria-label="แผนที่หัวข้อเนื้อหาของซูเราะห์" style="padding:18px 20px 0; display:flex; flex-direction:column; gap:4px">
+      <div style="font-size:13px; color:#6B6B70">อัล-บะเกาะเราะฮ์ · 286 อายะห์</div>
+      <h2 style="margin:0 0 10px; font-size:20px; font-weight:700">แผนที่หัวข้อเนื้อหาของซูเราะห์</h2>
+      <div style="display:flex; flex-direction:column">
+      <sc-for list="{{passages}}" as="p" hint-placeholder-count="4">
+        <a href="Reader.dc.html" style="display:flex; gap:14px; align-items:stretch">
+          <span style="width:20px; display:flex; flex-direction:column; align-items:center" aria-hidden="true">
+            <span style="width:2px; height:18px; flex-shrink:0; background:{{p.top}}"></span>
+            <span style="width:12px; height:12px; flex-shrink:0; border-radius:50%; background:{{p.dot}}"></span>
+            <span style="flex:1; width:2px; background:{{p.bottom}}"></span>
+          </span>
+          <span style="flex:1; margin-bottom:10px; padding:12px 14px; border-radius:14px; border:1px solid #E4E4E7; display:flex; flex-direction:column; gap:2px">
+            <span style="font-size:12px; font-weight:600; color:#6B6B70">อายะห์ {{p.range}} · {{p.page}}</span>
+            <span style="font-size:15px; font-weight:600; line-height:1.5">{{p.title}}</span>
+            <sc-if value="{{p.here}}" hint-placeholder-val="{{ false }}">
+              <span style="align-self:flex-start; margin-top:4px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:#E8F5EF; color:#0A7D5A">คุณอ่านถึงตรงนี้</span>
+            </sc-if>
+          </span>
+        </a>
+      </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isAll}}" hint-placeholder-val="{{ false }}">
+    <section style="padding:18px 20px 0; display:flex; flex-direction:column; gap:12px">
+      <label for="tq" style="position:absolute; left:-9999px">ค้นหาหัวข้อ</label>
+      <div style="display:flex; align-items:center; gap:10px; height:48px; padding:0 14px; border:1px solid #E4E4E7; border-radius:14px; color:#6B6B70">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="tq" placeholder="ค้นหาหัวข้อ เช่น ความอดทน" style="flex:1; border:0; outline:0; font-size:15px; font-family:inherit">
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+          <a href="Themes.dc.html" style="padding:14px; border-radius:14px; border:1px solid #E4E4E7; display:flex; flex-direction:column; gap:4px; min-height:92px">
+            <span style="font-size:15px; font-weight:700; color:{{c.fg}}">{{c.t}}</span>
+            <span style="font-size:12px; line-height:1.5; color:#3F3F46">{{c.sub}}</span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <section aria-label="หัวข้อที่เลือก" style="margin:16px 20px 0; padding:16px; border-radius:18px; background:#F7F7F8; display:flex; flex-direction:column; gap:10px">
+    <div style="font-size:12px; font-weight:600; color:#111418">คุณธรรม › ความยำเกรง (ตักวา)</div>
+    <div style="font-size:18px; font-weight:700">ความยำเกรง</div>
+    <a href="Reader.dc.html" style="padding:12px 14px; border-radius:12px; background:#FFFFFF; display:flex; flex-direction:column; gap:4px">
+      <span style="font-size:12px; font-weight:600; color:#0A7D5A">อัล-บะเกาะเราะฮ์ 2:2</span>
+      <span dir="rtl" lang="ar" style="font-family:'Amiri Quran',serif; font-size:19px; line-height:2; text-align:right">ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِلْمُتَّقِينَ</span>
+    </a>
+    <div style="padding:12px 14px; border-radius:12px; background:#FFFFFF; border:1px dashed #E4E4E7; font-size:13px; color:#6B6B70; line-height:1.6">[อายะห์ถัดไปในหัวข้อนี้ เรียงตามลำดับมุศฮัฟ]</div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px">
+      <span style="font-size:12px; color:#3F3F46; padding:4px 0">หัวข้อใกล้เคียง:</span>
+      <a href="Themes.dc.html" style="padding:4px 10px; border-radius:999px; background:#FFFFFF; border:1px solid #E4E4E7; font-size:12px; color:#3F3F46">#ทางนำ</a>
+      <a href="Themes.dc.html" style="padding:4px 10px; border-radius:999px; background:#FFFFFF; border:1px solid #E4E4E7; font-size:12px; color:#3F3F46">#การสำรวมตน</a>
+    </div>
+  </section>
+
+  <p style="margin:16px 20px 24px; font-size:12px; line-height:1.6; color:#6B6B70">ชื่อหัวข้อเนื้อหาร่างจากชุดข้อมูล QUL แล้วแปลและเรียบเรียงเป็นภาษาไทย ผ่านผู้ตรวจวิชาการก่อนเผยแพร่</p>
+  <nav aria-label="เมนูหลัก" style="margin-top:auto; position:sticky; bottom:0; flex-shrink:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); padding:6px 8px 12px; background:#FFFFFF; border-top:1px solid #ECECEE">
+    <a href="Main.dc.html" style="min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:400; color:#8E8E93"><span style="width:52px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></span>อ่าน</a>
+    <a href="Search.dc.html" style="min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:400; color:#8E8E93"><span style="width:52px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>ค้นหา</a>
+    <a href="Themes.dc.html" aria-current="page" style="min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:600; color:#111418"><span style="width:52px; height:28px; border-radius:999px; background:#F4F4F5; display:flex; align-items:center; justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 18h9M11 12h6"/></svg></span>หัวข้อเนื้อหา</a>
+    <a href="Main.dc.html" style="min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:400; color:#8E8E93"><span style="width:52px; height:28px; border-radius:999px; display:flex; align-items:center; justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>คลังของฉัน</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { scope: 'surah' }; }
+  renderVals() {
+    const scope = this.state.scope;
+    const scopes = [['surah', 'ในซูเราะห์นี้'], ['all', 'ทั้งอัลกุรอาน']].map(([id, label]) => ({
+      label, on: scope === id, off: scope !== id, pick: () => this.setState({ scope: id })
+    }));
+    const passages = [
+      { range: '1–5', page: 'หน้า 2', title: 'คุณลักษณะของผู้ยำเกรง', dot: '#0A7D5A', here: true },
+      { range: '6–7', page: 'หน้า 3', title: 'คุณลักษณะของผู้ปฏิเสธศรัทธา', dot: '#D4D4D8' },
+      { range: '8–20', page: 'หน้า 3–4', title: 'คุณลักษณะของพวกมุนาฟิก', dot: '#D4D4D8' },
+      { range: '21–…', page: 'หน้า 4', title: '[หัวข้อเนื้อหาช่วงถัดไป]', dot: '#D4D4D8' }
+    ].map((p, i, arr) => ({ ...p, top: i ? '#E4E4E7' : 'transparent', bottom: i < arr.length - 1 ? '#E4E4E7' : 'transparent' }));
+    const cats = [
+      { t: 'หลักศรัทธา', sub: 'อัลลอฮ์ · มะลาอิกะฮ์ · วันปรโลก', bg: '#F5F5F6', fg: '#0A7D5A' },
+      { t: 'การอิบาดะฮ์', sub: 'ละหมาด · ซะกาต · ถือศีลอด', bg: '#F5F5F6', fg: '#111418' },
+      { t: 'คุณธรรม', sub: 'ความยำเกรง · ความอดทน', bg: '#F5F5F6', fg: '#111418' },
+      { t: 'เรื่องราวของนบี', sub: 'อาดัม · มูซา · ยูซุฟ', bg: '#F5F5F6', fg: '#111418' },
+      { t: 'ครอบครัวและสังคม', sub: 'พ่อแม่ · การแต่งงาน · มรดก', bg: '#F5F5F6', fg: '#111418' },
+      { t: 'ธรรมชาติและการสร้าง', sub: 'ฟากฟ้า · แผ่นดิน · มนุษย์', bg: '#F4F4F5', fg: '#3F3F46' }
+    ];
+    return { scopes, passages, cats, isSurah: scope === 'surah', isAll: scope === 'all' };
+  }
+}
+</script>
+</body>
+</html>

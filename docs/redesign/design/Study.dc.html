@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ศึกษาอายะห์ 2:2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=Sarabun:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px; height:844px; position:relative; overflow:hidden; background:#FFFFFF; font-family:'IBM Plex Sans Thai',sans-serif; color:#111418">
+
+  <div aria-hidden="true" style="padding:18px 20px; opacity:0.5">
+    <div style="font-size:15px; font-weight:700">2 · อัล-บะเกาะเราะฮ์</div>
+    <div dir="rtl" style="font-family:'Amiri Quran',serif; font-size:24px; line-height:2; text-align:right">ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ</div>
+  </div>
+  <a href="Reader.dc.html" aria-label="ปิดแผงศึกษา" style="position:absolute; inset:0; background:rgba(17,20,24,0.35)"></a>
+
+  <section role="dialog" aria-label="ศึกษาอายะห์ 2:2" style="position:absolute; left:0; right:0; top:74px; bottom:0; background:#FFFFFF; border-radius:22px 22px 0 0; display:flex; flex-direction:column; box-shadow:0 -8px 30px rgba(17,20,24,0.18)">
+    <div style="width:40px; height:4px; border-radius:2px; background:#D4D4D8; margin:8px auto 0" aria-hidden="true"></div>
+
+    <div style="display:flex; align-items:center; gap:4px; padding:4px 8px 0 20px">
+      <span style="flex:1; font-size:17px; font-weight:700">อายะห์ 2:2</span>
+      <button aria-label="อายะห์ก่อนหน้า" style="width:44px; height:44px; border:0; background:transparent; color:#6B6B70; display:flex; align-items:center; justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button aria-label="อายะห์ถัดไป" style="width:44px; height:44px; border:0; background:transparent; color:#6B6B70; display:flex; align-items:center; justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <a href="Reader.dc.html" aria-label="ปิด" style="width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#6B6B70">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+    </div>
+
+    <div style="padding:4px 20px 16px; border-bottom:1px solid #E4E4E7; display:flex; flex-direction:column; gap:8px">
+      <p dir="rtl" lang="ar" style="margin:0; font-family:'Amiri Quran',serif; font-size:22px; line-height:2.3; text-align:right">ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِلْمُتَّقِينَ</p>
+      <p style="margin:0; font-family:'Sarabun',sans-serif; font-size:16px; line-height:1.7; color:#3F3F46">คัมภีร์นี้ ไม่มีความสงสัยใด ๆ ในนั้น เป็นคำแนะนำสำหรับบรรดาผู้ยำเกรงเท่านั้น</p>
+    </div>
+
+    <div role="tablist" aria-label="ชั้นความรู้" style="display:flex; gap:4px; padding:10px 12px; border-bottom:1px solid #E4E4E7">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+        <sc-if value="{{t.on}}" hint-placeholder-val="{{ false }}">
+          <button role="tab" aria-selected="true" onClick="{{t.pick}}" style="flex:1 1 auto; height:38px; padding:0 8px; border:0; border-radius:10px; background:#111418; color:#FFFFFF; font-size:13px; font-weight:600; white-space:nowrap">{{t.label}}</button>
+        </sc-if>
+        <sc-if value="{{t.off}}" hint-placeholder-val="{{ true }}">
+          <button role="tab" aria-selected="false" onClick="{{t.pick}}" style="flex:1 1 auto; height:38px; padding:0 8px; border:0; border-radius:10px; background:transparent; color:#3F3F46; font-size:13px; white-space:nowrap">{{t.label}}</button>
+        </sc-if>
+      </sc-for>
+    </div>
+
+    <div style="flex:1; overflow:auto; padding:14px 16px 20px; display:flex; flex-direction:column; gap:12px">
+
+      <sc-if value="{{isTafsir}}" hint-placeholder-val="{{ true }}">
+        <div role="radiogroup" aria-label="แหล่งอรรถาธิบาย" style="display:flex; gap:8px; flex-wrap:wrap">
+          <button role="radio" aria-checked="true" style="height:36px; padding:0 12px; border-radius:999px; border:0; background:#111418; color:#FFFFFF; font-size:13px; font-weight:600">อัล-มุคตะศ็อร</button>
+          <button role="radio" aria-checked="false" style="height:36px; padding:0 12px; border-radius:999px; border:1px solid #E4E4E7; background:#FFFFFF; color:#3F3F46; font-size:13px">อิบนุ กะษีร (ฉบับย่อ) · เร็ว ๆ นี้</button>
+        </div>
+        <article style="padding:16px; border-radius:16px; background:#FFFFFF; border:1px solid #E4E4E7; display:flex; flex-direction:column; gap:10px">
+          <p style="margin:0; font-family:'Sarabun',sans-serif; font-size:17px; line-height:1.75">คัมภีร์อัลกุรอานอันทรงเกียรตินี้ ไม่มีความสงสัยใด ๆ ในนั้น ไม่ว่าจะเป็นความสงสัยในเรื่องการประทานคัมภีร์ ความสงสัยในคำและความหมายของมัน และคัมภีร์นี้คือพระดำรัสของอัลลอฮฺ ที่ชี้นำบรรดาผู้ยำเกรงไปยังเส้นทางสู่พระองค์</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-top:10px; border-top:1px solid #F2F2F3; font-size:12px">
+            <span style="color:#6B6B70">ที่มา: QuranEnc · thai_mokhtasar</span>
+          </div>
+        </article>
+        <article style="padding:16px; border-radius:16px; background:#F7F7F8; display:flex; flex-direction:column; gap:8px">
+          <span style="font-size:14px; font-weight:700; color:#0A7D5A">บทเรียนจากอายะห์ (من فوائد الآيات)</span>
+          <div style="display:flex; gap:10px; font-size:14px; line-height:1.65; color:#3F3F46"><span style="font-weight:700; color:#0A7D5A">1</span><span>[บทเรียนข้อ 1 ของหน้า 2 จาก อัล-มุคตะศ็อร]</span></div>
+          <div style="display:flex; gap:10px; font-size:14px; line-height:1.65; color:#3F3F46"><span style="font-weight:700; color:#0A7D5A">2</span><span>[บทเรียนข้อ 2]</span></div>
+        </article>
+        <div style="display:flex; gap:8px">
+          <button style="height:40px; padding:0 12px; border-radius:10px; border:1px solid #E4E4E7; background:transparent; color:#111418; font-size:13px; font-weight:600">ทำไมเชื่อได้</button>
+          <button style="height:40px; padding:0 12px; border-radius:10px; border:0; background:transparent; color:#6B6B70; font-size:13px">รายงานปัญหา</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isRelated}}" hint-placeholder-val="{{ false }}">
+        <div style="padding:12px 14px; border-radius:12px; background:#F7F7F8; font-size:13px; line-height:1.6; color:#3F3F46">อายะห์ที่อธิบายอายะห์นี้โดยตรง (ท่านนบีอธิบาย หรือตามตำราตัฟซีร) — ยังไม่มีรายการที่ผ่านการตรวจ</div>
+        <sc-for list="{{similar}}" as="s" hint-placeholder-count="2">
+          <a href="Reader.dc.html" style="padding:14px; border-radius:14px; background:#FFFFFF; border:1px solid #E4E4E7; display:flex; flex-direction:column; gap:6px">
+            <span style="display:flex; justify-content:space-between; align-items:center">
+              <span style="font-size:13px; font-weight:700; color:#0A7D5A">{{s.ref}}</span>
+              <span style="font-size:11px; font-weight:600; padding:3px 8px; border:1px solid #D4D4D8; border-radius:6px; color:#6B6B70">ถ้อยคำคล้ายกัน</span>
+            </span>
+            <span dir="rtl" lang="ar" style="font-family:'Amiri Quran',serif; font-size:20px; line-height:2; text-align:right">{{s.ar}}</span>
+          </a>
+        </sc-for>
+        <div style="font-size:12px; color:#6B6B70; line-height:1.6">“ถ้อยคำคล้ายกัน” จับคู่ด้วยถ้อยคำ ไม่ได้หมายความว่าอายะห์อธิบายกัน</div>
+      </sc-if>
+
+      <sc-if value="{{isSabab}}" hint-placeholder-val="{{ false }}">
+        <div style="padding:20px 18px; border-radius:16px; background:#FFFFFF; border:1px solid #E4E4E7; display:flex; flex-direction:column; gap:10px">
+          
+          <div style="font-size:16px; font-weight:700; line-height:1.5">ไม่มีรายงานที่ถูกต้องว่าอายะห์นี้ประทานลงเพราะเหตุการณ์เฉพาะ</div>
+          <div style="font-size:14px; line-height:1.7; color:#3F3F46">อัลกุรอานส่วนใหญ่ประทานลงมาโดยไม่มีเหตุเฉพาะ เราแสดงเฉพาะรายงานที่ผ่านการตรวจสายรายงานแล้วเท่านั้น</div>
+          <div style="font-size:12px; color:#6B6B70; line-height:1.6">ตรวจกับ: มุกบิล อัล-วาดิอีย์ · คอลิด อัล-มุซัยนีย์</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isTheme}}" hint-placeholder-val="{{ false }}">
+        <div style="padding:16px; border-radius:16px; background:#F7F7F8; display:flex; flex-direction:column; gap:4px">
+          <span style="font-size:12px; font-weight:600; color:#111418">หัวข้อเนื้อหาของช่วงอายะห์ · 2:1–5</span>
+          <span style="font-family:'IBM Plex Sans Thai',sans-serif; font-size:18px; font-weight:700">คุณลักษณะของผู้ยำเกรง</span>
+          <span style="font-size:13px; line-height:1.6; color:#3F3F46">ช่วงต่อไป 2:6–20 · [หัวข้อเนื้อหาของช่วงถัดไป]</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px">
+          <span style="font-size:13px; font-weight:700">หัวข้อที่อายะห์นี้กล่าวถึง</span>
+          <sc-for list="{{topics}}" as="tp" hint-placeholder-count="3">
+            <a href="Themes.dc.html" style="display:flex; align-items:center; gap:10px; min-height:48px; padding:0 14px; border-radius:12px; background:#FFFFFF; border:1px solid #E4E4E7">
+              <span style="flex:1; display:flex; flex-direction:column; line-height:1.45">
+                <span style="font-size:15px; font-weight:600">{{tp.t}}</span>
+                <span style="font-size:12px; color:#6B6B70">{{tp.path}}</span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </sc-for>
+        </div>
+        <a href="Themes.dc.html" style="display:flex; align-items:center; justify-content:center; height:44px; border-radius:12px; background:#111418; color:#FFFFFF; font-size:14px; font-weight:600">สำรวจหัวข้อทั้งหมด</a>
+      </sc-if>
+
+      <sc-if value="{{isNote}}" hint-placeholder-val="{{ false }}">
+        <label for="note" style="font-size:14px; font-weight:700">สิ่งที่ฉันได้ใคร่ครวญจากอายะห์นี้</label>
+        <textarea id="note" placeholder="เขียนบันทึกสั้น ๆ …" style="height:180px; padding:12px 14px; border-radius:14px; border:1px solid #E4E4E7; background:#FFFFFF; font-family:'IBM Plex Sans Thai',sans-serif; font-size:15px; line-height:1.7; resize:none"></textarea>
+        <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#6B6B70">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          เก็บในเครื่องนี้เท่านั้น ไม่เผยแพร่</div>
+      </sc-if>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'tafsir' }; }
+  renderVals() {
+    const tab = this.state.tab;
+    const tabs = [['tafsir', 'อรรถาธิบาย'], ['related', 'เกี่ยวข้อง'], ['sabab', 'อัสบาบ'], ['theme', 'หัวข้อ'], ['note', 'บันทึก']].map(([id, label]) => ({
+      label, on: tab === id, off: tab !== id, pick: () => this.setState({ tab: id })
+    }));
+    const similar = [
+      { ref: 'อัส-สัจญ์ดะฮ์ 32:2', ar: 'تَنْزِيلُ الْكِتَابِ لَا رَيْبَ فِيهِ مِنْ رَبِّ الْعَالَمِينَ' },
+      { ref: 'ยูนุส 10:37', ar: '… وَتَفْصِيلَ الْكِتَابِ لَا رَيْبَ فِيهِ مِنْ رَبِّ الْعَالَمِينَ' }
+    ];
+    const topics = [
+      { t: 'อัลกุรอาน', path: 'คัมภีร์ › คุณลักษณะของอัลกุรอาน' },
+      { t: 'ทางนำ (ฮิดายะฮ์)', path: 'หลักศรัทธา › ทางนำ' },
+      { t: 'ความยำเกรง (ตักวา)', path: 'คุณธรรม › ความยำเกรง' }
+    ];
+    return { tabs, similar, topics, isTafsir: tab === 'tafsir', isRelated: tab === 'related', isSabab: tab === 'sabab', isTheme: tab === 'theme', isNote: tab === 'note' };
+  }
+}
+</script>
+</body>
+</html>
