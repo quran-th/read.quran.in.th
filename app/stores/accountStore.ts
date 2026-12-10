@@ -58,7 +58,9 @@ export const useAccountStore = defineStore('account', () => {
 
   async function refresh() {
     try {
-      const me = await $fetch<Me>('/api/account/me')
+      // One call per page load: $fetch would retry a 5xx once, which only doubles the noise when the account
+      // service is down; the cached account covers that case below
+      const me = await $fetch<Me>('/api/account/me', { retry: 0 })
       userId.value = me.user?.id ?? null
       devLogin.value = !!me.providers?.dev
       writeUser(userId.value)

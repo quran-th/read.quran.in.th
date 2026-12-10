@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PwaStep } from '~/utils/pwaPlatform'
+import { useRecitationStore } from '~/stores/recitationStore'
 
 // A small badge slides up offering the app (at most once per 3 days). On a phone its button opens a bottom sheet:
 // Android with Chrome's install prompt gets a one-tap install over a drawn home screen; iPhone, LINE/Facebook and
@@ -11,7 +12,15 @@ const { canShow, platform, installed, hasDeferredPrompt, promptWaitLeft, noteSho
 const sheetOpen = ref(false)
 const sheet = ref<HTMLDialogElement | null>(null)
 
-watch(canShow, (shown) => {
+// The badge is the lowest card of the bottom stack: it waits while anything plays or another card shows,
+// and sits above the bottom nav. The 3-day budget is only spent once it really shows.
+const recitation = useRecitationStore()
+const badgeRef = ref<HTMLElement | null>(null)
+const badgeShown = useBottomCard('install', () => canShow.value && !sheetOpen.value && recitation.status === 'idle', badgeRef)
+const { base, gap } = useBottomStack()
+const badgeStyle = computed(() => (base.value ? { bottom: `${base.value + gap}px`, paddingBottom: '0px' } : undefined))
+
+watch(badgeShown, (shown) => {
   if (shown) noteShown()
 }, { immediate: true })
 
@@ -148,7 +157,9 @@ async function copyLink() {
 <template>
   <Transition name="pwa-slide-up">
     <div
-      v-if="canShow && !sheetOpen"
+      v-if="badgeShown"
+      ref="badgeRef"
+      :style="badgeStyle"
       class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] lg:justify-start lg:px-8 lg:pb-8"
       role="dialog"
       aria-modal="false"

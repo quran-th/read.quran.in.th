@@ -109,7 +109,7 @@ This is how people move through the app: how long they stay, which features they
   - there was input (scroll, pointer, key, touch) in the last 60s
   - recitation is playing
 - **`journey`** uses screen names, not paths:
-  - read: `home` `surah` `ayah` `page` `library` `settings` `other`
+  - read: `home` `surah` `ayah` `page` `library` `search` `topics` `settings` `other`
   - home: `home`
   - learn: `learn` `course` `lesson` `drill` `account` `other`
 

@@ -11,9 +11,12 @@ const EVERY_MS = 10 * 60_000
 const { t } = useI18n()
 const build = String(useRuntimeConfig().public.buildId ?? '')
 const recitation = useRecitationStore()
-// Set by RecitationPlayerBar while its Thai audio notice shows above the player
-const translationIssueShown = useState('translation-issue-shown', () => false)
 const stale = ref(false)
+const barRef = ref<HTMLElement | null>(null)
+// Top of the bottom stack: sits above the player bar, else the bottom nav; the other cards wait for it
+const { base, gap } = useBottomStack()
+const shown = useBottomCard('update', () => stale.value, barRef)
+const bottomStyle = computed(() => (base.value ? { bottom: `${base.value + gap}px` } : undefined))
 
 let last = Date.now()
 async function check() {
@@ -73,10 +76,12 @@ onBeforeUnmount(() => {
     enter-active-class="transition duration-200 ease-out"
   >
     <div
-      v-if="stale"
+      v-if="shown"
+      ref="barRef"
       role="status"
       class="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-slate-800 py-2 pl-4 pr-2 text-white shadow-xl"
-      :class="recitation.status === 'idle' ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]' : translationIssueShown ? 'bottom-40' : 'bottom-24'"
+      :class="!base && 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'"
+      :style="bottomStyle"
     >
       <span class="min-w-0 flex-1 text-sm font-medium">{{ t('app_update.ready') }}</span>
       <button

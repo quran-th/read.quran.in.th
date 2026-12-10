@@ -2,7 +2,7 @@
  * Cookieless usage counts (contract: docs/analytics-events.md). Events are queued and sent in one beacon
  * when the tab hides. Nothing here records which surah, ayah or page is read, and no id leaves the device.
  */
-export type Screen = 'home' | 'surah' | 'ayah' | 'page' | 'library' | 'settings' | 'other'
+export type Screen = 'home' | 'surah' | 'ayah' | 'page' | 'library' | 'search' | 'topics' | 'settings' | 'other'
 
 export interface TrackFields {
   d1?: string
@@ -77,6 +77,9 @@ export function screenOf(template: string): Screen {
   if (template === '/:surah') return 'surah'
   if (template === '/:surah/:ayah') return 'ayah'
   if (template === '/page/:page') return 'page'
+  if (template === '/library') return 'library'
+  if (template === '/search') return 'search'
+  if (template === '/topics') return 'topics'
   return 'other'
 }
 
