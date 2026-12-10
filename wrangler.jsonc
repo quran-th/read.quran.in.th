@@ -27,6 +27,7 @@
   ],
   // POST /api/recognize per signed-in account (find the verse by listening); the per-IP limit is a WAF rule
   "ratelimits": [{ "name": "RECOGNIZE_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  "vars": { "WORKERS_AI_ACCOUNT_ID": "385ad1b28e23a1ece214b76c9e13bb4f" },
   // Cookieless usage counts; the contract is docs/analytics-events.md (server/api/e.post.ts)
   "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "quran_events" }],
   "services": [
