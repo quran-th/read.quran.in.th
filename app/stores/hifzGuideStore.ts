@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
 import { useMushafStore } from '~/stores/mushafStore'
 import { useLibraryStore } from '~/stores/libraryStore'
-import { useRecitationStore, type TranslationAudioSetting } from '~/stores/recitationStore'
+import { useRecitationStore, type LoopMode, type LoopRange, type TranslationAudioSetting } from '~/stores/recitationStore'
 import type { HifzBlock } from '~/utils/hifzBlocks'
 
 /**
@@ -48,6 +48,27 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
   // The Thai translation voice is muted while a block loops (it would break up the Arabic being
   // learnt) and restored when the loop stops
   let translationBeforeLoop: TranslationAudioSetting | null = null
+  // The guide loops its own block, which the player's loop and per-ayah repeat would fight. They are set aside
+  // in memory only (never written to the reader's saved settings) and put back when the guide ends.
+  let playerBefore: { loopMode: LoopMode, loopRange: LoopRange | null, repeatCount: number } | null = null
+
+  function quietPlayer() {
+    if (recitation.loopMode === 'off' && recitation.repeatCount === 1) return
+    playerBefore = { loopMode: recitation.loopMode, loopRange: recitation.loopRange, repeatCount: recitation.repeatCount }
+    recitation.loopMode = 'off'
+    recitation.loopRange = null
+    recitation.repeatCount = 1
+  }
+
+  // A choice the reader made in the player meanwhile wins over the snapshot
+  function restorePlayer() {
+    const before = playerBefore
+    playerBefore = null
+    if (!before || recitation.loopMode !== 'off' || recitation.repeatCount !== 1) return
+    recitation.loopMode = before.loopMode
+    recitation.loopRange = before.loopRange
+    recitation.repeatCount = before.repeatCount
+  }
 
   const current = computed(() => blocks.value[index.value] ?? null)
 
@@ -96,12 +117,14 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     index.value = 0
     lookedAt.value = []
     active.value = true
+    quietPlayer()
     hifz.setScopedTapHandler(() => mark(true))
     beginStep('read')
   }
 
   function end() {
     stopLoop()
+    restorePlayer()
     active.value = false
     blocks.value = []
     hifz.clearTests()
@@ -163,6 +186,8 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     if (!block) return
     looping.value = true
     loopReachedBlock = false
+    // The reader may have turned the player's loop back on between loops
+    quietPlayer()
     if (recitation.translationAudio !== 'off') {
       translationBeforeLoop = recitation.translationAudio
       recitation.setTranslationAudio('off')

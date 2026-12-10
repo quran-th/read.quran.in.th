@@ -150,6 +150,12 @@ export function getReciterNameTh(reciter: Reciter): string {
   return RECITER_NAMES_TH[reciter.id] ?? reciter.name
 }
 
+/** First and family name only ("มิชารี อัล-อะฟาซีย์"), for the narrow player bar */
+export function getReciterShortNameTh(reciter: Reciter): string {
+  const words = getReciterNameTh(reciter).split(' ')
+  return words.length > 2 ? `${words[0]} ${words.at(-1)}` : words.join(' ')
+}
+
 /** Short style name for switching between one reciter's recordings */
 export function getReciterStyleTh(reciter: Reciter): string {
   return RECITATION_STYLES_TH[reciter.style] ?? 'อ่านปกติ'
