@@ -5,9 +5,7 @@ import type { QuranWord } from "~/types/quran";
 import ReportModal from "~/components/reading/ReportModal.vue";
 import ShareAyahSheet from "~/components/reading/ShareAyahSheet.vue";
 import { useFontSettingsStore } from "~/stores/fontSettingsStore";
-import { useRecitationStore, DEFAULT_RECITER_ID } from "~/stores/recitationStore";
-import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
-import { useLibraryStore } from "~/stores/libraryStore";
+import { useAyahActions, stripBismillah, translationParts as splitTranslation, type AyahVerse } from "~/composables/useAyahActions";
 
 const fontSettings = useFontSettingsStore();
 const { fontScale, isQcf } = storeToRefs(fontSettings);
@@ -15,18 +13,7 @@ const { fontScale, isQcf } = storeToRefs(fontSettings);
 // Reader-mode scale: fontScale=3 is baseline (1.0), ±12% per step.
 const readerScale = computed(() => 1 + (fontScale.value - 3) * 0.12);
 
-interface Footnote {
-  number: number;
-  text: string;
-}
-
-interface Verse {
-  verseNumber: number;
-  content: string;
-  translation: string;
-  footnotes?: Footnote[];
-  isVerified?: boolean;
-}
+type Verse = AyahVerse;
 
 interface Props {
   verse: Verse;
@@ -61,140 +48,58 @@ const glyphsReady = computed(() => {
   return !!isLoaded && props.words.every((w) => isLoaded(w.page_number));
 });
 
-const isCopied = ref(false);
-const showReportModal = ref(false);
-// Mount the modal on first open — one instance per verse row adds up in a full surah
-const hasOpenedReport = ref(false);
-const showShareSheet = ref(false);
-const hasOpenedShare = ref(false);
 const hoveredFootnote = ref<string | null>(null);
+const translationParts = computed(() => splitTranslation(props.verse?.translation || ""));
+const arabicText = computed(() => stripBismillah(props.verse.content, props.surahNumber, props.verse.verseNumber));
 
-/** Split translation text to render (*N*) footnote markers as superscripts */
-const translationParts = computed(() => {
-  const parts: { type: "text" | "footnote"; value: string }[] = [];
-  const text = props.verse?.translation || "";
-  if (!text) return parts;
-
-  const regex = /\(\*(\d+)\*\)/g;
-  let lastIndex = 0;
-  let match;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push({
-        type: "text",
-        value: text.substring(lastIndex, match.index),
-      });
-    }
-    parts.push({ type: "footnote", value: match[1] ?? "" });
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push({ type: "text", value: text.substring(lastIndex) });
-  }
-
-  return parts;
+const {
+  isCopied,
+  showReportModal,
+  hasOpenedReport,
+  showShareSheet,
+  hasOpenedShare,
+  reportHint,
+  isReciting: isRecitingThisVerse,
+  isPlaying: isPlayingThisVerse,
+  showReportHint,
+  togglePlay,
+  isBookmarked,
+  toggleBookmark: toggleLibraryBookmark,
+  versePage,
+  handleCopy: copyAyah,
+  handleShare: openShare,
+  openReport,
+} = useAyahActions({
+  verses: () => [props.verse],
+  surahNumber: () => props.surahNumber,
+  surahName: () => props.surahName,
+  sourceId: () => props.sourceId,
+  sourceName: () => props.sourceName,
+  words: () => props.words,
+  pageNumber: () => props.pageNumber,
+  enableRecitation: () => !!props.enableRecitation,
 });
 
-async function handleCopy() {
-  try {
-    const url = buildShareUrl()
-    const sourceLine = props.sourceName ? `- ${props.sourceName}` : ""
-    const textToCopy = `${props.surahName || ""} (${props.surahNumber}:${props.verse.verseNumber})\n\n${arabicText.value}\n\n${props.verse.translation}\n${sourceLine} ${url}`;
-    await navigator.clipboard.writeText(textToCopy);
-    isCopied.value = true;
-    emit("copy", props.verse);
-    setTimeout(() => {
-      isCopied.value = false;
-    }, 2000);
-  } catch (err) {
-    console.error("Failed to copy:", err);
-  }
-}
-
-const library = useLibraryStore();
-const bookmarkKey = computed(() => `a:${props.surahNumber}:${props.verse.verseNumber}`);
-const isBookmarked = computed(() => library.hasBookmark(bookmarkKey.value));
-
-// The Mushaf page this ayah sits on, for reading it in the printed layout
-const versePage = computed(() => props.words?.[0]?.page_number ?? props.pageNumber ?? 0);
-
-function toggleBookmark() {
-  library.toggleBookmark({
-    key: bookmarkKey.value,
-    kind: "ayah",
-    surah: props.surahNumber,
-    ayah: props.verse.verseNumber,
-    page: versePage.value,
-  });
-  emit("bookmark", props.verse);
-}
-
-const recitation = useRecitationStore();
-const { status: recitationStatus, activeVerseKey, reportHint } = storeToRefs(recitation);
-
-const verseKey = computed(() => `${props.surahNumber}:${props.verse.verseNumber}`);
-
-// Stored text for ayah 1 of most surahs is prefixed with the bismillah, which the
-// reader shows as a separate header (and the QCF glyphs omit)
-const arabicText = computed(() => {
-  const { content, verseNumber } = props.verse;
-  if (verseNumber !== 1 || props.surahNumber === 1 || props.surahNumber === 9) return content;
-  const words = content.split(" ");
-  const firstWord = words[0]?.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "");
-  return firstWord === "بسم" && words.length > 4 ? words.slice(4).join(" ") : content;
-});
-const isRecitingThisVerse = computed(
-  () =>
-    !!props.enableRecitation &&
-    recitationStatus.value !== "idle" &&
-    activeVerseKey.value === verseKey.value,
-);
 const isPlayDisabled = computed(() => !props.enableRecitation && props.disableActions);
-const showReportHint = computed(() => reportHint.value && isRecitingThisVerse.value);
-const isPlayingThisVerse = computed(
-  () => isRecitingThisVerse.value && recitationStatus.value === "playing",
-);
 
 function handlePlay() {
   if (isPlayDisabled.value) return;
-  if (!props.enableRecitation) {
-    emit("play", props.verse);
-    return;
-  }
-  if (isRecitingThisVerse.value) {
-    recitation.togglePause();
-  } else {
-    recitation.playVerse(props.surahNumber, props.verse.verseNumber);
-  }
+  if (props.enableRecitation) togglePlay();
   emit("play", props.verse);
 }
 
-const readerSettings = useReaderSettingsStore();
+function toggleBookmark() {
+  toggleLibraryBookmark();
+  emit("bookmark", props.verse);
+}
 
-/** Clean share link: /2/255, with ?translation= / ?reciter= only when not the default */
-function buildShareUrl() {
-  const params = new URLSearchParams()
-  // Unknown default (sources not loaded yet) → keep the param rather than risk the wrong translation
-  const source = readerSettings.translationSources.find((s) => s.id === props.sourceId)
-  // API sends snake_case `is_default` (the camelCase field in TranslationSource is never populated)
-  if (props.sourceId && !source?.is_default) params.set("translation", String(props.sourceId))
-  if (recitation.reciterId !== DEFAULT_RECITER_ID) params.set("reciter", String(recitation.reciterId))
-  const query = params.toString()
-  return `${window.location.origin}/${props.surahNumber}/${props.verse.verseNumber}${query ? `?${query}` : ""}`
+async function handleCopy() {
+  if (await copyAyah()) emit("copy", props.verse);
 }
 
 function handleShare() {
-  hasOpenedShare.value = true
-  showShareSheet.value = true
-  emit("share", props.verse)
-}
-
-function openReport() {
-  reportHint.value = false;
-  hasOpenedReport.value = true;
-  showReportModal.value = true;
+  openShare();
+  emit("share", props.verse);
 }
 </script>
 
@@ -414,7 +319,7 @@ function openReport() {
       <!-- QCF V2 glyph rendering (includes verse end marker) -->
       <QuranVerseText
         v-if="glyphsReady"
-        :words="words"
+        :words="words ?? []"
         :is-font-loaded="isFontLoaded ?? (() => false)"
       />
       <!-- Fallback: plain unicode text -->

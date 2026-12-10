@@ -21,6 +21,7 @@ import ReportModal from "~/components/reading/ReportModal.vue";
 import { useQcfFont } from "~/composables/useQcfFont";
 import { MUSHAF_LOCKED_FONT } from "~/composables/useQuranFont";
 import { getQcfFontVersion } from "~/types/quran";
+import { juzOfPage } from "~/utils/juz";
 import { flipPage } from "~/composables/usePageFlip";
 import { usePaneMode, useSpreadMode } from "~/composables/useSpreadMode";
 import { useFootnotePopover } from "~/composables/useFootnotePopover";
@@ -171,7 +172,12 @@ watch(tourSteps, (steps) => {
   if (steps) feature("tour");
 });
 const bookmarksOpen = ref(false);
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const gotoOpen = ref(false);
+const gotoMounted = ref(false);
+watch(gotoOpen, (open) => {
+  if (open) gotoMounted.value = true;
+});
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -182,6 +188,10 @@ provide("openReport", (verse: Verse, categories: string[] = []) => {
 
 const firstKey = computed(() => mushafStore.currentPageVerseKeys[0]);
 const firstVerse = computed(() => parseVerseKey(firstKey.value));
+const headerSurahName = computed(() => {
+  const id = firstVerse.value?.surah;
+  return id ? quranStore.surahs.find(s => s.id === id)?.name_thai : undefined;
+});
 
 watch(firstVerse, (verse) => {
   if (verse && (mode.value === "mushaf" || !position.value)) {
@@ -354,15 +364,43 @@ async function followRecitation(animate: boolean, evenIfPaused = false) {
   else go();
 }
 
-watch(activeVerseKey, () => followRecitation(true));
+watch(activeVerseKey, () => {
+  if (recitation.followAlong) followRecitation(true);
+});
 // Tapping the player's title turns to the playing ayah, also while paused
 watch(useState("recitation-locate", () => 0), () => followRecitation(false, true));
 // While audio plays, a layout switch lands on the playing ayah rather than the page's first
-watch(mode, () => followRecitation(false));
+watch(mode, () => {
+  if (recitation.followAlong) followRecitation(false);
+});
 
 function handleVisibilityChange() {
-  if (!document.hidden) followRecitation(false);
+  if (!document.hidden && recitation.followAlong) followRecitation(false);
 }
+
+// The page's ayahs in the playing surah (a page can hold the end of one surah and the start of the next)
+const pageLoopRange = computed(() => {
+  const verses = mushafStore.currentPageVerseKeys.map(parseVerseKey).filter((v): v is VersePosition => !!v);
+  const chapterId = recitation.chapter ?? verses[0]?.surah;
+  const inChapter = verses.filter((v) => v.surah === chapterId).map((v) => v.verse);
+  if (!chapterId || !inChapter.length) return null;
+  return { chapter: chapterId, from: Math.min(...inChapter), to: Math.max(...inChapter) };
+});
+
+// The verse route at the page's first ayah, where phones and narrow tablets read bilingually
+const bilingualTo = computed(() => {
+  const first = parseVerseKey(mushafStore.currentPageVerseKeys[0]);
+  if (!first) return undefined;
+  return first.verse === 1 ? `/${first.surah}` : `/${first.surah}/${first.verse}`;
+});
+
+// The player bar only lives on the readers and the browse pages; anywhere else the recitation stops
+onBeforeRouteLeave((to) => {
+  // Ends a guide left mid-way, so the player gets back its saved loop and repeat
+  if (hifzGuide.active) hifzGuide.end();
+  if (to.meta.bottomNav || to.name === "id-ayah" || to.name === "page-pageNumber") return;
+  recitation.stop();
+});
 
 function handleListen() {
   if (!position.value) return;
@@ -412,7 +450,9 @@ function startTour(everything = false) {
   const steps = everything ? tourAllSteps : unseenTourSteps(tourLayout, tourAllSteps);
   if (steps.length === 0) return;
   tourIsUpdate.value = !everything && hasSeenAnyReaderTour(tourLayout);
-  tourSteps.value = orderByScreen(steps);
+  // ☰ sits at the far left of the header, but the index step is authored last: the layout steps open the tour
+  const index = steps.filter(step => step.target === "index");
+  tourSteps.value = [...orderByScreen(steps.filter(step => step.target !== "index")), ...index];
 }
 
 function finishTour() {
@@ -491,6 +531,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (hifzGuide.active) hifzGuide.end();
   clearTimeout(uiTimer);
   clearTimeout(tourTimer);
   clearTimeout(bookHideTimer);
@@ -546,16 +587,21 @@ useSeoMeta({
 </script>
 
 <template>
-  <!-- On a phone the reader nav sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it -->
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
+  <!-- On a phone the Mushaf toolbar sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it
+       and --reader-top keeps them below the header (plus the phone's mode toggle) -->
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:117px] md:[--reader-top:64px] max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
     <ReadingReaderHeader
       :mode="mode"
       :translation-on="translationOn"
+      :page="currentPage"
+      :page-end="isSpread ? mushafStore.spreadPages[1] : undefined"
+      :surah-name="headerSurahName"
+      :juz="juzOfPage(currentPage)"
       :show-translation-toggle="mode === 'mushaf'"
       :index-open="indexOpen"
       :show-hifz="mode === 'mushaf'"
       :hifz-on="hifz.isHifzColorEnabled"
-      back-to="/"
+      :bilingual-to="bilingualTo"
       @update:mode="setMode"
       @toggle-translation="handleToggleTranslation"
       @listen="handleListen"
@@ -565,6 +611,7 @@ useSeoMeta({
       @hifz="hifzOpen = true"
       @library="libraryOpen = true"
       @bookmarks="bookmarksOpen = true"
+      @goto="gotoOpen = true"
     />
 
     <MushafReader
@@ -633,6 +680,13 @@ useSeoMeta({
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
     </ClientOnly>
 
+    <LazyGotoGoToSheet
+      v-if="gotoMounted"
+      v-model:open="gotoOpen"
+      :current-surah-id="firstVerse?.surah"
+      :current-page="currentPage"
+      mode="mushaf"
+    />
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"
       :mushaf-font-locked="mode === 'mushaf'"
@@ -648,7 +702,7 @@ useSeoMeta({
       :initial-categories="reportCategories"
     />
     <ClientOnly>
-      <ReadingRecitationPlayerBar />
+      <ReadingRecitationPlayerBar :loop-range="pageLoopRange" />
       <ReadingReaderTour v-if="tourSteps" :steps="tourSteps" :is-update="tourIsUpdate" @finish="finishTour" />
     </ClientOnly>
   </div>

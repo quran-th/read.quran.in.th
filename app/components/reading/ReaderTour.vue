@@ -71,7 +71,8 @@ function clamp(value: number, min: number, max: number) {
 }
 
 // Below, above, then beside the target; a target too big for any of those (a whole
-// page) gets the card low on the screen, leaning toward the side with more free space
+// page) gets the card low inside it, leaning toward the side with more free space, so
+// the header's mode toggle and the phone toolbar around the page stay in view
 const cardPosition = computed(() => {
   const { w: vw, h: vh } = viewport.value;
   const { w: cw, h: ch } = cardSize.value;
@@ -86,7 +87,10 @@ const cardPosition = computed(() => {
   if (h.left + h.width + CARD_GAP + cw <= vw - EDGE) return { left: h.left + h.width + CARD_GAP, top: centredTop };
   const spaceRight = vw - (h.left + h.width);
   const sideLeft = spaceRight > h.left ? vw - cw - EDGE : EDGE;
-  return { left: Math.abs(spaceRight - h.left) < EDGE ? (vw - cw) / 2 : sideLeft, top: vh - ch - EDGE * 2 };
+  return {
+    left: Math.abs(spaceRight - h.left) < EDGE ? (vw - cw) / 2 : sideLeft,
+    top: clamp(h.top + h.height - ch - EDGE, EDGE, vh - ch - EDGE * 2),
+  };
 });
 
 async function showStep() {
@@ -244,7 +248,7 @@ onBeforeUnmount(() => {
             <button
               v-if="!isLast"
               type="button"
-              class="-ml-1 h-9 rounded-full px-1 text-[13px] text-ink-muted transition-colors hover:text-ink-strong"
+              class="-my-1 -ml-1 h-11 min-w-11 rounded-full px-1 text-[13px] text-ink-muted transition-colors hover:text-ink-strong"
               @click="emit('finish')"
             >
               ข้าม
@@ -253,14 +257,14 @@ onBeforeUnmount(() => {
               v-if="index > 0"
               type="button"
               aria-label="ย้อนกลับ"
-              class="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-ink-icon ring-1 ring-paper-tray transition-colors hover:bg-paper-tint hover:text-ink-strong"
+              class="relative ml-auto flex h-9 w-9 items-center before:absolute before:-inset-1 before:content-[''] justify-center rounded-full text-ink-icon ring-1 ring-paper-tray transition-colors hover:bg-paper-tint hover:text-ink-strong"
               @click="back"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <button
               type="button"
-              class="h-9 rounded-full bg-ink-strong px-5 text-[13px] font-medium text-paper-pill transition-colors hover:bg-ink-soft"
+              class="-my-1 h-11 rounded-full bg-ink-strong px-5 text-[13px] font-medium text-paper-pill transition-colors hover:bg-ink-soft"
               :class="{ 'ml-auto': index === 0 }"
               @click="next"
             >

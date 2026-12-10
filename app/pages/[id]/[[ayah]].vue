@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { trackMode } from "~/composables/useTrack";
+import { trackMode, feature, screen, closeOverlay } from "~/composables/useTrack";
 import { designColors, designFromQuery } from "~/utils/sharePresets";
 import { storeToRefs } from "pinia";
 import { onMounted, onBeforeUnmount, ref, watch, computed, nextTick, resolveComponent } from "vue";
@@ -22,6 +22,7 @@ definePageMeta({
   key: (route) => String(route.params.id),
   // Same surah, different /N (scroll sync, in-page links) must keep position
   scrollToTop: (to, from) => to.params.id !== from.params.id,
+  readerHeader: true,
 });
 
 interface MushafPage {
@@ -132,13 +133,8 @@ const { data: globalPageMapping } = await useAsyncData<
   ),
 );
 
-// Fetch all surahs for global name resolution
-const { data: allSurahsData } = await useAsyncData("all-surahs", () =>
-  apiFetch<ApiResponse<Surah[]>>("/surahs"),
-);
-const allSurahs = computed(
-  () => allSurahsData.value?.data || quranStore.surahs,
-);
+// All surahs for global name resolution (shared with the browse pages under the same key)
+const allSurahs = await useSurahs();
 
 const firstPageNumber = mushafPagesData.value?.data?.[0]?.page ?? 1;
 const currentPage = ref<number>(firstPageNumber);
@@ -219,16 +215,52 @@ if (ssrData.value && ssrData.value.success) {
   currentSourceId.value = data.sourceId;
 }
 
+// The surah card sits at the top under the mode toggle, so the surah's start is the page top
 function scrollToSurahHeader() {
-  nextTick(() => {
-    const el = document.getElementById("surah-header");
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 72;
-    window.scrollTo({ top, behavior: "smooth" });
-  });
+  nextTick(() => window.scrollTo({ top: 0, behavior: "smooth" }));
 }
 
-const showSurahModal = ref(false);
+const gotoOpen = ref(false);
+const gotoMounted = ref(false);
+watch(gotoOpen, (open) => {
+  if (open) gotoMounted.value = true;
+});
+
+const settingsOpen = ref(false);
+const settingsMounted = ref(false);
+watch(settingsOpen, (open) => {
+  if (!open) return closeOverlay();
+  settingsMounted.value = true;
+  feature("settings");
+  screen("settings");
+});
+
+// Contents: the ☰ drawer on tablets, the rail's overlay on medium desktops
+const contentsOpen = ref(false);
+const contentsSection = ref<"surahs" | "pages" | "bookmarks">("surahs");
+function openContents(section: "surahs" | "pages" | "bookmarks" = "surahs") {
+  contentsSection.value = section;
+  contentsOpen.value = true;
+}
+
+// `S:A` of the ayah open for study: the side panel from tablet up, the bottom sheet on phones
+const studyKey = useState<string | null>("study-key", () => null);
+// The phone study sheet's history entry; teardown disowns it so closing the sheet doesn't step back mid-navigation
+const studySheetOwnsEntry = useState("study-sheet-owns-entry", () => false);
+
+// Shared with the player bar, which owns the player settings sheet
+const playerSettingsOpen = useState("player-settings-open", () => false);
+function openPlayerSettings() {
+  settingsOpen.value = false;
+  playerSettingsOpen.value = true;
+}
+
+// The last ayahs and the page links must scroll clear of the player bar and any card above it
+const { total: bottomStack } = useBottomStack();
+const contentPadding = computed(() => (bottomStack.value ? { paddingBottom: `max(7rem, ${bottomStack.value + 16}px)` } : undefined));
+
+// Reader-mode Arabic scale: fontScale=3 is baseline (1.0), ±12% per step
+const readerScale = computed(() => 1 + (fontSettings.fontScale - 3) * 0.12);
 
 // Canonical URL of a Mushaf page within a surah: /2 for the surah's first
 // page, otherwise /2/{first ayah on the page} (e.g. page 42 → /2/253)
@@ -261,19 +293,6 @@ const lastLoadedPage = computed(
   () => mushafPageList.value[lastLoadedIndex.value] ?? null,
 );
 
-const loadedPageGroups = computed(() => {
-  const pages = mushafPageList.value.slice(
-    firstLoadedIndex.value,
-    lastLoadedIndex.value + 1,
-  );
-  if (!pages.length) return [{ page: null, verses: verses.value }];
-  return pages.map((page) => ({
-    page,
-    verses: verses.value.filter(
-      (v) => v.verseNumber >= page.verseFrom && v.verseNumber <= page.verseTo,
-    ),
-  }));
-});
 
 const nextSurah = computed(() =>
   allSurahs.value.find((s) => s.id === surahId + 1) ?? null,
@@ -470,6 +489,8 @@ function onScroll() {
 function teardown(keepChapter?: number) {
   if (isTornDown) return;
   isTornDown = true;
+  studySheetOwnsEntry.value = false;
+  studyKey.value = null;
   // The surah being navigated to may already be playing: the store moves on by itself on a locked screen
   if (recitation.chapter !== keepChapter) recitation.stop();
   // Only the timer: the card keeps its spinner while the next surah resolves
@@ -488,7 +509,11 @@ function teardown(keepChapter?: number) {
 onBeforeRouteUpdate((to) => {
   if (to.params.id !== String(surahId)) teardown(Number(to.params.id));
 });
-onBeforeRouteLeave(() => teardown());
+// Browse pages carry the mini player and the Mushaf reader its own bar, so recitation keeps going there;
+// anywhere else has no player to pause it from
+onBeforeRouteLeave((to) =>
+  teardown(to.meta.bottomNav || to.path.startsWith("/page/") ? (recitation.chapter ?? undefined) : undefined),
+);
 onBeforeUnmount(() => teardown());
 
 onMounted(async () => {
@@ -562,17 +587,22 @@ async function followRouteAyahData(ayah: number): Promise<boolean> {
   return true;
 }
 
+// A jump (go-to, Back) lands like a shared link: pinned while the rows settle, with the URL sync paused
+// so the reflow can't rewrite /2/255 into /2/254
 async function followRouteAyah(newAyah: unknown) {
   if (isTornDown) return;
   const ayah = parseInt(newAyah as string) || 1;
   if (ayah === lastSyncedAyah) return;
   lastSyncedAyah = ayah;
   disposePin?.();
-  if (!(await followRouteAyahData(ayah))) return;
+  urlSyncPausedUntil = Date.now() + INITIAL_SCROLL_SETTLE_MS;
+  if (!(await followRouteAyahData(ayah)) || isTornDown) return;
   await nextTick();
-  const el = document.getElementById(`ayah-${ayah}`);
-  if (el) {
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
+  if (ayah === 1) {
+    window.scrollTo({ top: 0 });
+    urlSyncPausedUntil = Date.now();
+  } else {
+    disposePin = pinToAyah(ayah);
   }
 }
 
@@ -631,13 +661,21 @@ async function syncToActiveVerse(catchUp = false) {
   else scrollToActiveVerse();
 }
 
-watch(activeVerseKey, () => syncToActiveVerse());
+watch(activeVerseKey, () => {
+  if (recitation.followAlong) syncToActiveVerse();
+});
 // Tapping the player's title asks for the playing ayah, even after the reader scrolled away
 watch(useState("recitation-locate", () => 0), () => syncToActiveVerse(true));
 
 function handleVisibilityChange() {
-  if (!document.hidden) syncToActiveVerse(true);
+  if (!document.hidden && recitation.followAlong) syncToActiveVerse(true);
 }
+
+const pageLoopRange = computed(() =>
+  currentPageInfo.value
+    ? { chapter: surahId, from: currentPageInfo.value.verseFrom, to: currentPageInfo.value.verseTo }
+    : null,
+);
 
 // Recitation reached the end of this surah: count down, then continue with the next one
 const AUTO_NEXT_SECONDS = 5;
@@ -678,8 +716,9 @@ watch(completedChapter, (finished) => {
 // The store moved on to the next surah by itself (screen locked, see completeChapter): follow it.
 // No ?play, so the new page joins the running playback instead of restarting it; teardown sees
 // the destination surah already playing and leaves it alone.
-watch(recitationChapter, (id) => {
-  if (id === null || id === surahId || isTornDown) return;
+watch(recitationChapter, (id, previous) => {
+  // Only when this page was the one playing: a surah started from elsewhere must not pull the reader away
+  if (id === null || id === surahId || previous !== surahId || isTornDown) return;
   router.push({ path: `/${id}` });
 });
 
@@ -787,6 +826,57 @@ const indexedSource = computed(() =>
     ? ssrSources.value?.data?.find((s) => s.id === indexedSourceId.value)
     : undefined,
 );
+
+// Source name and kind from SSR data, so server and hydration render the same attribution and grouping
+const currentSource = computed(() => ssrSources.value?.data?.find((s) => s.id === currentSourceId.value));
+const sourceLabel = computed(() => currentSource.value?.name ?? currentSourceName.value);
+const isMukhtasar = computed(() => !!currentSource.value?.name.includes("มุคตะศ็อร"));
+
+// Study layers ship behind runtimeConfig.public.studyMode until their content is approved
+const studyEnabled = computed(() => useRuntimeConfig().public.studyMode === true);
+
+// Al-Mukhtasar repeats one explanation under each ayah it covers; consecutive repeats
+// render once as a group. Arrays are reused per first verse so loading another page
+// doesn't hand every existing block a new prop.
+const blockCache = new WeakMap<Verse, Verse[]>();
+function stableBlock(block: Verse[]): Verse[] {
+  const cached = blockCache.get(block[0]!);
+  if (cached && cached.length === block.length && cached.every((v, i) => v === block[i])) return cached;
+  blockCache.set(block[0]!, block);
+  return block;
+}
+
+const verseBlocks = computed(() =>
+  isMukhtasar.value
+    ? groupConsecutiveIdentical(verses.value, (v) => v.translation).map(stableBlock)
+    : verses.value.map((v) => stableBlock([v])),
+);
+
+type ReadingItem =
+  | { kind: "page"; key: string; page: number; hidden: boolean }
+  | { kind: "block"; key: number; verses: Verse[]; page?: number };
+
+// Mushaf page markers between blocks; a group crossing a page boundary stays whole
+// with the marker placed before it
+const readingItems = computed<ReadingItem[]>(() => {
+  const pages = mushafPageList.value.slice(firstLoadedIndex.value, lastLoadedIndex.value + 1);
+  const items: ReadingItem[] = [];
+  let next = 0;
+  for (const block of verseBlocks.value) {
+    const firstVerse = block[0]!.verseNumber;
+    const lastVerse = block[block.length - 1]!.verseNumber;
+    while (next < pages.length && pages[next]!.verseFrom <= lastVerse) {
+      items.push({ kind: "page", key: `page-${pages[next]!.page}`, page: pages[next]!.page, hidden: next === 0 });
+      next++;
+    }
+    const page = pages.findLast((p) => p.verseFrom <= firstVerse)?.page;
+    items.push({ kind: "block", key: firstVerse, verses: block, page });
+  }
+  return items;
+});
+
+const showBismillah = surahId !== 1 && surahId !== 9;
+const prevSurah = computed(() => allSurahs.value.find((s) => s.id === surahId - 1) ?? null);
 
 const pageTitle = computed(() => {
   const siteName = "read.quran.in.th";
@@ -978,184 +1068,232 @@ useSchemaOrg([
 </script>
 
 <template>
-  <div class="min-h-screen bg-white font-sans text-slate-900">
-    <!-- TODO: temporarily hidden -->
-    <!-- <QuranToolbar
-      class="sticky top-0 z-40"
-      mode="surah"
-      :current-page="currentPageInfo?.page ?? currentPage"
-      :total-pages="604"
-      @back-click="handleBackClick"
-      @settings-click="handleSettingsClick"
-      @page-change="handlePageChange"
-    /> -->
+  <!-- Wider screens read the Arabic a step larger than the same setting on a phone -->
+  <div
+    class="min-h-screen bg-canvas font-sans text-fg [--reader-scale:var(--reader-base)] md:[--reader-scale:calc(var(--reader-base)*1.15)]"
+    :style="{ '--reader-base': readerScale }"
+  >
+    <ReadingReaderTopBar
+      v-if="currentSurah"
+      :surah-id="surahId"
+      :surah-name="currentSurah.name_thai"
+      :ayah-from="currentPageInfo?.verseFrom"
+      :ayah-to="currentPageInfo?.verseTo"
+      :page="currentPageInfo?.page"
+      :juz="currentPageInfo ? juzOfPage(currentPageInfo.page) : undefined"
+      :menu-open="contentsOpen"
+      @goto="gotoOpen = true"
+      @settings="settingsOpen = true"
+      @menu="openContents()"
+    >
+      <template #mode>
+        <UiSegmented
+          aria-label="รูปแบบการอ่าน"
+          size="lg"
+          :model-value="'verse'"
+          :options="[{ value: 'verse', label: 'สองภาษา' }, { value: 'mushaf', label: 'มุศฮัฟ' }]"
+          @update:model-value="$event === 'mushaf' && navigateTo(`/page/${currentPageInfo?.page ?? currentPage}`)"
+        />
+      </template>
+    </ReadingReaderTopBar>
 
-    <main class="container mx-auto max-w-6xl px-4 py-8 pb-24">
-      <!-- Error State -->
-      <div
-        v-if="fetchStatus === 'error'"
-        class="py-12 text-center text-red-600"
-      >
-        เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง
-      </div>
-      <div v-else-if="error" class="py-12 text-center text-red-600">
-        {{ error }}
-      </div>
+    <ReadingReaderShell>
+      <template #left>
+        <ReadingContentsRail
+          v-if="currentSurah"
+          :surah-id="surahId"
+          :surah-name="currentSurah.name_thai"
+          :expanded="contentsOpen"
+          @expand="openContents"
+        />
+        <ReadingContentsPanel
+          v-model:open="contentsOpen"
+          :surahs="allSurahs"
+          :surah-id="surahId"
+          :pages="mushafPageList"
+          :current-page="currentPage"
+          :section="contentsSection"
+        />
+      </template>
+      <template #right>
+        <ReadingStudyPanelFrame :study-key="studyKey" @close="studyKey = null">
+          <template v-if="studyEnabled" #default="{ surah, ayah }">
+            <LazyStudyContent :verse-key="`${surah}:${ayah}`" variant="panel" hide-header />
+          </template>
+        </ReadingStudyPanelFrame>
+      </template>
 
-      <!-- Surah Content -->
-      <div
-        v-else-if="fetchStatus === 'success' && currentSurah"
-        class="space-y-6"
-      >
-          <!-- Surah Header -->
-          <div id="surah-header" class="flex items-center justify-between border-b border-slate-200 pb-2">
-            <!-- Left: Surah name (clickable to open surah selection) -->
-            <button
-              class="text-left cursor-pointer group"
-              @click="showSurahModal = true"
-            >
-              <div class="flex items-baseline gap-2.5">
-                <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-800 group-hover:text-sand-600 transition-colors">
-                  {{ currentSurah.name_thai }} <span class="font-arabic">({{ currentSurah.name_arabic }})</span>
-                </h2>
-                <svg class="w-4 h-4 text-slate-400 group-hover:text-sand-500 transition-colors" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></svg>
-              </div>
-              <span class="mt-1 text-sm text-slate-400">
-                {{ currentSurah.name_meaning_thai }}
-              </span>
-            </button>
+      <div class="pb-28" :style="contentPadding">
+        <!-- From tablet up the toggle sits in the header -->
+        <div class="px-5 pt-3 md:hidden">
+          <UiSegmented
+            aria-label="รูปแบบการอ่าน"
+            size="md"
+            :model-value="'verse'"
+            :options="[{ value: 'verse', label: 'สองภาษา' }, { value: 'mushaf', label: 'มุศฮัฟ' }]"
+            @update:model-value="$event === 'mushaf' && navigateTo(`/page/${currentPageInfo?.page ?? currentPage}`)"
+          />
+        </div>
 
-            <!-- Right: Surah info + settings -->
-            <div class="flex items-start gap-3 shrink-0">
-              <div class="text-right text-sm text-slate-500">
-                <div class="flex items-center justify-end gap-2">
-                  <span>อายะห์ {{ currentPageInfo?.verseFrom || 1 }}-{{ currentPageInfo?.verseTo || currentSurah.verses_count }}</span>
-                  <span v-if="currentPageInfo" class="text-slate-300">·</span>
-                  <NuxtLink
-                    v-if="currentPageInfo"
-                    :to="`/page/${currentPageInfo.page}`"
-                    class="hover:text-slate-700 underline underline-offset-2"
-                    title="อ่านในมุศฮัฟ"
-                  >
-                    หน้า {{ currentPageInfo.page }}
-                  </NuxtLink>
-                </div>
-                <div class="mt-0.5 text-xs text-slate-400">
-                  {{ currentSurah.revelation_place === "makkiyah" ? "มักกียะฮ์" : "มะดะนียะฮ์" }}
-                  · {{ currentSurah.verses_count }} อายะห์
-                </div>
-              </div>
-            </div>
-          </div>
+        <div v-if="fetchStatus === 'error'" class="px-5 py-12 text-center text-fg-2">
+          เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง
+        </div>
+        <div v-else-if="error" class="px-5 py-12 text-center text-fg-2">
+          {{ error }}
+        </div>
+
+        <template v-else-if="fetchStatus === 'success' && currentSurah">
+          <ReadingSurahCard
+            id="surah-header"
+            class="mx-5 mt-3.5 md:mt-6"
+            :number="currentSurah.id"
+            :name-arabic="currentSurah.name_arabic"
+            :name-thai="currentSurah.name_thai"
+            :meaning="currentSurah.name_meaning_thai"
+            :revelation-place="currentSurah.revelation_place"
+            :verses-count="currentSurah.verses_count"
+            :page-from="mushafPageList[0]?.page"
+            :page-to="mushafPageList[mushafPageList.length - 1]?.page"
+          />
 
           <!-- Load previous Mushaf page (crawlable link; JS loads in place) -->
           <a
             v-if="prevUnloadedPage"
             :href="surahPagePath(surahId, prevUnloadedPage)"
-            class="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 py-2.5 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-700"
+            class="mx-5 mt-4 flex items-center gap-3 rounded-[14px] border border-line px-3.5 py-3 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
             @click.prevent="loadPrevPage"
           >
-            <svg v-if="isLoadingPrev" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6" /></svg>
-            อ่านอายะห์ก่อนหน้า ({{ prevUnloadedPage.verseFrom }}-{{ prevUnloadedPage.verseTo }})
+            <span class="flex flex-1 flex-col gap-0.5">
+              <span class="text-xs text-fg-muted">← ก่อนหน้า · หน้า {{ prevUnloadedPage.page }}</span>
+              <span class="text-sm font-semibold">อายะห์ {{ prevUnloadedPage.verseFrom }}–{{ prevUnloadedPage.verseTo }}</span>
+            </span>
+            <svg v-if="isLoadingPrev" class="size-4 animate-spin text-fg-muted" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
           </a>
 
           <!-- Scroll anchor for first verse -->
           <div id="first-verse" />
 
-          <!-- Verses grouped by Mushaf page; markers drive ?page=N while scrolling -->
-          <template v-for="(group, groupIndex) in loadedPageGroups" :key="group.page?.page ?? 'all'">
-            <div
-              v-if="group.page"
-              :data-mushaf-page="group.page.page"
-              class="flex justify-center"
-              :class="groupIndex === 0 && 'sr-only'"
-            >
-              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
-                หน้า {{ group.page.page }}
-              </span>
-            </div>
-            <ReadingVerseRow
-              v-for="(verse, verseIndex) in group.verses"
-              :key="verse.verseNumber"
-              :verse="verse"
-              :surah-number="currentSurah.id"
-              :surah-name="currentSurah.name_thai"
-              :words="quranStore.getWordsForVerse(verse.verseNumber)"
-              :is-font-loaded="isFontLoaded"
-              :source-id="currentSourceId"
-              :source-name="currentSourceName"
-              :page-number="group.page?.page"
-              :enable-recitation="true"
-              :hide-separator="verseIndex === group.verses.length - 1 && groupIndex < loadedPageGroups.length - 1"
-            />
-          </template>
-
-          <!-- Next Mushaf page: auto-loads near the viewport; plain link for crawlers -->
-          <a
-            v-if="nextUnloadedPage"
-            ref="nextSentinel"
-            :href="surahPagePath(surahId, nextUnloadedPage)"
-            class="flex items-center justify-center gap-2 py-6 text-sm text-slate-400"
-            @click.prevent="loadNextPage"
-          >
-            <svg v-if="isLoadingNext" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-            อายะห์ {{ nextUnloadedPage.verseFrom }}-{{ nextUnloadedPage.verseTo }}
-          </a>
-
-          <!-- End of surah -->
-          <template v-else-if="nextSurah">
-          <a
-            ref="nextSurahCard"
-            :href="`/${nextSurah.id}`"
-            class="group mt-4 flex items-center justify-between rounded-2xl border border-slate-200 px-5 py-4 transition-colors hover:border-slate-300 hover:bg-slate-50"
-            @click="autoNextCountdown !== null && ($event.preventDefault(), autoNextCountdown && playNextSurah())"
-          >
-            <div class="flex flex-col">
-              <span class="text-xs text-slate-400">
-                <template v-if="autoNextCountdown === null">ซูเราะห์ถัดไป</template>
-                <template v-else-if="autoNextCountdown > 0">เล่นซูเราะห์ถัดไปใน {{ autoNextCountdown }} วินาที</template>
-                <template v-else>กำลังเปิดซูเราะห์ถัดไป…</template>
-              </span>
-              <span class="text-base font-semibold text-slate-800">
-                {{ nextSurah.name_thai }} <span class="font-arabic">({{ nextSurah.name_arabic }})</span>
-              </span>
-              <span class="text-sm text-slate-400">{{ nextSurah.name_meaning_thai }}</span>
-            </div>
-            <span class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-white transition-colors group-hover:bg-slate-900">
-              <template v-if="autoNextCountdown">
-                <svg class="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 36 36" fill="none">
-                  <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2.5" class="opacity-25" />
-                  <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" class="animate-countdown-ring" />
-                </svg>
-                <!-- pt-px: IBM Plex Sans Thai's tall ascent sits digits ~0.6px above center -->
-                <span class="pt-px text-xs leading-none font-bold tabular-nums">{{ autoNextCountdown }}</span>
+          <div class="flex flex-col px-2">
+            <template v-for="item in readingItems" :key="item.key">
+              <div
+                v-if="item.kind === 'page'"
+                :data-mushaf-page="item.page"
+                class="mt-4 flex justify-center"
+                :class="item.hidden && 'sr-only'"
+              >
+                <span class="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-fg-muted">หน้า {{ item.page }}</span>
+              </div>
+              <template v-else>
+                <p
+                  v-if="showBismillah && item.verses[0]!.verseNumber === 1"
+                  dir="rtl"
+                  lang="ar"
+                  class="px-3 pt-[18px] pb-1.5 text-center font-arabic text-[26px] leading-[2] text-fg"
+                >
+                  بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                </p>
+                <ReadingAyahBlock
+                  :verses="item.verses"
+                  :surah-number="currentSurah.id"
+                  :surah-name="currentSurah.name_thai"
+                  :get-words="quranStore.getWordsForVerse"
+                  :is-font-loaded="isFontLoaded"
+                  :source-id="currentSourceId"
+                  :source-name="sourceLabel"
+                  :is-mukhtasar="isMukhtasar"
+                  :page-number="item.page"
+                  :study-enabled="studyEnabled"
+                  :study-active="studyKey === `${surahId}:${item.verses[0]!.verseNumber}`"
+                  @study="studyKey = `${surahId}:${$event}`"
+                />
               </template>
-              <svg v-else-if="autoNextCountdown === 0" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-              <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-            </span>
-          </a>
+            </template>
+          </div>
+
+          <nav aria-label="ไปหน้าก่อนหรือถัดไป" class="grid grid-cols-2 gap-2.5 px-5 pt-4">
+            <NuxtLink
+              v-if="prevSurah"
+              :to="`/${prevSurah.id}`"
+              class="col-start-1 flex flex-col gap-0.5 rounded-[14px] border border-line px-3.5 py-3 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span class="text-xs text-fg-muted">← ซูเราะห์ก่อนหน้า</span>
+              <span class="truncate text-sm font-semibold">{{ prevSurah.name_thai }}</span>
+            </NuxtLink>
+
+            <!-- Next Mushaf page: auto-loads near the viewport; plain link for crawlers -->
+            <a
+              v-if="nextUnloadedPage"
+              ref="nextSentinel"
+              :href="surahPagePath(surahId, nextUnloadedPage)"
+              class="col-start-2 flex flex-col items-end gap-0.5 rounded-[14px] bg-fg px-3.5 py-3 text-right text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              @click.prevent="loadNextPage"
+            >
+              <span class="flex items-center gap-1.5 text-xs text-on-dark-muted">
+                <svg v-if="isLoadingNext" class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+                หน้า {{ nextUnloadedPage.page }} →
+              </span>
+              <span class="text-sm font-semibold">อายะห์ {{ nextUnloadedPage.verseFrom }}–{{ nextUnloadedPage.verseTo }}</span>
+            </a>
+
+            <!-- End of surah -->
+            <a
+              v-else-if="nextSurah"
+              ref="nextSurahCard"
+              :href="`/${nextSurah.id}`"
+              class="col-start-2 flex items-center gap-2 rounded-[14px] bg-fg py-3 pr-2.5 pl-3.5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              @click="autoNextCountdown !== null && ($event.preventDefault(), autoNextCountdown && playNextSurah())"
+            >
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="text-xs text-on-dark-muted">
+                  <template v-if="autoNextCountdown === null">ซูเราะห์ถัดไป →</template>
+                  <template v-else-if="autoNextCountdown > 0">เล่นต่อใน {{ autoNextCountdown }} วินาที</template>
+                  <template v-else>กำลังเปิด…</template>
+                </span>
+                <span class="truncate text-sm font-semibold">{{ nextSurah.name_thai }}</span>
+              </span>
+              <span v-if="autoNextCountdown !== null" class="relative flex size-9 shrink-0 items-center justify-center">
+                <template v-if="autoNextCountdown">
+                  <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2.5" class="opacity-25" />
+                    <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" class="animate-countdown-ring" />
+                  </svg>
+                  <!-- pt-px: IBM Plex Sans Thai's tall ascent sits digits ~0.6px above center -->
+                  <span class="pt-px text-xs leading-none font-bold tabular-nums">{{ autoNextCountdown }}</span>
+                </template>
+                <svg v-else class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+              </span>
+            </a>
+          </nav>
           <button
             v-if="autoNextCountdown"
             type="button"
-            class="mx-auto mt-2 block px-3 py-1 text-sm text-slate-400 hover:text-slate-600"
+            class="mx-auto mt-2 flex h-11 items-center px-4 text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
             @click="cancelAutoNext"
           >
             ยกเลิกการเล่นต่อ
           </button>
-          </template>
-        </div>
-    </main>
+        </template>
+      </div>
+    </ReadingReaderShell>
 
     <ClientOnly>
-      <ReadingRecitationPlayerBar />
+      <ReadingRecitationPlayerBar :loop-range="pageLoopRange" />
     </ClientOnly>
 
-    <ReadingSurahSelectionModal
-      :visible="showSurahModal"
-      :current-surah-id="currentSurah?.id"
-      @update:visible="showSurahModal = $event"
-      @select="router.push(`/${$event}`)"
+    <LazyStudySheet v-if="studyEnabled" />
+
+    <LazyGotoGoToSheet
+      v-if="gotoMounted"
+      v-model:open="gotoOpen"
+      :current-surah-id="surahId"
+      :current-page="currentPageInfo?.page ?? currentPage"
+      @navigate="gotoOpen = false"
+    />
+    <LazySettingsReaderSettingsModal
+      v-if="settingsMounted"
+      v-model:visible="settingsOpen"
+      player-settings
+      @open-player-settings="openPlayerSettings"
     />
   </div>
 </template>
