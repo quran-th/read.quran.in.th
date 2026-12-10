@@ -157,6 +157,10 @@ export default defineNuxtConfig({
     // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
     // Unset means the hook refuses every call
     accountHookSecret: '',
+    // Cloudflare Turnstile secret for POST /api/recognize (find the verse by listening); set NUXT_TURNSTILE_SECRET_KEY as a Worker secret. Unset in dev falls back to the always-pass test secret
+    turnstileSecretKey: '',
+    // Hostnames a verse-finder token must have been minted on (comma-separated, NUXT_TURNSTILE_HOSTNAMES); never localhost in production
+    turnstileHostnames: 'read.quran.in.th',
     // IndexNow ownership key, served at /{key}.txt. Unset means no key file (NUXT_INDEXNOW_KEY)
     indexnowKey: '',
     public: {
@@ -166,11 +170,13 @@ export default defineNuxtConfig({
       studyMode: false,
       // quran-og worker that draws link-preview cards (og:image); override with NUXT_PUBLIC_OG_BASE_URL
       ogBaseUrl: 'https://og.quran.in.th',
-      // Cloudflare Turnstile site key for anti-spam on public reports
-      // Override with NUXT_PUBLIC_TURNSTILE_SITE_KEY env var in production
-      turnstileSiteKey: '1x00000000000000000000AA',
+      // One Turnstile widget for the report form (action "report", verified by quran-api) and the verse finder
+      // (action "recognize", verified here). Both Workers hold its secret. Dev uses the always-pass test key
+      turnstileSiteKey: process.env.NODE_ENV === 'development' ? '1x00000000000000000000AA' : '0x4AAAAAAGp9MkRiyfx7PJLh',
       // Thai translation audio in the player (beta); turn off with NUXT_PUBLIC_TRANSLATION_AUDIO=false
       translationAudio: true,
+      // Find the verse by listening; turn off with NUXT_PUBLIC_VERSE_FINDER=false
+      verseFinder: true,
       buildId,
       appVersion,
       commitHash: commitHash(),

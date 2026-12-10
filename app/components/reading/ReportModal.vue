@@ -205,6 +205,7 @@ function renderTurnstile() {
 
   turnstileWidgetId.value = turnstile.render(turnstileContainerRef.value, {
     sitekey: config.public.turnstileSiteKey,
+    action: "report",
     callback: (token: string) => {
       turnstileToken.value = token;
     },
