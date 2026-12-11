@@ -47,6 +47,9 @@ export function stripBismillah(content: string, surahNumber: number, verseNumber
 }
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+/** Marks each Arabic line right-to-left so the ornate brackets and number keep their place when pasted into a left-to-right field */
+const RLM = "\u200F";
+
 export function toArabicDigits(n: number): string {
   return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]!);
 }
@@ -80,7 +83,7 @@ export function ayahTextParts(o: AyahTextOptions): AyahTextParts {
   const { surahNumber: surah, verses } = o;
   const arabic = o.arabic === false
     ? []
-    : verses.map((v) => `${stripBismillah(v.content, surah, v.verseNumber)} ﴿${toArabicDigits(v.verseNumber)}﴾`);
+    : verses.map((v) => `${RLM}${stripBismillah(v.content, surah, v.verseNumber)} \uFD3F${toArabicDigits(v.verseNumber)}\uFD3E${RLM}`);
 
   const notes: string[] = [];
   const translated = o.translation === false ? [] : verses.filter((v) => v.translation?.trim());
@@ -88,7 +91,7 @@ export function ayahTextParts(o: AyahTextOptions): AyahTextParts {
     const text = v.translation.replace(/\s*\(\*(\d+)\*\)/g, (_, n: string) => {
       const note = o.footnotes ? v.footnotes?.find((f) => f.number === Number(n)) : undefined;
       if (!note) return "";
-      notes.push(`[${notes.length + 1}] ${note.text.trim()}`);
+      notes.push(`[${notes.length + 1}] ${note.text.replace(/<[^>]*>/g, "").trim()}`);
       return `[${notes.length}]`;
     }).replace(/\s{2,}/g, " ").trim();
     // A grouped block carries one explanation for the whole run, so only several translations get numbered
@@ -103,7 +106,7 @@ export function ayahTextParts(o: AyahTextOptions): AyahTextParts {
     : [`${o.surahName ? `ซูเราะห์${o.surahName} ` : ""}${range}`, o.sourceName].filter(Boolean).join(" · ");
   const url = o.reference === false ? "" : o.url;
 
-  const text = [arabic.join("\n"), translation.join("\n"), notes.join("\n"), [reference, url].filter(Boolean).join("\n")]
+  const text = [arabic.join("\n"), translation.join("\n"), notes.length ? `------\n${notes.join("\n")}` : "", [reference, url].filter(Boolean).join("\n")]
     .filter(Boolean)
     .join("\n\n");
   return { arabic, translation, notes, reference, url, text };
