@@ -34,8 +34,9 @@ Utility `eq-bars` animates three child `<span>` bars and stops under `prefers-re
 
 Fonts already load through `@nuxt/fonts`: `font-sans` (IBM Plex Sans Thai) for UI, `font-reading` (Sarabun)
 for Thai paragraphs. Arabic keeps the user's font from settings (`QuranWord` / `VerseText` components,
-`useQuranFont`); Amiri Quran in the specs is a stand-in only. Plain Arabic strings (surah name, basmala) use
-`font-arabic`.
+`useQuranFont`); Amiri Quran in the specs is a stand-in only, never used. Surah names use the SurahNameV4 glyph
+with the Arabic name in `sr-only`, never a visible plain-text fallback. Any other plain Arabic string uses `font-arabic`
+(KFGQPC Uthmanic Hafs, no Amiri fallback).
 
 ## Rules
 

@@ -229,7 +229,20 @@ export default defineNuxtConfig({
   ignore: ["tools/**", "**/.omc/**", ".serena/**", ".wrangler/**"],
 
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      // The @font-face rules point at assets.quran.in.th, which refuses localhost; in dev they go through the
+      // /__assets proxy above so the surah-name glyphs and Hafs/IndoPak text fonts render as in production
+      {
+        name: 'dev-assets-font-proxy',
+        apply: 'serve',
+        enforce: 'pre',
+        transform(code: string, id: string) {
+          if (!id.split('?')[0]!.endsWith('.css') || !code.includes('https://assets.quran.in.th/')) return
+          return { code: code.replaceAll('https://assets.quran.in.th/', '/__assets/'), map: null }
+        },
+      },
+    ],
     server: {
       watch: {
         ignored: ["**/tools/**", "**/.omc/**", "**/.serena/**", "**/.output/**", "**/.wrangler/**", "**/.data/**"],
