@@ -67,7 +67,7 @@ watch(
           aria-modal="true"
           aria-label="ตั้งค่าการอ่าน"
           tabindex="-1"
-          class="modal-panel relative flex h-[92dvh] w-full max-w-[480px] flex-col lg:max-w-[920px] overflow-hidden rounded-t-[20px] bg-canvas outline-none md:h-[min(760px,85dvh)] md:rounded-2xl lg:h-auto lg:max-h-[85dvh]"
+          class="modal-panel relative flex max-h-[92dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[20px] bg-canvas outline-none md:max-h-[min(760px,85dvh)] md:rounded-2xl lg:max-h-[85dvh] lg:max-w-[920px] lg:has-[[data-view=source]]:max-w-[560px]"
         >
           <div class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line md:hidden" aria-hidden="true" />
           <SettingsReaderSettingsBody

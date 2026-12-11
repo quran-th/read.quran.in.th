@@ -81,12 +81,12 @@ function onKeydown(e: KeyboardEvent, index: number) {
       <!-- The button is the full 44px target; the painted pill keeps the 24/28/38px look inside it -->
       <span
         v-if="!dark"
-        class="absolute inset-x-0 flex items-center justify-center rounded-[9px] transition-colors"
+        class="absolute inset-x-0 flex items-center justify-center gap-1.5 rounded-[9px] transition-colors"
         :class="[
           size === 'sm' ? 'inset-y-2.5 text-xs' : size === 'lg' ? 'inset-y-[3px] text-sm' : 'inset-y-2 text-[13px]',
           option.value === modelValue ? 'bg-raised font-semibold text-fg shadow-seg' : 'font-medium text-fg-muted',
         ]"
-      >{{ option.label }}</span>
+      ><slot name="icon" :option="option" />{{ option.label }}</span>
       <template v-else>
         {{ option.label }}
       </template>
