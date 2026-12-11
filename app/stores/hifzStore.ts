@@ -29,6 +29,8 @@ export const useHifzStore = defineStore('hifz', () => {
   const focusBlocks = ref<Set<string> | null>(null)
   // A guided session takes page taps on its scoped test, so it can record how each ayah went
   let scopedTapHandler: (() => void) | null = null
+  // Picking a span to listen to (see hifzListenStore) takes page taps before any test does
+  let pickHandler: ((page: number, verseKey: string) => void) | null = null
   /** The block whose translation card or sheet row is under the pointer, drawn a shade deeper on the page */
   const hoveredBlock = ref<string | null>(null)
 
@@ -93,6 +95,10 @@ export const useHifzStore = defineStore('hifz', () => {
    * shown starts over from there. Revealing the last ayah ends the test.
    */
   function tapAyah(page: number, verseKey: string) {
+    if (pickHandler) {
+      pickHandler(page, verseKey)
+      return
+    }
     const index = slotIndex(page, verseKey)
     if (test.value?.scoped) {
       if (index >= test.value.hiddenFrom) scopedTapHandler?.()
@@ -156,6 +162,10 @@ export const useHifzStore = defineStore('hifz', () => {
     scopedTapHandler = handler
   }
 
+  function setPickHandler(handler: ((page: number, verseKey: string) => void) | null) {
+    pickHandler = handler
+  }
+
   function blockSlots(page: number, block: HifzBlock) {
     return block.ayah_keys.map(key => `${page}|${key}`)
   }
@@ -204,6 +214,7 @@ export const useHifzStore = defineStore('hifz', () => {
     startScoped,
     revealNext,
     setScopedTapHandler,
+    setPickHandler,
     pressEye,
     testAll,
     clearTests,

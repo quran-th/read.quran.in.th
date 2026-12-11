@@ -34,6 +34,12 @@ export const SHARE_PRESETS: SharePreset[] = [
   { id: 'despair', background: { base: '#0b0c0f', blobs: ['#1a1d24', '#121418', '#22262e', '#08090b'] }, text: '#c9ccd3' },
 ]
 
+/** The share card's mesh as CSS, for previews and cards drawn in the page rather than on canvas */
+export function meshCss(bg: ShareCardBackground) {
+  const [a, b, c, d] = bg.blobs
+  return `radial-gradient(circle at 15% 15%, ${a}, transparent 60%), radial-gradient(circle at 95% 45%, ${b}, transparent 60%), radial-gradient(circle at 20% 85%, ${c}, transparent 60%), radial-gradient(circle at 85% 100%, ${d ?? c}, transparent 60%), ${bg.base}`
+}
+
 export const SHARE_PRESET_IDS = new Set(SHARE_PRESETS.map((p) => p.id))
 const HEX = /^[0-9a-f]{6}$/i
 

@@ -50,7 +50,7 @@ watch([currentPageVerseKeys, selectedSourceId], () => {
 
 const getSurahName = (surahNumber: number) => {
   const surah = quranStore.surahs.find((s) => s.id === surahNumber);
-  return surah ? surah.name_simple : "";
+  return surah ? surah.name_thai : "";
 };
 
 const getWordsForVerse = (surahNumber: number, verseNumber: number) => {

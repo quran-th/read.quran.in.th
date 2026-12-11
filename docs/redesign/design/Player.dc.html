@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แถบเสียงอ่าน — แบบนีออน</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.eq span{transform-origin:bottom;animation:eq .9s ease-in-out infinite}
+.eq span:nth-child(2){animation-delay:-.3s}
+.eq span:nth-child(3){animation-delay:-.6s}
+@media (prefers-reduced-motion:reduce){.eq span{animation:none}}
+</style>
+</helmet>
+<div style="width:390px; min-height:1340px; box-sizing:border-box; padding:24px 16px 32px; background:#FFFFFF; font-family:'IBM Plex Sans Thai',sans-serif; color:#111418; display:flex; flex-direction:column; gap:24px">
+
+  <h1 style="margin:0; font-size:20px; font-weight:700">แถบเสียงอ่าน · แบบนีออน</h1>
+
+  <section style="display:flex; flex-direction:column; gap:8px">
+    <h2 style="margin:0; font-size:13px; font-weight:600; color:#6B6B70">แบบปัจจุบัน</h2>
+    <div style="display:flex; align-items:center; gap:12px; padding:8px 8px 8px 16px; border-radius:14px; background:#111418; color:#FFFFFF">
+      <span style="flex:1; display:flex; flex-direction:column; line-height:1.4"><span style="font-size:14px; font-weight:600">อัล-บะเกาะเราะฮ์ · 2:2</span><span style="font-size:12px; color:#A1A1A6">มิชารี อัล-อะฟาซี</span></span>
+      <button aria-label="หยุดชั่วคราว" style="width:40px; height:40px; border-radius:50%; border:0; background:#FFFFFF; color:#111418; display:flex; align-items:center; justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></button>
+    </div>
+  </section>
+
+  <section style="display:flex; flex-direction:column; gap:8px">
+    <h2 style="margin:0; font-size:13px; font-weight:600; color:#6B6B70">A: นีออน · กำลังเล่น (หน้าแรก)</h2>
+    <div style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; padding:8px 8px 10px 14px; border-radius:14px; background:#111418; color:#FFFFFF">
+      <span class="eq" aria-hidden="true" style="display:flex; align-items:flex-end; gap:2px; height:16px"><span style="width:3px; height:16px; border-radius:1px; background:{{neon}}"></span><span style="width:3px; height:16px; border-radius:1px; background:{{neon}}"></span><span style="width:3px; height:16px; border-radius:1px; background:{{neon}}"></span></span>
+      <span style="flex:1; display:flex; flex-direction:column; line-height:1.4"><span style="font-size:14px; font-weight:600">อัล-บะเกาะเราะฮ์ <span style="font-weight:400; color:#A1A1A6">วัวตัวหนึ่ง</span></span><span style="grid-column:2; min-width:0; font-size:12px; color:#A1A1A6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><span style="color:{{neon}}; font-weight:600">อายะห์ 2</span> · มิชารี อัล-อะฟาซี</span></span>
+      <button aria-label="ตั้งค่าเสียงอ่าน" style="width:40px; height:40px; flex-shrink:0; border:0; border-radius:50%; background:transparent; color:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button>
+      <button aria-label="หยุดชั่วคราว" style="width:40px; height:40px; border-radius:50%; border:0; background:{{neon}}; color:#111418; display:flex; align-items:center; justify-content:center; box-shadow:0 0 16px {{glow}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></button>
+      <span role="img" aria-label="เล่นไปแล้ว 0:14 จาก 0:38" style="position:absolute; left:14px; right:14px; bottom:4px; height:2px; border-radius:1px; background:rgba(255,255,255,0.15)"><span style="display:block; width:37%; height:2px; border-radius:1px; background:{{neon}}"></span></span>
+    </div>
+  </section>
+
+  <section style="display:flex; flex-direction:column; gap:8px">
+    <h2 style="margin:0; font-size:13px; font-weight:600; color:#6B6B70">A: นีออน · หยุดชั่วคราว</h2>
+    <div style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; padding:8px 8px 10px 14px; border-radius:14px; background:#111418; color:#FFFFFF">
+      <span aria-hidden="true" style="display:flex; align-items:flex-end; gap:2px; height:16px"><span style="width:3px; height:6px; border-radius:1px; background:#6B6B70"></span><span style="width:3px; height:6px; border-radius:1px; background:#6B6B70"></span><span style="width:3px; height:6px; border-radius:1px; background:#6B6B70"></span></span>
+      <span style="flex:1; display:flex; flex-direction:column; line-height:1.4"><span style="font-size:14px; font-weight:600">อัล-บะเกาะเราะฮ์ <span style="font-weight:400; color:#A1A1A6">วัวตัวหนึ่ง</span></span><span style="min-width:0; font-size:12px; color:#A1A1A6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><span style="color:#D4D4D8; font-weight:600">อายะห์ 2</span> · มิชารี อัล-อะฟาซี</span></span>
+      <button aria-label="ตั้งค่าเสียงอ่าน" style="width:40px; height:40px; flex-shrink:0; border:0; border-radius:50%; background:transparent; color:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button>
+      <button aria-label="เล่นต่อ" style="width:40px; height:40px; border-radius:50%; border:0; background:#FFFFFF; color:#111418; display:flex; align-items:center; justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button>
+      <span role="img" aria-label="เล่นไปแล้ว 0:14 จาก 0:38" style="position:absolute; left:14px; right:14px; bottom:4px; height:2px; border-radius:1px; background:rgba(255,255,255,0.15)"><span style="display:block; width:37%; height:2px; border-radius:1px; background:#A1A1A6"></span></span>
+    </div>
+  </section>
+
+  <section style="display:flex; flex-direction:column; gap:8px">
+    <h2 style="margin:0; font-size:13px; font-weight:600; color:#6B6B70">B: นีออน · กำลังเล่น (หน้าอ่าน)</h2>
+    <div style="background:#111418; color:#FFFFFF; padding:10px 8px 10px 14px; border-radius:14px">
+      <div style="display:flex; align-items:center; gap:8px">
+        <span style="flex:1; min-width:0; display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:10px; line-height:1.4">
+          <span class="eq" aria-hidden="true" style="grid-column:1; grid-row:1 / span 3; display:flex; align-items:flex-end; gap:2px; height:12px; margin-top:5px"><span style="width:2px; height:12px; border-radius:1px; background:{{neon}}"></span><span style="width:2px; height:12px; border-radius:1px; background:{{neon}}"></span><span style="width:2px; height:12px; border-radius:1px; background:{{neon}}"></span></span><span style="grid-column:2; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">อัล-บะเกาะเราะฮ์ <span style="font-weight:400; color:#A1A1A6">วัวตัวหนึ่ง</span></span>
+          <span style="grid-column:2; min-width:0; font-size:12px; color:#A1A1A6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis"><span style="color:{{neon}}; font-weight:600">อายะห์ 2</span> · มิชารี อัล-อะฟาซี</span>
+        </span>
+        <button aria-label="อายะห์ก่อนหน้า" style="width:40px; height:40px; flex-shrink:0; border:0; background:transparent; color:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6h2v12H6z"></path></svg></button>
+        <button aria-label="หยุดชั่วคราว" style="width:44px; height:44px; flex-shrink:0; border:0; border-radius:50%; background:{{neon}}; color:#111418; display:flex; align-items:center; justify-content:center; box-shadow:0 0 16px {{glow}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></button>
+        <button aria-label="อายะห์ถัดไป" style="width:40px; height:40px; flex-shrink:0; border:0; background:transparent; color:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6v12l9-6zM16 6h2v12h-2z"></path></svg></button>
+        <button aria-label="ตั้งค่าเสียงอ่าน" style="width:40px; height:40px; flex-shrink:0; border:0; border-radius:50%; background:transparent; color:#FFFFFF; display:flex; align-items:center; justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button>
+      </div>
+      
+      
+      <div style="display:flex; align-items:center; gap:10px; margin-top:6px; padding-right:6px; font-size:11px; color:#A1A1A6; font-variant-numeric:tabular-nums"><span>0:14</span><div role="img" aria-label="เล่นไปแล้ว 0:14 จาก 0:38" style="flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,0.15)"><div style="width:37%; height:4px; border-radius:2px; background:{{neon}}; box-shadow:0 0 8px {{glow}}"></div></div><span>0:38</span>
+        
+        
+        
+      </div>
+    </div>
+  </section>
+<section style="display:flex; flex-direction:column; gap:8px">
+    <h2 style="margin:0; font-size:13px; font-weight:600; color:#6B6B70">นีออน · ตั้งค่าเสียงอ่าน (แตะปุ่มตั้งค่าบนแถบ)</h2>
+    <div role="dialog" aria-label="ตั้งค่าเสียงอ่าน" style="background:#111418; color:#FFFFFF; border-radius:18px; padding:8px 16px 8px; display:flex; flex-direction:column">
+      <div aria-hidden="true" style="width:36px; height:4px; border-radius:2px; background:rgba(255,255,255,0.25); margin:0 auto 4px"></div>
+      <div style="display:flex; align-items:center; min-height:44px">
+        <span style="flex:1; font-size:16px; font-weight:700">ตั้งค่าเสียงอ่าน</span>
+        <button aria-label="ปิด" style="width:44px; height:44px; margin-right:-10px; border:0; background:transparent; color:#A1A1A6; display:flex; align-items:center; justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      </div>
+      <button style="display:flex; align-items:center; gap:8px; min-height:52px; border:0; border-bottom:1px solid rgba(255,255,255,0.1); background:transparent; color:#FFFFFF; padding:0; text-align:left">
+        <span style="flex:1; font-size:14px">ผู้อ่าน</span><span style="font-size:14px; color:#A1A1A6">มิชารี อัล-อะฟาซี</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A1A1A6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+      </button>
+      <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px">
+        <span style="font-size:14px">ความเร็ว</span>
+        <div role="radiogroup" aria-label="ความเร็ว" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; padding:4px; background:rgba(255,255,255,0.08); border-radius:10px">
+          <sc-for list="{{speeds}}" as="o" hint-placeholder-count="5">
+            <sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><button role="radio" aria-checked="true" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:{{neon}}; color:#111418; font-size:13px; font-weight:700">{{o.label}}</button></sc-if>
+            <sc-if value="{{o.off}}" hint-placeholder-val="{{ true }}"><button role="radio" aria-checked="false" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:transparent; color:#D4D4D8; font-size:13px">{{o.label}}</button></sc-if>
+          </sc-for>
+        </div>
+      </div>
+      <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px">
+        <span style="font-size:14px">ทวนแต่ละอายะห์</span>
+        <div role="radiogroup" aria-label="ทวนแต่ละอายะห์" style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; padding:4px; background:rgba(255,255,255,0.08); border-radius:10px">
+          <sc-for list="{{reps}}" as="o" hint-placeholder-count="4">
+            <sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><button role="radio" aria-checked="true" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:{{neon}}; color:#111418; font-size:13px; font-weight:700">{{o.label}}</button></sc-if>
+            <sc-if value="{{o.off}}" hint-placeholder-val="{{ true }}"><button role="radio" aria-checked="false" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:transparent; color:#D4D4D8; font-size:13px">{{o.label}}</button></sc-if>
+          </sc-for>
+        </div>
+      </div>
+      <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px">
+        <span style="font-size:14px">เล่นวน</span>
+        <div role="radiogroup" aria-label="เล่นวน" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; padding:4px; background:rgba(255,255,255,0.08); border-radius:10px">
+          <sc-for list="{{loops}}" as="o" hint-placeholder-count="3">
+            <sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><button role="radio" aria-checked="true" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:{{neon}}; color:#111418; font-size:13px; font-weight:700">{{o.label}}</button></sc-if>
+            <sc-if value="{{o.off}}" hint-placeholder-val="{{ true }}"><button role="radio" aria-checked="false" onClick="{{o.pick}}" style="height:36px; border:0; border-radius:8px; background:transparent; color:#D4D4D8; font-size:13px">{{o.label}}</button></sc-if>
+          </sc-for>
+        </div>
+      </div>
+      <sc-for list="{{switches}}" as="g" hint-placeholder-count="2">
+        <div style="display:flex; align-items:center; gap:12px; min-height:60px; border-bottom:{{g.line}}">
+          <span style="flex:1; display:flex; flex-direction:column; line-height:1.45"><span style="font-size:14px">{{g.t}}</span><span style="font-size:12px; color:#A1A1A6">{{g.sub}}</span></span>
+          <sc-if value="{{g.on}}" hint-placeholder-val="{{ true }}"><button role="switch" aria-checked="true" aria-label="{{g.t}}" onClick="{{g.flip}}" style="width:48px; height:28px; flex-shrink:0; border-radius:999px; border:0; background:{{neon}}; position:relative; padding:0"><span style="position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; background:#111418"></span></button></sc-if>
+          <sc-if value="{{g.off}}" hint-placeholder-val="{{ false }}"><button role="switch" aria-checked="false" aria-label="{{g.t}}" onClick="{{g.flip}}" style="width:48px; height:28px; flex-shrink:0; border-radius:999px; border:0; background:rgba(255,255,255,0.2); position:relative; padding:0"><span style="position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#FFFFFF"></span></button></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"neon":{"editor":"color","default":"#3DFF8B"},"$preview":{"width":390,"height":1340}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { speed: '1', rep: '1', loop: 'off', thai: false, follow: true }; }
+  renderVals() {
+    const neon = this.props.neon ?? '#3DFF8B';
+    const s = this.state;
+    const seg = (key, opts) => opts.map(([id, label]) => ({ label, on: s[key] === id, off: s[key] !== id, pick: () => this.setState({ [key]: id }) }));
+    const sw = [
+      ['thai', 'เสียงอ่านคำอธิบายภาษาไทย', 'ฟังอัล-มุคตะศ็อรต่อจากแต่ละอายะห์'],
+      ['follow', 'เลื่อนหน้าตามเสียงอ่าน', 'อายะห์ที่กำลังฟังอยู่บนจอเสมอ']
+    ].map(([key, t, sub], i, arr) => ({ t, sub, on: !!s[key], off: !s[key], line: i < arr.length - 1 ? '1px solid rgba(255,255,255,0.1)' : '0', flip: () => this.setState({ [key]: !s[key] }) }));
+    return {
+      neon, glow: neon + '73',
+      speeds: seg('speed', [['0.75', '0.75×'], ['1', '1×'], ['1.25', '1.25×'], ['1.5', '1.5×'], ['2', '2×']]),
+      reps: seg('rep', [['1', 'ไม่ทวน'], ['2', '2 ครั้ง'], ['3', '3 ครั้ง'], ['5', '5 ครั้ง']]),
+      loops: seg('loop', [['off', 'ไม่วน'], ['range', 'ช่วง 1–5'], ['surah', 'ทั้งซูเราะห์']]),
+      switches: sw
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -428,7 +428,7 @@ onUnmounted(() => {
       leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
       leave-to-class="-translate-y-2 opacity-0"
     >
-      <div v-if="hifz.test && !layerHidden && !guide.active" class="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center md:top-16">
+      <div v-if="hifz.test && !layerHidden && !guide.active" class="pointer-events-none fixed inset-x-0 top-[calc(var(--reader-top,0px)_+_12px)] z-30 flex justify-center">
         <button
           type="button"
           class="pointer-events-auto flex h-10 cursor-pointer items-center gap-2 rounded-full bg-paper-pill pr-4 pl-3 text-sm font-medium text-ink shadow-menu hover:bg-paper-tint"

@@ -29,7 +29,7 @@ const FEATURES: Record<Site, RegExp> = {
 }
 
 const SCREENS: Record<Site, readonly string[]> = {
-  read: ['home', 'surah', 'ayah', 'page', 'library', 'settings', 'other'],
+  read: ['home', 'surah', 'ayah', 'page', 'library', 'search', 'topics', 'settings', 'other'],
   home: ['home'],
   learn: ['learn', 'course', 'lesson', 'drill', 'account', 'other'],
 }

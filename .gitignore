@@ -31,3 +31,4 @@ logs
 
 # Local feature video render tool
 tools/feature-video
+.serena/

@@ -1,89 +1,71 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
 import { closeOverlay, feature, screen } from "~/composables/useTrack";
 
+const { openSearch } = useSearchOverlay();
+const { openLibrary } = useLibraryDrawer();
 const showSettingsModal = ref(false);
-const showLibrary = ref(false);
+// Mounted on first open so the page carries one settings modal, not one per header
+const settingsMounted = ref(false);
 
 watch(showSettingsModal, (open) => {
   if (!open) return closeOverlay();
+  settingsMounted.value = true;
   feature("settings");
   screen("settings");
 });
-watch(showLibrary, (open) => {
-  if (!open) return closeOverlay();
-  feature("library");
-  screen("library");
-});
 
-function openSettings() {
-  showSettingsModal.value = true;
-}
+const links = [
+  { to: "/", label: "อ่าน" },
+  { to: "/topics", label: "หัวข้อเนื้อหา" },
+  { to: "/library", label: "คลังของฉัน" },
+];
 </script>
 
 <template>
-  <header
-    class="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/60"
-  >
-    <div
-      class="container flex h-16 max-w-screen-2xl items-center px-4 md:px-8 mx-auto"
-    >
-      <NuxtLink class="flex items-center space-x-2" to="/">
-        <img src="/favicon.svg" alt="" class="size-8">
-        <span class="text-lg font-bold tracking-tight text-slate-900">
-          อัลกุรอานแปลไทย
-        </span>
+  <header class="sticky top-0 z-50 w-full border-b border-line bg-canvas font-sans text-fg">
+    <div class="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-6 lg:gap-6 lg:px-8">
+      <NuxtLink to="/" class="flex h-11 shrink-0 items-center gap-2.5 text-[17px] font-bold tracking-[-0.01em] focus-visible:outline-2 focus-visible:outline-accent">
+        <UiLogo :size="24" />
+        อัลกุรอานแปลไทย
       </NuxtLink>
-      <nav
-        class="ml-6 hidden items-center space-x-6 text-sm font-medium md:flex"
-      >
-        <NuxtLink
-          class="text-slate-600 transition-colors hover:text-slate-900"
-          to="/"
-        >
-          ซูเราะห์
+
+      <nav aria-label="เมนูหลัก" class="flex items-center gap-1 self-stretch">
+        <NuxtLink v-for="link in links" :key="link.to" v-slot="{ href, navigate, isActive }" :to="link.to" custom>
+          <a
+            :href="href"
+            :aria-haspopup="link.to === '/library' ? 'dialog' : undefined"
+            :aria-current="isActive ? 'page' : undefined"
+            class="relative inline-flex h-full items-center px-3.5 text-[15px] text-fg-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-[3px] after:rounded-t-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:px-4 lg:after:inset-x-4"
+            :class="isActive && '!text-fg font-semibold after:opacity-100'"
+            @click="link.to === '/library' ? openLibrary($event) : navigate($event)"
+          >
+            {{ link.label }}
+          </a>
         </NuxtLink>
       </nav>
 
       <div class="ml-auto flex items-center gap-2">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[0.85rem] font-semibold text-slate-600 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.97]"
-          title="ตั้งค่าการอ่าน"
-          @click="openSettings"
+        <a
+          href="/search"
+          aria-haspopup="dialog"
+          class="flex h-11 w-[260px] items-center gap-2.5 rounded-full bg-surface-2 px-4 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent max-lg:hidden xl:w-[320px]"
+          @click="openSearch"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="h-4 w-4 shrink-0"
-          >
-            <path
-              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
-            />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <span>ตั้งค่า</span>
-        </button>
-        <button
-          type="button"
-          aria-label="คลังของฉัน"
-          title="คลังของฉัน"
-          class="inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.97]"
-          @click="showLibrary = true"
-        >
-          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
-        </button>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span class="truncate">ค้นหาซูเราะห์ หรือพิมพ์ 2:255</span>
+        </a>
+        <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="lg:hidden" @click="openSearch()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        </UiIconButton>
+        <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettingsModal = true">
+          <UiSettingsIcon class="text-[19px] text-fg" />
+        </UiIconButton>
+        <UiIconButton aria-label="คลังของฉัน" href="/library" aria-haspopup="dialog" class="max-lg:hidden" @click="openLibrary">
+          <UiLibraryIcon class="text-[19px]" />
+        </UiIconButton>
       </div>
     </div>
 
-    <SettingsReaderSettingsModal v-model:visible="showSettingsModal" />
-    <ReadingLibraryPanel :open="showLibrary" @close="showLibrary = false" />
+    <LazySettingsReaderSettingsModal v-if="settingsMounted" v-model:visible="showSettingsModal" />
   </header>
 </template>

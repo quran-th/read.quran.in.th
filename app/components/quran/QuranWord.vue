@@ -63,11 +63,12 @@ const hifzClasses = computed(() => {
     v-if="word.char_type_name !== 'pause'"
     class="quran-word transition-colors duration-150"
     :class="[
-      { 'bg-amber-100 text-amber-900': isRecitationActive, 'ayah-glow': isGlowing, 'text-[#22c55e]': isSelected && !isRecitationActive && !isGlowing && !isUnderTest },
+      { 'bg-amber-100 text-amber-900 dark:bg-amber-300/15 dark:text-amber-100': isRecitationActive, 'ayah-glow': isGlowing, 'text-[#22c55e]': isSelected && !isRecitationActive && !isGlowing && !isUnderTest },
       hifzClasses ?? 'rounded-md',
       isUnderTest ? 'cursor-pointer' : 'cursor-default',
     ]"
     :data-hifz-block="hifzBlock?.id"
+    :data-end="word.char_type_name === 'end' || undefined"
   >
     <!-- QCF glyph fonts: V1, V2, Tajweed V4 -->
     <QuranGlyphWord

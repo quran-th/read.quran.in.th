@@ -29,14 +29,23 @@ export default defineNuxtConfig({
     cloudflare: {
       deployConfig: true,
       nodeCompat: true
-    }
+    },
+
+    // assets.quran.in.th only allows read.quran.in.th to load fonts cross-origin; locally, run with
+    // NUXT_PUBLIC_ASSETS_BASE_URL=/__assets so QCF page fonts come through this same-origin proxy
+    devProxy: {
+      '/__assets': { target: 'https://assets.quran.in.th', changeOrigin: true },
+    },
   },
 
   // Surah reader lives at /1…/114 (+ /N/{ayah}); enumerated so ISR never
   // covers /api, /page or static assets
-  routeRules: {
+  // Not in dev: the dev server would keep serving cached HTML from before an edit
+  routeRules: process.env.NODE_ENV === 'development' ? {} : {
     // Crawlers enter here; cached so each visit doesn't hit the API for the surah list
     '/': { isr: 3600 },
+    '/topics': { isr: 3600 },
+    '/about': { isr: 3600 },
     ...Object.fromEntries(
       Array.from({ length: 114 }, (_, i) => i + 1).flatMap((id) => [
         [`/${id}`, { isr: 3600 }],
@@ -148,18 +157,26 @@ export default defineNuxtConfig({
     // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
     // Unset means the hook refuses every call
     accountHookSecret: '',
+    // Cloudflare Turnstile secret for POST /api/recognize (find the verse by listening); set NUXT_TURNSTILE_SECRET_KEY as a Worker secret. Unset in dev falls back to the always-pass test secret
+    turnstileSecretKey: '',
+    // Hostnames a verse-finder token must have been minted on (comma-separated, NUXT_TURNSTILE_HOSTNAMES); never localhost in production
+    turnstileHostnames: 'read.quran.in.th',
     // IndexNow ownership key, served at /{key}.txt. Unset means no key file (NUXT_INDEXNOW_KEY)
     indexnowKey: '',
     public: {
       // Override with NUXT_PUBLIC_ASSETS_BASE_URL env var in production
       assetsBaseUrl: 'https://assets.quran.in.th',
+      // Ayah study sheet/panel; stays off until its content is approved (NUXT_PUBLIC_STUDY_MODE)
+      studyMode: false,
       // quran-og worker that draws link-preview cards (og:image); override with NUXT_PUBLIC_OG_BASE_URL
       ogBaseUrl: 'https://og.quran.in.th',
-      // Cloudflare Turnstile site key for anti-spam on public reports
-      // Override with NUXT_PUBLIC_TURNSTILE_SITE_KEY env var in production
-      turnstileSiteKey: '1x00000000000000000000AA',
+      // One Turnstile widget for the report form (action "report", verified by quran-api) and the verse finder
+      // (action "recognize", verified here). Both Workers hold its secret. Dev uses the always-pass test key
+      turnstileSiteKey: process.env.NODE_ENV === 'development' ? '1x00000000000000000000AA' : '0x4AAAAAAGp9MkRiyfx7PJLh',
       // Thai translation audio in the player (beta); turn off with NUXT_PUBLIC_TRANSLATION_AUDIO=false
       translationAudio: true,
+      // Find the verse by listening; turn off with NUXT_PUBLIC_VERSE_FINDER=false
+      verseFinder: true,
       buildId,
       appVersion,
       commitHash: commitHash(),
@@ -188,7 +205,6 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#3d3d3d' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
         { name: 'apple-mobile-web-app-title', content: 'อัลกุรอาน' },
@@ -212,7 +228,20 @@ export default defineNuxtConfig({
   ignore: ["tools/**", "**/.omc/**", ".serena/**", ".wrangler/**"],
 
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      // The @font-face rules point at assets.quran.in.th, which refuses localhost; in dev they go through the
+      // /__assets proxy above so the surah-name glyphs and Hafs/IndoPak text fonts render as in production
+      {
+        name: 'dev-assets-font-proxy',
+        apply: 'serve',
+        enforce: 'pre',
+        transform(code: string, id: string) {
+          if (!id.split('?')[0]!.endsWith('.css') || !code.includes('https://assets.quran.in.th/')) return
+          return { code: code.replaceAll('https://assets.quran.in.th/', '/__assets/'), map: null }
+        },
+      },
+    ],
     server: {
       watch: {
         ignored: ["**/tools/**", "**/.omc/**", "**/.serena/**", "**/.output/**", "**/.wrangler/**", "**/.data/**"],

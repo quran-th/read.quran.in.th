@@ -57,7 +57,7 @@ function localNumber(footnoteNumber: number | undefined): number | null {
       <span class="shrink-0 font-semibold tabular-nums text-sage-600" :style="{ minWidth: numberWidth }">{{ verse.verseNumber }}.</span>
       <span>
         <template v-for="(segment, i) in verse.thaiSegments" :key="i">
-          <template v-if="segment.type === 'text'">{{ segment.content }}</template>
+          <ThaiText v-if="segment.type === 'text'" :text="segment.content" />
           <sup
             v-else-if="localNumber(segment.footnoteNumber) !== null"
             class="ml-px text-[0.68em] font-semibold text-sage-600"

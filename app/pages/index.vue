@@ -1,58 +1,119 @@
-<template>
-  <div class="container mx-auto max-w-screen-2xl px-4 py-8">
-    <div class="mb-8 space-y-2 text-center">
-      <h1 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-        อัลกุรอานแปลไทย
-      </h1>
-      <p class="text-lg text-slate-600">ศึกษาอัลกุรอานพร้อมคำแปลภาษาไทย</p>
-    </div>
-
-    <div class="mb-8 flex justify-center space-x-2">
-      <button
-        :class="activeTab === 'surah'
-          ? 'bg-stone-900 text-white shadow hover:bg-stone-900/90'
-          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
-        class="inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors"
-        @click="activeTab = 'surah'"
-      >
-        ซูเราะห์
-      </button>
-      <button
-        :class="activeTab === 'juz'
-          ? 'bg-stone-900 text-white shadow hover:bg-stone-900/90'
-          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
-        class="inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors"
-        @click="activeTab = 'juz'"
-      >
-        ญุซ
-      </button>
-    </div>
-
-    <ReadingSurahList v-if="activeTab === 'surah'" />
-    <ReadingJuzList v-else />
-  </div>
-</template>
-
 <script setup lang="ts">
-import type { Surah } from '~/stores/quranStore'
-import { useQuranStore } from '~/stores/quranStore'
+import { feature, screen, closeOverlay } from "~/composables/useTrack";
 
-const activeTab = ref<'surah' | 'juz'>('surah')
+definePageMeta({ bottomNav: true });
 
-// Server-rendered so crawlers find a link to every surah; the list used to load only in the browser
-const apiFetch = useQuranApiFetch()
-const quranStore = useQuranStore()
-const { data: surahsData } = await useAsyncData('all-surahs', () =>
-  apiFetch<{ success: boolean; data: Surah[] }>('/surahs'),
-)
-if (surahsData.value?.success && quranStore.surahs.length === 0) {
-  quranStore.surahs = surahsData.value.data
-}
+const surahs = await useSurahs();
+const { openSearch } = useSearchOverlay();
+const { openLibrary } = useLibraryDrawer();
+
+const tab = ref<string | number>("surah");
+const tabs = [
+  { value: "surah", label: "ซูเราะห์" },
+  { value: "juz", label: "ญุซ" },
+  { value: "topic", label: "หัวข้อเนื้อหา" },
+];
+
+const juzRows = computed(() =>
+  JUZ_STARTS.map((start, i) => {
+    const surah = surahs.value.find((s) => s.id === start.surah);
+    return {
+      number: i + 1,
+      to: juzPath(i + 1),
+      start: `${surah?.name_thai ?? ""} ${start.surah}:${start.ayah}`.trim(),
+    };
+  }),
+);
+
+const fatihahPlay = "/1?play";
+
+const showSettings = ref(false);
+// Mounted on first open: AppHeader holds the desktop modal, this page the mobile one
+const settingsMounted = ref(false);
+watch(showSettings, (open) => {
+  if (!open) return closeOverlay();
+  settingsMounted.value = true;
+  feature("settings");
+  screen("settings");
+});
 
 useSeoMeta({
-  title: 'อัลกุรอาน - อัลกุรอานพร้อมคำแปลภาษาไทย',
-  ogTitle: 'อัลกุรอานแปลไทย',
-  description: 'ศึกษาความหมายอัลกุรอานภาษาไทย ด้วยแหล่งคำแปลที่หลากหลาย',
-  ogDescription: 'ศึกษาความหมายอัลกุรอานภาษาไทย ด้วยแหล่งคำแปลที่หลากหลาย',
-})
+  title: "อัลกุรอาน - อัลกุรอานพร้อมคำแปลภาษาไทย",
+  ogTitle: "อัลกุรอานแปลไทย",
+  description: "ศึกษาความหมายอัลกุรอานภาษาไทย ด้วยแหล่งคำแปลที่หลากหลาย",
+  ogDescription: "ศึกษาความหมายอัลกุรอานภาษาไทย ด้วยแหล่งคำแปลที่หลากหลาย",
+});
 </script>
+
+<template>
+  <div class="mx-auto flex flex-col bg-canvas pb-6 text-fg md:max-w-[760px] lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(300px,360px)_1fr] lg:items-start lg:gap-10 lg:px-8 lg:pt-8 lg:pb-12">
+    <header class="flex items-center gap-1 pb-1.5 pl-5 pr-3 pt-3.5 md:hidden">
+      <NuxtLink to="/" class="flex h-11 flex-1 items-center gap-2 text-[17px] font-bold tracking-[-0.01em] focus-visible:outline-2 focus-visible:outline-accent">
+        <UiLogo :size="22" />
+        อัลกุรอานแปลไทย
+      </NuxtLink>
+      <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" @click="openSearch()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </UiIconButton>
+      <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettings = true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+      </UiIconButton>
+      <UiIconButton aria-label="คลังของฉัน" href="/library" aria-haspopup="dialog" @click="openLibrary">
+        <UiLibraryIcon class="text-[19px]" />
+      </UiIconButton>
+    </header>
+
+
+    <h1 class="sr-only">อัลกุรอานแปลไทย</h1>
+
+    <HomeModeCards class="lg:hidden" />
+
+    <aside class="flex flex-col">
+      <HomeContinueCard />
+      <HomeSuggestedChips :surahs="surahs" />
+      <HomeShortcuts class="lg:order-1" />
+      <HomeAyahOfDay />
+      <NuxtLink :to="fatihahPlay" class="mt-5 hidden flex-col gap-0.5 rounded-2xl bg-surface px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-accent lg:order-1 lg:flex">
+        <span class="text-[15px] font-semibold text-fg">ฟังเสียงอ่าน</span>
+        <span class="text-[13px] leading-relaxed text-fg-muted">เริ่มฟังอัล-ฟาติฮะฮ์ ทีละอายะห์ พร้อมคำอธิบายภาษาไทย</span>
+      </NuxtLink>
+      <div class="hidden lg:order-1 lg:block">
+        <HomeRecentList />
+      </div>
+    </aside>
+
+    <div class="flex min-w-0 flex-col">
+      <HomeModeCards class="hidden lg:block" />
+      <div class="px-5 pb-1 pt-6 lg:px-0 lg:pt-0 lg:pb-2 md:max-w-md">
+        <UiSegmented v-model="tab" :options="tabs" aria-label="เรียกดู" size="lg" id-prefix="home" />
+      </div>
+
+      <ul v-if="tab === 'surah'" :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="m-0 list-none px-5 md:grid md:grid-cols-2 md:gap-x-8 lg:gap-x-10 lg:px-0">
+        <BrowseSurahRow v-for="s in surahs" :key="s.id" :surah="s" />
+      </ul>
+
+      <ul v-else-if="tab === 'juz'" :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="m-0 list-none px-5 md:grid md:grid-cols-2 md:gap-x-8 lg:gap-x-10 lg:px-0">
+        <li v-for="j in juzRows" :key="j.number" class="border-b border-hairline">
+          <NuxtLink :to="j.to" class="flex min-h-[68px] items-center gap-3.5 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+            <UiSurahBadge :number="j.number" />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="text-base font-semibold">ญุซ {{ j.number }}</span>
+              <span class="text-[13px] text-fg-muted">เริ่มที่ {{ j.start }}</span>
+            </span>
+          </NuxtLink>
+        </li>
+      </ul>
+
+      <div v-else :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="px-5 pt-4 lg:px-0">
+        <LazyTopicsTopicIndex />
+      </div>
+
+    </div>
+
+    <footer class="px-5 pt-8 pb-2 text-center lg:col-span-2 lg:px-0 lg:text-left">
+      <NuxtLink to="/about" class="inline-flex min-h-11 items-center text-[13px] text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">เกี่ยวกับ read.quran.in.th</NuxtLink>
+    </footer>
+
+    <LazySettingsReaderSettingsModal v-if="settingsMounted" v-model:visible="showSettings" />
+  </div>
+</template>

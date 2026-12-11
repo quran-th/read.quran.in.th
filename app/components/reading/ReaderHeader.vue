@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { LAYOUT_INFO } from "~/composables/useReaderTour";
-
-type SpreadMode = "mushaf" | "book";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { storeToRefs } from "pinia";
+import { useRecitationStore } from "~/stores/recitationStore";
+import PlayerEqualizer from "~/components/reading/player/PlayerEqualizer.vue";
 
 interface Props {
-  mode: SpreadMode;
   translationOn: boolean;
-  backTo: string;
+  page: number;
+  /** The spread's second page */
+  pageEnd?: number;
+  surahName?: string;
+  juz?: number;
   showTranslationToggle?: boolean;
   indexOpen?: boolean;
-  /** The memorisation button only belongs on the Mushaf layer */
-  showHifz?: boolean;
   hifzOn?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { showTranslationToggle: true, indexOpen: false, showHifz: false, hifzOn: false });
+withDefaults(defineProps<Props>(), {
+  pageEnd: undefined,
+  surahName: undefined,
+  juz: undefined,
+  showTranslationToggle: true,
+  indexOpen: false,
+  hifzOn: false,
+});
 
 const emit = defineEmits<{
-  "update:mode": [mode: SpreadMode];
   "toggle-translation": [];
   listen: [];
   report: [];
@@ -26,18 +33,47 @@ const emit = defineEmits<{
   "toggle-index": [];
   hifz: [];
   library: [];
-  bookmarks: [];
+  goto: [];
 }>();
 
-const tabs: { key: SpreadMode; label: string }[] = [
-  { key: "mushaf", label: "มุศฮัฟ" },
-  { key: "book", label: "สองภาษา" },
-];
+const router = useRouter();
+
+// RecitationPlayerBar opens and folds the player; the listen button shows it while audio is on
+const { status: recitationStatus } = storeToRefs(useRecitationStore());
+const playerOpen = useState("header-player-open", () => false);
+const playerActive = computed(() => recitationStatus.value !== "idle");
+// A mouse resting on the chip or the player holds it open; a touch would open and toggle it shut in one tap
+const playerHover = useState("header-player-hover", () => false);
+let openedByHover = false;
+function hoverPlayer(e: PointerEvent, on: boolean) {
+  if (e.pointerType !== "mouse" || !playerActive.value) return;
+  playerHover.value = on;
+  if (on && !playerOpen.value) {
+    playerOpen.value = true;
+    openedByHover = true;
+  }
+  if (!on) openedByHover = false;
+}
+// The click that follows a hover-open should not shut what the reader just saw appear
+function togglePlayer() {
+  if (openedByHover) openedByHover = false;
+  else playerOpen.value = !playerOpen.value;
+}
+
+function goBack() {
+  if (window.history.state?.back) router.back();
+  else navigateTo("/");
+}
 
 // Shared so the floating player can step aside while the menu is open
 const menuOpen = useState("reader-menu-open", () => false);
 const menuRoot = ref<HTMLElement | null>(null);
 const menuTrigger = ref<HTMLElement | null>(null);
+
+// The phone toolbar is this page's bottom nav: the player bar, UpdateBar and banners stack above it
+const toolbar = ref<HTMLElement | null>(null);
+const { navClearance } = useBottomStack();
+let toolbarObserver: ResizeObserver | null = null;
 
 function pickMenuItem(event: "report" | "settings") {
   menuOpen.value = false;
@@ -84,11 +120,20 @@ function keepFocusOffButtons(e: MouseEvent) {
 }
 
 onMounted(() => {
+  if (toolbar.value) {
+    // Hidden from tablet up, where offsetHeight reads 0
+    toolbarObserver = new ResizeObserver(() => {
+      navClearance.value = toolbar.value?.offsetHeight ?? 0;
+    });
+    toolbarObserver.observe(toolbar.value);
+  }
   document.addEventListener("click", handleOutsideClick);
   document.addEventListener("keydown", handleKeydown);
 });
 
 onBeforeUnmount(() => {
+  toolbarObserver?.disconnect();
+  navClearance.value = 0;
   menuOpen.value = false;
   document.removeEventListener("click", handleOutsideClick);
   document.removeEventListener("keydown", handleKeydown);
@@ -96,193 +141,214 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header
-    class="text-ink max-md:order-last max-md:pb-[env(safe-area-inset-bottom)] [&_:is(a,button):focus-visible]:outline-2 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-solid [&_:is(a,button):focus-visible]:outline-sage-500/60"
-    @mousedown="keepFocusOffButtons"
-  >
-    <!-- Wide -->
-    <div class="hidden h-[52px] items-center px-3 md:flex">
-      <div class="flex flex-1 items-center gap-1">
-        <NuxtLink
-          :to="backTo"
-          class="flex h-11 items-center gap-1 rounded-xl pr-3 pl-2 text-ink-icon hover:bg-paper-tint"
+  <!-- `contents`: the top bar and the phone toolbar are both items of the page's column, and the tour still finds every button under <header> -->
+  <header class="contents font-sans text-fg" @mousedown="keepFocusOffButtons">
+    <!-- Same 64px bar as the verse reader's ReaderTopBar from tablet up, but with no fill: the Mushaf page is a full-screen
+         reading mode and its paper surround runs up behind the bar. Nothing scrolls under it, the bar is its own row -->
+    <div class="relative z-30 shrink-0 md:h-16">
+      <div class="flex items-center gap-1 p-2 md:h-full md:gap-2 md:px-4 md:py-0 desk:gap-3 desk:px-6">
+        <a
+          href="/"
+          aria-label="กลับ"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent md:hidden"
+          @click.prevent="goBack"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-          <span class="text-sm font-medium whitespace-nowrap">หน้าแรก</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </a>
+        <NuxtLink
+          to="/"
+          aria-label="หน้าแรก"
+          class="-mx-1.5 hidden h-11 shrink-0 items-center gap-2.5 rounded-xl px-2.5 text-[17px] font-bold text-fg focus-visible:outline-2 focus-visible:outline-accent md:flex"
+        >
+          <UiLogo :size="26" />
+          <span class="hidden whitespace-nowrap desk:inline" aria-hidden="true">อัลกุรอานแปลไทย</span>
         </NuxtLink>
+        <button
+          type="button"
+          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent md:max-w-[480px] md:flex-initial md:rounded-xl md:px-3 md:transition-colors md:hover:bg-surface-2"
+          aria-label="ไปที่หน้า ซูเราะห์ หรืออายะห์"
+          @click="emit('goto')"
+        >
+          <span class="flex max-w-full items-center gap-1 text-base font-bold">
+            <span class="truncate">หน้า {{ page }}<template v-if="pageEnd">–{{ pageEnd }}</template><template v-if="surahName"> · {{ surahName }}</template></span>
+            <svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </span>
+          <span v-if="juz" class="max-w-full truncate text-xs text-fg-2">ญุซ {{ juz }}</span>
+        </button>
+
+        <div class="hidden min-w-0 flex-1 justify-center md:flex">
+          <NuxtLink
+            to="/search"
+            class="hidden h-[42px] w-full max-w-[440px] items-center gap-2.5 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent desk:flex"
+          >
+            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span class="truncate">ค้นหาซูเราะห์ อายะห์ หัวข้อ หรือคำ</span>
+          </NuxtLink>
+        </div>
+        <NuxtLink
+          to="/search"
+          class="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent spread:flex desk:hidden"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          ค้นหา
+        </NuxtLink>
+        <!-- A portrait tablet has no room for the search pill beside the Mushaf tools -->
+        <UiIconButton to="/search" aria-label="ค้นหา" class="shrink-0 text-fg spread:hidden desk:hidden">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        </UiIconButton>
+
         <!-- Single-page tablets can hide the pane to read a full Mushaf page; the spread keeps its layout -->
         <button
           v-if="showTranslationToggle"
           type="button"
           data-tour="translation"
+          aria-label="คำแปล"
+          title="คำแปล"
           :aria-pressed="translationOn"
-          class="flex h-11 items-center gap-2.5 rounded-xl px-2 hover:bg-paper-tint spread:hidden"
+          class="hidden size-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent md:inline-flex spread:hidden"
+          :class="translationOn ? 'bg-accent-tint text-accent' : 'text-fg hover:bg-surface-2'"
           @click="emit('toggle-translation')"
         >
-          <span
-            class="relative h-6 w-10 shrink-0 rounded-full transition-colors"
-            :class="translationOn ? 'bg-sage-500' : 'bg-paper-tray'"
-          >
-            <span
-              class="absolute top-[3px] left-[3px] h-[18px] w-[18px] rounded-full bg-paper-pill shadow-[0_1px_2px_rgba(60,45,25,0.25)] transition-transform"
-              :class="translationOn ? 'translate-x-4' : 'translate-x-0'"
-            />
-          </span>
-          <span class="text-[15px] font-medium text-ink">คำแปล</span>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
         </button>
-      </div>
-
-      <!-- Book mode needs the two-page spread, so the switch only exists where it fits -->
-      <nav aria-label="โหมดการอ่าน" data-tour="mode" class="relative hidden grid-cols-2 rounded-[10px] bg-paper-tray p-[3px] spread:grid">
-        <span
-          aria-hidden="true"
-          class="absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-[7px] bg-paper-pill shadow-pill transition-transform duration-300 ease-out motion-reduce:transition-none"
-          :class="mode === 'book' ? 'translate-x-full' : 'translate-x-0'"
-        />
-        <div v-for="tab in tabs" :key="tab.key" class="group relative">
-          <button
-            type="button"
-            :aria-pressed="mode === tab.key"
-            :aria-describedby="`layout-info-${tab.key}`"
-            class="relative flex h-[26px] w-full items-center justify-center rounded-[7px] px-4 text-[13px] transition-colors duration-300 after:absolute after:inset-x-0 after:-inset-y-[9px]"
-            :class="mode === tab.key ? 'font-semibold text-ink' : 'font-medium text-ink-icon'"
-            @click="emit('update:mode', tab.key)"
-          >{{ tab.label }}</button>
-          <!-- Hover waits a beat so passing over the switch doesn't flash the card -->
-          <div
-            :id="`layout-info-${tab.key}`"
-            role="tooltip"
-            class="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-3 w-[260px] -translate-x-1/2 rounded-[14px] bg-paper-pill p-4 text-left opacity-0 shadow-menu transition-[opacity,visibility] duration-150 motion-reduce:transition-none mouse:group-hover:visible mouse:group-hover:opacity-100 mouse:group-hover:delay-500 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
-          >
-            <p class="text-sm font-semibold text-ink-strong">{{ LAYOUT_INFO[tab.key].title }}</p>
-            <p class="mt-1 break-keep text-[13px] leading-relaxed text-ink-soft">{{ LAYOUT_INFO[tab.key].body }}</p>
-          </div>
-        </div>
-      </nav>
-
-      <div class="flex flex-1 items-center justify-end gap-1">
         <button
-          v-if="showHifz"
           type="button"
           data-tour="hifz"
+          aria-label="โหมดท่องจำ"
+          title="ท่องจำ"
           :aria-pressed="hifzOn"
-          class="flex h-11 items-center gap-1.5 rounded-xl px-3 text-ink-icon hover:bg-paper-tint"
+          class="hidden h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:inline-flex wide:w-auto wide:px-3"
           @click="emit('hifz')"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><template v-if="hifzOn"><rect x="4.5" y="3.5" width="15" height="5.5" fill="#facc15" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="9" width="15" height="6" fill="#4ade80" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="15" width="15" height="5.5" fill="#60a5fa" fill-opacity="0.45" stroke="none" /></template><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16" /><path d="M4 15h16" /></svg>
-          <span class="text-[15px] font-medium text-ink">ท่องจำ</span>
+          <UiHifzIcon :colored="hifzOn" :size="21" />
+          <span class="hidden text-sm font-medium wide:inline" aria-hidden="true">ท่องจำ</span>
         </button>
-        <button
-          type="button"
-          data-tour="listen"
-          class="flex h-11 items-center gap-1.5 rounded-xl px-3 text-ink-icon hover:bg-paper-tint"
-          @click="emit('listen')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
-          <span class="text-[15px] font-medium text-ink">ฟัง</span>
-        </button>
+        <!-- The player folds into this button while it plays: headphones beside a moving wave -->
+        <div class="relative hidden shrink-0 md:block" @pointerenter="hoverPlayer($event, true)" @pointerleave="hoverPlayer($event, false)">
+          <button
+            v-if="playerActive"
+            type="button"
+            data-tour="listen"
+            aria-label="ตัวเล่นเสียงอ่าน"
+            :aria-expanded="playerOpen"
+            class="flex h-11 items-center gap-2 rounded-full bg-night pr-3.5 pl-3 text-white shadow-[0_6px_18px_rgba(17,20,24,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            @click="togglePlayer"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+            <PlayerEqualizer :playing="recitationStatus === 'playing'" />
+          </button>
+          <button
+            v-else
+            type="button"
+            data-tour="listen"
+            aria-label="ฟังหน้านี้"
+            title="ฟัง"
+            class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent wide:w-auto wide:px-3"
+            @click="emit('listen')"
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+            <span class="hidden text-sm font-medium wide:inline" aria-hidden="true">ฟัง</span>
+          </button>
+          <!-- Padding, not margin, so the pointer crosses from the chip to the player without leaving -->
+          <div id="header-player" class="absolute top-full right-0 z-50 pt-2" />
+        </div>
         <button
           type="button"
           data-tour="report"
           aria-label="แจ้งข้อผิดพลาด"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
+          title="แจ้งข้อผิดพลาด"
+          class="hidden size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:inline-flex"
           @click="emit('report')"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
         </button>
-        <button
-          type="button"
-          data-tour="settings"
-          aria-label="ตั้งค่าการอ่าน"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
-          @click="emit('settings')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
-        </button>
-        <!-- The index needs room beside the sheet, so it only exists on the spread -->
+        <UiIconButton data-tour="settings" aria-label="ตั้งค่าการอ่าน" class="shrink-0 text-[17px] font-bold text-fg" @click="emit('settings')">
+          <UiSettingsIcon class="text-[19px]" />
+        </UiIconButton>
+        <!-- Sits on the right, beside the account icon, because the index slides in on that side. A portrait tablet
+             has no room for the label beside the Mushaf tools, so it shows the icon alone there -->
         <button
           type="button"
           data-tour="index"
-          aria-label="สารบัญ"
+          aria-label="ซูเราะห์"
           :aria-pressed="indexOpen"
-          class="hidden h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint spread:flex"
-          :class="{ 'bg-paper-tint text-ink': indexOpen }"
+          class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:w-11 md:px-0 spread:w-auto spread:px-3"
+          :class="indexOpen && 'bg-surface-2'"
           @click="emit('toggle-index')"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <span class="md:hidden spread:inline" aria-hidden="true">ซูเราะห์</span>
         </button>
         <button
           type="button"
           data-tour="library"
           aria-label="คลังของฉัน"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon hover:bg-paper-tint"
+          title="คลังของฉัน"
+          class="hidden size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:inline-flex"
           @click="emit('library')"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+          <UiLibraryIcon class="text-[19px]" />
         </button>
       </div>
     </div>
 
-    <!-- Phone -->
-    <div class="flex h-14 items-center justify-between px-1.5 md:hidden">
-      <NuxtLink
-        :to="backTo"
-        aria-label="กลับ"
-        class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
-      >
-        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-      </NuxtLink>
-
-      <div ref="menuRoot" class="relative flex items-center gap-0.5">
+    <!-- Phone toolbar: the Mushaf tools stay at the bottom, in thumb reach -->
+    <div ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pb-[env(safe-area-inset-bottom)] max-md:order-last md:hidden">
+      <div ref="menuRoot" class="relative flex h-14 items-center justify-around px-1.5">
+        <!-- The player rises out of the listen button above this toolbar -->
+        <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-full z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />
+        <button
+          type="button"
+          data-tour="library"
+          aria-label="คลังของฉัน"
+          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          @click="emit('library')"
+        >
+          <UiLibraryIcon class="text-[21px]" />
+        </button>
+        <button
+          type="button"
+          data-tour="hifz"
+          aria-label="โหมดท่องจำ"
+          :aria-pressed="hifzOn"
+          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          @click="emit('hifz')"
+        >
+          <UiHifzIcon :colored="hifzOn" :size="23" />
+        </button>
+        <button
+          v-if="playerActive"
+          type="button"
+          data-tour="listen"
+          aria-label="ตัวเล่นเสียงอ่าน"
+          :aria-expanded="playerOpen"
+          class="flex h-11 items-center gap-2 rounded-full bg-night pr-3.5 pl-3 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          @click="togglePlayer"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+          <PlayerEqualizer :playing="recitationStatus === 'playing'" />
+        </button>
+        <button
+          v-else
+          type="button"
+          data-tour="listen"
+          aria-label="ฟังหน้านี้"
+          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
+          @click="emit('listen')"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+        </button>
         <button
           v-if="showTranslationToggle"
           type="button"
           data-tour="translation"
           aria-label="คำแปล"
           :aria-pressed="translationOn"
-          class="flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
-          :class="translationOn ? 'bg-sage-wash text-sage-600' : 'text-ink-icon'"
+          class="flex size-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent"
+          :class="translationOn ? 'bg-accent-tint text-accent' : 'text-fg'"
           @click="emit('toggle-translation')"
         >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
-        </button>
-        <button
-          v-if="showHifz"
-          type="button"
-          data-tour="hifz"
-          aria-label="โหมดท่องจำ"
-          :aria-pressed="hifzOn"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
-          @click="emit('hifz')"
-        >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><template v-if="hifzOn"><rect x="4.5" y="3.5" width="15" height="5.5" fill="#facc15" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="9" width="15" height="6" fill="#4ade80" fill-opacity="0.45" stroke="none" /><rect x="4.5" y="15" width="15" height="5.5" fill="#60a5fa" fill-opacity="0.45" stroke="none" /></template><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16" /><path d="M4 15h16" /></svg>
-        </button>
-        <button
-          type="button"
-          data-tour="listen"
-          aria-label="ฟังหน้านี้"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
-          @click="emit('listen')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
-        </button>
-        <!-- Phones have no room for page tabs; the bookmarks open as a list, nearest page first -->
-        <button
-          type="button"
-          aria-label="ที่คั่นหน้า"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
-          @click="emit('bookmarks')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
-        </button>
-        <button
-          type="button"
-          data-tour="library"
-          aria-label="คลังของฉัน"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
-          @click="emit('library')"
-        >
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
         </button>
         <button
           ref="menuTrigger"
@@ -291,33 +357,33 @@ onBeforeUnmount(() => {
           aria-label="เมนูเพิ่มเติม"
           aria-haspopup="menu"
           :aria-expanded="menuOpen"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-ink-icon"
+          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
           @click="menuOpen = !menuOpen"
         >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></svg>
         </button>
         <div
           v-if="menuOpen"
           role="menu"
-          class="absolute right-0 bottom-full z-30 mb-1 w-[220px] rounded-[14px] bg-paper-pill p-1.5 shadow-menu"
+          class="absolute right-1.5 bottom-full z-30 mb-1 w-[220px] rounded-2xl bg-canvas p-1.5 shadow-[0_8px_24px_rgba(17,20,24,0.14)]"
           @keydown="handleMenuKeydown"
         >
           <button
             type="button"
             role="menuitem"
-            class="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink hover:bg-paper-tint"
+            class="flex h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
             @click="pickMenuItem('report')"
           >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
             แจ้งข้อผิดพลาด
           </button>
           <button
             type="button"
             role="menuitem"
-            class="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink hover:bg-paper-tint"
+            class="flex h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
             @click="pickMenuItem('settings')"
           >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+            <UiSettingsIcon class="text-[17px]" />
             ตั้งค่าการอ่าน
           </button>
         </div>

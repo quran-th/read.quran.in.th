@@ -263,7 +263,7 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
         @focus="onFocus($event, verse, Number(part.value))"
         @click="onClick($event, verse, Number(part.value))"
       >{{ part.value }}</button>
-      <template v-else>{{ part.value }}</template>
+      <ThaiText v-else :text="part.value" />
     </template>
   </p>
 
@@ -283,7 +283,7 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
       @touchend.stop
     >
       <div class="mb-1 text-xs text-ink-muted">เชิงอรรถ {{ current.verse.verseNumber }}:{{ current.number }}</div>
-      <p v-if="footnoteText" class="font-reading text-[14px] leading-[1.65] whitespace-pre-line text-ink-soft">{{ footnoteText }}</p>
+      <p v-if="footnoteText" class="font-reading text-[14px] leading-[1.65] whitespace-pre-line text-ink-soft"><ThaiText :text="footnoteText" /></p>
       <div v-else class="flex flex-col items-center gap-1 py-1 text-center">
         <svg aria-hidden="true" width="72" height="56" viewBox="0 0 72 56" fill="none" stroke-linecap="round" stroke-linejoin="round" class="text-ink-muted">
           <path d="M8 12c8-3 16-3 24 2v30c-8-5-16-5-24-2V12Z" stroke="currentColor" stroke-width="1.5" />

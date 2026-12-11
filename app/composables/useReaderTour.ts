@@ -18,18 +18,6 @@ export interface TourStep {
   image?: { src: string, alt: string }
 }
 
-/** What each reading layout is for, shown on the layout switch and in the tour */
-export const LAYOUT_INFO = {
-  mushaf: {
-    title: 'มุศฮัฟ',
-    body: 'อ่านหน้าอัลกุรอานแบบมุศฮัฟ โดยมีคำแปลอยู่ข้าง ๆ ให้ดูเมื่อต้องการ',
-  },
-  book: {
-    title: 'สองภาษา',
-    body: 'อ่านอายะห์กับความหมายเคียงกันทีละอายะห์ เหมาะกับฉบับแปลที่มีเชิงอรรถ ซึ่งจะแสดงอยู่ท้ายหน้า',
-  },
-} as const
-
 const hifzStep: TourStep = {
   since: '1.45.0',
   target: 'hifz',
@@ -199,29 +187,6 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
   }
 
   return [
-    {
-      since: '1.32.0',
-      target: 'mode',
-      title: 'สองแบบการอ่าน',
-      body: `สลับระหว่าง${LAYOUT_INFO.mushaf.title}และ${LAYOUT_INFO.book.title}ได้ที่ปุ่มนี้ มาดูตัวอย่างแต่ละแบบกัน`
-        + (mouse ? ' ภายหลังชี้ที่ปุ่มเพื่อดูคำอธิบายได้อีกครั้ง' : ''),
-    },
-    // Snapshots of Mushaf pages 591–592 (juz 30), from the opening of Al-Aʿlā: short ayahs fill
-    // both pages. The bilingual one uses King Fahd (source 3), whose footnotes are what it is suited to
-    {
-      since: '1.32.0',
-      target: 'mode',
-      title: LAYOUT_INFO.mushaf.title,
-      body: LAYOUT_INFO.mushaf.body,
-      image: { src: '/tour/layout-mushaf.webp', alt: 'ตัวอย่างหน้ามุศฮัฟ 591–592 พร้อมคำแปลข้างหน้า' },
-    },
-    {
-      since: '1.32.0',
-      target: 'mode',
-      title: LAYOUT_INFO.book.title,
-      body: LAYOUT_INFO.book.body,
-      image: { src: '/tour/layout-book.webp', alt: 'ตัวอย่างแบบสองภาษา อายะห์กับคำแปลเคียงกัน พร้อมเชิงอรรถท้ายหน้า' },
-    },
     ...(verseTapWorks ? [verseTap] : []),
     ...common,
     { since: '1.32.0', target: 'index', title: 'สารบัญ', body: 'ข้ามไปยังซูเราะห์ใดก็ได้จากรายชื่อทั้ง 114 ซูเราะห์' },

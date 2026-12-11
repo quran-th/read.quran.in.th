@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAccountStore } from '~/stores/accountStore'
 import { listAdd } from '~/composables/useTrack'
 
@@ -430,8 +430,11 @@ export const useLibraryStore = defineStore('library', () => {
 
   // ── Bookmarks ──
 
+  // Every ayah on screen asks, so lookups go through a set that follows each change to the list
+  const bookmarkKeys = computed(() => new Set(bookmarks.value.map(b => b.key)))
+
   function hasBookmark(key: string) {
-    return ready.value && bookmarks.value.some(b => b.key === key)
+    return ready.value && bookmarkKeys.value.has(key)
   }
 
   function toggleBookmark(entry: Omit<Bookmark, 'at'>) {

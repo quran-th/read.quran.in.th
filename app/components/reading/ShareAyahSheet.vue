@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { shared } from "~/composables/useTrack";
 import type { QuranVerseEntry } from '~/types/quran'
+import { type AyahFootnote, ayahTextParts } from '~/composables/useAyahActions'
 import WheelPicker from '~/components/reading/WheelPicker.vue'
-import { SHARE_PRESETS } from '~/utils/sharePresets'
+import { SHARE_PRESETS, meshCss } from '~/utils/sharePresets'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { DEFAULT_RECITER_ID, useRecitationStore } from '~/stores/recitationStore'
 import {
@@ -40,7 +41,10 @@ const MAX_AYAHS = 10
 const textSwatches = ['#ffffff', '#fbf3dc', '#f0d28c', '#2b2925', '#3f5848', '#4a2f3d']
 
 type Tool = 'ayahs' | 'source' | 'show' | 'lines' | 'format' | 'size' | 'background' | 'text'
-const tools: { id: Tool; icon?: string[] }[] = [
+type Mode = 'image' | 'text'
+const mode = useState<Mode>('share-sheet-mode', () => 'image')
+const modes: Mode[] = ['image', 'text']
+const allTools: { id: Tool; icon?: string[] }[] = [
   { id: 'ayahs', icon: ['M4 6h16', 'M4 12h16', 'M4 18h10'] },
   { id: 'source', icon: ['m5 8 6 6', 'm4 14 6-6 2-3', 'M2 5h12', 'M7 2h1', 'm22 22-5-10-5 10', 'M14 18h6'] },
   { id: 'show', icon: ['M4 7V4h16v3', 'M9 20h6', 'M12 4v16'] },
@@ -50,7 +54,12 @@ const tools: { id: Tool; icon?: string[] }[] = [
   { id: 'background' },
   { id: 'text' },
 ]
+const textTools: Tool[] = ['ayahs', 'source', 'show']
+const tools = computed(() => (mode.value === 'text' ? allTools.filter((tool) => textTools.includes(tool.id)) : allTools))
 const activeTool = ref<Tool | null>(null)
+watch(mode, (m) => {
+  if (m === 'text' && activeTool.value && !textTools.includes(activeTool.value)) activeTool.value = null
+})
 
 const toolRow = ref<HTMLElement | null>(null)
 const toolEdges = ref({ start: false, end: false })
@@ -100,11 +109,6 @@ function pickTool(id: Tool) {
   activeTool.value = activeTool.value === id ? null : id
 }
 
-function meshCss(bg: ShareCardBackground) {
-  const [a, b, c, d] = bg.blobs
-  return `radial-gradient(circle at 15% 15%, ${a}, transparent 60%), radial-gradient(circle at 95% 45%, ${b}, transparent 60%), radial-gradient(circle at 20% 85%, ${c}, transparent 60%), radial-gradient(circle at 85% 100%, ${d ?? c}, transparent 60%), ${bg.base}`
-}
-
 // icon is the ratio drawn as a small outline, in px
 const formats: { id: ShareCardFormat; ratio: string; icon: [number, number] }[] = [
   { id: 'story', ratio: '9:16', icon: [14, 24] },
@@ -146,6 +150,14 @@ const overflow = ref(false)
 const imageBlob = ref<File | null>(null)
 const linkCopied = ref(false)
 const imageCopied = ref(false)
+const textCopied = ref(false)
+const footnotesByAyah = ref(new Map<number, AyahFootnote[]>())
+
+// Text mode keeps its own switches: Arabic and translation can't both be off; footnotes need the translation
+const textArabic = ref(true)
+const textTranslation = ref(true)
+const textFootnotes = ref(false)
+const textReference = ref(true)
 
 const background = computed<ShareCardBackground>(() =>
   presetId.value === 'custom'
@@ -184,10 +196,17 @@ function toggleArabic() {
   if (showArabic.value && !showTranslation.value) return
   showArabic.value = !showArabic.value
 }
-const showRows = computed(() => [
-  { id: 'arabic', on: showArabic.value, locked: showArabic.value && !showTranslation.value, toggle: toggleArabic },
-  { id: 'translation', on: showTranslation.value, locked: showTranslation.value && !showArabic.value, toggle: toggleTranslation },
-])
+const showRows = computed(() => mode.value === 'text'
+  ? [
+      { id: 'arabic', on: textArabic.value, locked: textArabic.value && !textTranslation.value, toggle: () => textTranslation.value && (textArabic.value = !textArabic.value) },
+      { id: 'translation', on: textTranslation.value, locked: textTranslation.value && !textArabic.value, toggle: () => textArabic.value && (textTranslation.value = !textTranslation.value) },
+      { id: 'footnotes', on: textFootnotes.value && textTranslation.value, locked: !textTranslation.value, toggle: () => textTranslation.value && (textFootnotes.value = !textFootnotes.value) },
+      { id: 'reference', on: textReference.value, locked: false, toggle: () => (textReference.value = !textReference.value) },
+    ]
+  : [
+      { id: 'arabic', on: showArabic.value, locked: showArabic.value && !showTranslation.value, toggle: toggleArabic },
+      { id: 'translation', on: showTranslation.value, locked: showTranslation.value && !showArabic.value, toggle: toggleTranslation },
+    ])
 function toggleTranslation() {
   if (showTranslation.value && !showArabic.value) return
   showTranslation.value = !showTranslation.value
@@ -205,7 +224,7 @@ function surahWords(surah: number) {
   return pending
 }
 
-interface ApiVerse { verseNumber: number; content: string; translation: string }
+interface ApiVerse { verseNumber: number; content: string; translation: string; footnotes?: AyahFootnote[] }
 interface ApiSurah { verses_count: number; sourceId: number; name_meaning_thai?: string; verses: ApiVerse[] }
 
 let loadToken = 0
@@ -243,6 +262,7 @@ async function loadAyahs() {
     }))
     await loadQcfPages([...new Set(next.flatMap((a) => a.glyphs.map((g) => g.page)))], assetsBaseUrl)
     if (token !== loadToken) return
+    footnotesByAyah.value = new Map(res.data.verses.map((v) => [v.verseNumber, v.footnotes ?? []]))
     ayahs.value = next
   }
   catch (e) {
@@ -293,13 +313,8 @@ watch([fromAyah, toAyah, sourceId], () => {
 })
 watch([ayahs, format, background, textColor, showArabic, showTranslation, textScale, sourceName, lineBreaks], () => draw(), { flush: 'post' })
 
-watch(() => props.visible, async (open) => {
+async function openSheet() {
   const root = document.documentElement
-  if (!open) {
-    if (sheet.value?.open) sheet.value.close()
-    root.style.overflow = ''
-    return
-  }
   fromAyah.value = props.ayah
   toAyah.value = props.ayah
   chromeHidden.value = false
@@ -311,7 +326,21 @@ watch(() => props.visible, async (open) => {
   readerSettings.fetchTranslationSources()
   await loadAyahs()
   draw()
-}, { immediate: true })
+}
+
+watch(() => props.visible, (open) => {
+  if (open) {
+    openSheet()
+    return
+  }
+  if (sheet.value?.open) sheet.value.close()
+  document.documentElement.style.overflow = ''
+})
+
+// Lazily mounted on the first share tap with visible already true: the <dialog> exists only from here
+onMounted(() => {
+  if (props.visible) openSheet()
+})
 
 onBeforeUnmount(() => {
   clearTimeout(blobTimer)
@@ -330,15 +359,17 @@ const canShareFiles = computed(() => {
   return navigator.canShare({ files: [imageBlob.value] })
 })
 
-function shareUrl() {
+/** The card's design rides along only for an image share, where the link preview (og:image) shows it */
+function shareUrl(withCard = true) {
   const params = new URLSearchParams()
   const source = readerSettings.translationSources.find((s) => s.id === sourceId.value)
   if (sourceId.value && !source?.is_default) params.set('translation', String(sourceId.value))
   if (recitation.reciterId !== DEFAULT_RECITER_ID) params.set('reciter', String(recitation.reciterId))
-  // The design rides along so the link preview (og:image) shows this card
   if (toAyah.value > fromAyah.value) params.set('to', String(toAyah.value))
-  params.set('bg', presetId.value === 'custom' ? customBg.value.slice(1).toLowerCase() : presetId.value)
-  if (customText.value) params.set('tc', customText.value.slice(1).toLowerCase())
+  if (withCard) {
+    params.set('bg', presetId.value === 'custom' ? customBg.value.slice(1).toLowerCase() : presetId.value)
+    if (customText.value) params.set('tc', customText.value.slice(1).toLowerCase())
+  }
   params.set('utm_source', 'share')
   const query = params.toString()
   return `${window.location.origin}/${props.surahNumber}/${fromAyah.value}${query ? `?${query}` : ''}`
@@ -352,6 +383,50 @@ function shareTitle() {
 function sharePostText() {
   const text = ayahs.value.map((a) => stripFootnoteMarkers(a.translation)).filter(Boolean).join(' ')
   return [text && `“${text}”`, shareTitle()].filter(Boolean).join('\n')
+}
+
+const textParts = computed(() => {
+  if (!import.meta.client || !ayahs.value.length) return null
+  return ayahTextParts({
+    surahNumber: props.surahNumber,
+    surahName: props.surahName,
+    sourceName: sourceName.value,
+    url: shareUrl(false),
+    verses: ayahs.value.map((a) => ({
+      verseNumber: a.verseNumber,
+      content: a.arabicText,
+      translation: a.translation,
+      footnotes: footnotesByAyah.value.get(a.verseNumber),
+    })),
+    arabic: textArabic.value,
+    translation: textTranslation.value,
+    footnotes: textFootnotes.value,
+    reference: textReference.value,
+  })
+})
+
+const canShareText = computed(() => import.meta.client && !!navigator.share && isTouch())
+
+async function shareText() {
+  const text = textParts.value?.text
+  if (!text) return
+  // Text only, no url field: the link is already in the text and some apps would add it twice
+  const done = await navigator.share({ text }).then(() => true, () => false)
+  if (done) shared('text')
+}
+
+async function copyText() {
+  const text = textParts.value?.text
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+  }
+  catch {
+    return
+  }
+  shared('text')
+  textCopied.value = true
+  setTimeout(() => (textCopied.value = false), 2000)
 }
 
 async function shareImage() {
@@ -427,12 +502,39 @@ async function shareLink() {
       class="absolute inset-0 flex items-center justify-center px-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:relative lg:inset-auto lg:min-h-0 lg:p-8"
       @click="onPreviewTap"
     >
+      <!-- Kept mounted in text mode: draw() needs the canvas, and switching back changes no watched data -->
       <canvas
+        v-show="mode === 'image'"
         ref="canvas"
         class="block max-h-full max-w-full rounded-2xl bg-white/5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]"
         width="1080"
         height="1920"
       />
+      <!-- Padded past the phone's overlaid top bar and bottom controls so every line can scroll clear of them -->
+      <div
+        v-if="mode === 'text' && textParts"
+        class="absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+8rem)] pb-[calc(env(safe-area-inset-bottom)+12rem)] [mask-image:linear-gradient(to_bottom,transparent_calc(env(safe-area-inset-top)+6.5rem),black_calc(env(safe-area-inset-top)+8rem))] [scrollbar-width:none] lg:px-8 lg:py-8 lg:[mask-image:none]"
+      >
+        <article
+          data-share-text-preview
+          class="mx-auto flex max-w-xl flex-col gap-5 rounded-2xl bg-paper-pill px-5 py-6 text-ink shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] select-text lg:my-auto lg:px-7 lg:py-7 lg:shadow-[0_12px_40px_-16px_rgba(70,55,30,0.35)]"
+          @click.stop
+        >
+          <div v-if="textParts.arabic.length" dir="rtl" lang="ar" class="flex flex-col gap-2 text-right font-arabic text-2xl leading-[1.9] lg:text-[1.75rem] text-ink-strong">
+            <p v-for="(line, i) in textParts.arabic" :key="i">{{ line }}</p>
+          </div>
+          <div v-if="textParts.translation.length" class="flex flex-col gap-2 font-reading text-[1.0625rem] leading-8 text-ink-soft">
+            <p v-for="(line, i) in textParts.translation" :key="i"><ThaiText :text="line" /></p>
+          </div>
+          <ol v-if="textParts.notes.length" class="flex flex-col gap-1.5 font-reading text-sm leading-6 text-ink-muted">
+            <li v-for="(note, i) in textParts.notes" :key="i"><ThaiText :text="note" /></li>
+          </ol>
+          <div v-if="textParts.reference" class="flex flex-col gap-0.5 text-[13px] leading-5 text-ink-muted">
+            <p><ThaiText :text="textParts.reference" /></p>
+            <p class="break-all text-sage-700">{{ textParts.url }}</p>
+          </div>
+        </article>
+      </div>
       <div v-if="loading && !ayahs.length" class="absolute inset-0 grid place-items-center text-white/80 lg:text-ink-muted">
         <InkSpinner />
       </div>
@@ -449,11 +551,11 @@ async function shareLink() {
     >
       <div v-show="!chromeHidden || isDesktop" class="pointer-events-none absolute inset-0 flex flex-col lg:pointer-events-auto lg:static lg:min-h-0 lg:bg-paper-pill lg:shadow-[-12px_0_32px_-20px_rgba(70,55,30,0.35)]">
         <!-- Top bar -->
-        <div class="pointer-events-auto flex items-center gap-2 bg-linear-to-b from-black/45 to-transparent px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-6 lg:bg-none lg:px-5 lg:pt-5 lg:pb-3">
+        <div class="pointer-events-auto flex items-center gap-2 bg-linear-to-b to-transparent px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-6 lg:bg-none lg:px-5 lg:pt-5 lg:pb-3" :class="mode === 'text' ? 'from-[#1c1b18]' : 'from-black/45'">
           <button class="grid size-10 place-items-center rounded-full lg:order-last" :class="chromeButton" :aria-label="t('shareImage.close')" @click="close">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
-          <h2 id="share-sheet-title" tabindex="-1" class="flex-1 text-[0.9375rem] font-semibold text-white outline-none [text-shadow:0_1px_6px_rgba(0,0,0,0.4)] lg:text-base lg:text-ink lg:[text-shadow:none]">{{ t('shareImage.title') }}</h2>
+          <h2 id="share-sheet-title" tabindex="-1" class="flex-1 text-[0.9375rem] font-semibold text-white outline-none [text-shadow:0_1px_6px_rgba(0,0,0,0.4)] lg:text-base lg:text-ink lg:[text-shadow:none]">{{ t(mode === 'text' ? 'shareImage.title_text' : 'shareImage.title') }}</h2>
           <button
             class="grid size-10 place-items-center rounded-full" :class="chromeButton"
             :aria-label="linkCopied ? t('shareImage.link_copied') : t('shareImage.share_link')"
@@ -463,6 +565,7 @@ async function shareLink() {
             <svg v-if="!linkCopied" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
             <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
           </button>
+          <template v-if="mode === 'image'">
           <button
             v-if="canCopyImage"
             class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
@@ -484,14 +587,38 @@ async function shareLink() {
           >
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
           </button>
+          </template>
         </div>
 
-        <p v-if="overflow" class="pointer-events-auto mx-auto mt-1 max-w-[20rem] rounded-xl bg-black/55 px-3 py-2 text-center text-xs text-white backdrop-blur-md lg:mx-5 lg:mt-0 lg:mb-2 lg:max-w-none lg:bg-paper-tint lg:text-left lg:text-ink-soft lg:backdrop-blur-none">{{ t(format === 'story' ? 'shareImage.too_long_story' : 'shareImage.too_long') }}</p>
+        <div class="pointer-events-auto mx-auto lg:mx-5 lg:mb-3">
+          <div
+            role="tablist"
+            :aria-label="t('shareImage.mode')"
+            class="flex w-56 rounded-full p-1 lg:w-auto"
+            :class="isDesktop ? 'bg-black/[0.07]' : 'bg-black/25 backdrop-blur-xl backdrop-saturate-[1.8] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]'"
+          >
+            <button
+              v-for="m in modes"
+              :key="m"
+              role="tab"
+              :aria-selected="mode === m"
+              class="flex-1 rounded-full py-1.5 text-[13px] transition outline-none focus-visible:ring-2 focus-visible:ring-sage-600"
+              :class="mode === m ? 'bg-white font-semibold text-ink shadow-sm' : isDesktop ? 'text-ink-soft hover:text-ink' : 'text-white/90'"
+              @click="mode = m"
+            >{{ t(`shareImage.mode_${m}`) }}</button>
+          </div>
+        </div>
+
+        <p v-if="overflow && mode === 'image'" class="pointer-events-auto mx-auto mt-1 max-w-[20rem] rounded-xl bg-black/55 px-3 py-2 text-center text-xs text-white backdrop-blur-md lg:mx-5 lg:mt-0 lg:mb-2 lg:max-w-none lg:bg-paper-tint lg:text-left lg:text-ink-soft lg:backdrop-blur-none">{{ t(format === 'story' ? 'shareImage.too_long_story' : 'shareImage.too_long') }}</p>
 
         <div class="flex-1 lg:hidden" />
 
         <!-- Bottom controls; the side panel on desktop -->
-        <div class="pointer-events-auto bg-linear-to-t from-black/50 via-black/25 to-transparent pt-10 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:bg-none lg:pt-0 lg:pb-5">
+        <!-- The text card is light, so on a phone the controls over it need a darker fade than over the image -->
+        <div
+          class="pointer-events-auto bg-linear-to-t to-transparent pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:bg-none lg:pt-0 lg:pb-5"
+          :class="mode === 'text' ? 'from-[#1c1b18] via-[#1c1b18]/85 pt-16' : 'from-black/50 via-black/25 pt-10'"
+        >
           <div class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:[scrollbar-width:none]">
           <section
             v-if="activeTool"
@@ -691,6 +818,7 @@ async function shareLink() {
           <div
             ref="toolRow"
             class="-my-2 flex touch-pan-x snap-x snap-mandatory scroll-px-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:order-first lg:my-0 lg:grid lg:snap-none lg:grid-cols-4 lg:gap-y-4 lg:overflow-visible lg:px-5 lg:pt-1 lg:pb-4"
+            :class="mode === 'text' && 'justify-center lg:justify-normal'"
             :style="toolRowMask"
             @scroll.passive="updateToolEdges"
           >
@@ -719,7 +847,28 @@ async function shareLink() {
             </button>
           </div>
 
-          <div class="px-4 pt-3 lg:px-5">
+          <div v-if="mode === 'text'" class="flex gap-2 px-4 pt-3 lg:px-5">
+            <button
+              class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[0.9375rem] font-semibold transition active:scale-[0.99] disabled:opacity-60"
+              :class="canShareText ? chromeButton : glassButtonActive"
+              :disabled="!textParts"
+              @click="copyText"
+            >
+              <svg v-if="!textCopied" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+              <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
+              <span aria-live="polite">{{ textCopied ? t('shareImage.text_copied') : t('shareImage.copy_text') }}</span>
+            </button>
+            <button
+              v-if="canShareText"
+              class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[0.9375rem] font-semibold text-ink transition active:scale-[0.99] disabled:opacity-60" :class="glassButtonActive"
+              :disabled="!textParts"
+              @click="shareText"
+            >
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
+              {{ t('shareImage.share_text') }}
+            </button>
+          </div>
+          <div v-else class="px-4 pt-3 lg:px-5">
             <button
               class="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[0.9375rem] font-semibold text-ink transition active:scale-[0.99] disabled:opacity-60" :class="glassButtonActive"
               :disabled="!imageBlob"

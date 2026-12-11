@@ -205,13 +205,14 @@ function renderTurnstile() {
 
   turnstileWidgetId.value = turnstile.render(turnstileContainerRef.value, {
     sitekey: config.public.turnstileSiteKey,
+    action: "report",
     callback: (token: string) => {
       turnstileToken.value = token;
     },
     "expired-callback": () => {
       turnstileToken.value = "";
     },
-    theme: "light",
+    theme: getComputedStyle(document.documentElement).colorScheme === "dark" ? "dark" : "light",
     size: "compact",
   });
 }
@@ -422,10 +423,10 @@ async function handleSubmit() {
                   <label
                     v-for="cat in categories"
                     :key="cat.key"
-                    class="relative flex basis-[calc((100%-1rem)/3)] cursor-pointer select-none flex-col items-center gap-1.5 rounded-xl border px-1.5 pb-2.5 pt-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400"
+                    class="relative flex basis-[calc((100%-1rem)/3)] cursor-pointer select-none flex-col items-center gap-1.5 rounded-xl border px-1.5 pb-2.5 pt-3 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
                     :class="selectedCategories.has(cat.key)
-                      ? 'border-brand-400 bg-brand-50 text-brand-700'
-                      : 'border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50'"
+                      ? 'border-accent bg-accent-tint text-accent'
+                      : 'border-line text-fg-muted hover:border-fg-subtle hover:bg-surface'"
                   >
                     <input
                       type="checkbox"
@@ -438,11 +439,11 @@ async function handleSubmit() {
                     </svg>
                     <span
                       class="whitespace-pre-line text-xs leading-snug"
-                      :class="selectedCategories.has(cat.key) ? 'font-medium text-brand-800' : 'text-slate-700'"
+                      :class="selectedCategories.has(cat.key) ? 'font-medium text-accent' : 'text-fg-2'"
                     >{{ t(cat.labelKey) }}</span>
                     <span
                       v-if="selectedCategories.has(cat.key)"
-                      class="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-brand-500 text-white"
+                      class="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-on-accent"
                       aria-hidden="true"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
@@ -650,7 +651,8 @@ async function handleSubmit() {
 }
 
 .modal-content {
-  background: white;
+  background: var(--color-canvas);
+  color: var(--color-fg);
   border-radius: 16px;
   width: 90%;
   max-width: 580px;
@@ -678,13 +680,13 @@ async function handleSubmit() {
 .modal-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-fg);
   margin: 0;
 }
 
 .modal-subtitle {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--color-fg-subtle);
   margin: 0.25rem 0 0;
 }
 
@@ -697,15 +699,15 @@ async function handleSubmit() {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--color-fg-subtle);
   cursor: pointer;
   transition: all 0.15s;
   flex-shrink: 0;
 }
 
 .modal-close:hover {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--color-surface-2);
+  color: var(--color-fg-2);
 }
 
 .section {
@@ -715,13 +717,13 @@ async function handleSubmit() {
 .section-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-fg-2);
   margin: 0 0 0.5rem;
 }
 
 .section-hint {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--color-fg-muted);
   margin: 0 0 0.75rem;
 }
 
@@ -732,10 +734,10 @@ async function handleSubmit() {
   width: 100%;
   padding: 0.5rem 0;
   border: none;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-hairline);
   border-radius: 0;
   background: transparent;
-  color: #475569;
+  color: var(--color-fg-2);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -744,7 +746,7 @@ async function handleSubmit() {
 }
 
 .suggest-toggle:hover {
-  color: var(--color-brand-500);
+  color: var(--color-accent);
 }
 
 .toggle-icon {
@@ -783,14 +785,15 @@ async function handleSubmit() {
 }
 
 .proposal-textarea {
+  background: var(--color-canvas);
   width: 100%;
   min-height: 120px;
   padding: 0.75rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 10px;
   font-size: 0.9rem;
   font-family: system-ui, -apple-system, sans-serif;
-  color: #1e293b;
+  color: var(--color-fg);
   resize: vertical;
   transition: border-color 0.15s;
   box-sizing: border-box;
@@ -798,8 +801,8 @@ async function handleSubmit() {
 
 .proposal-textarea:focus {
   outline: none;
-  border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .textarea-toolbar {
@@ -814,18 +817,18 @@ async function handleSubmit() {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 6px;
-  background: white;
-  color: #475569;
+  background: var(--color-canvas);
+  color: var(--color-fg-2);
   font-size: 0.75rem;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .footnote-btn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-surface);
+  border-color: var(--color-fg-subtle);
 }
 
 .footnote-btn:disabled {
@@ -835,7 +838,7 @@ async function handleSubmit() {
 
 .char-count {
   font-size: 0.7rem;
-  color: #94a3b8;
+  color: var(--color-fg-subtle);
 }
 
 .footnotes-section {
@@ -854,19 +857,20 @@ async function handleSubmit() {
 .footnote-number {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-fg-muted);
   white-space: nowrap;
   min-width: 36px;
 }
 
 .footnote-input {
+  background: var(--color-canvas);
   flex: 1;
   padding: 6px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 6px;
   font-size: 0.8rem;
   font-family: system-ui, -apple-system, sans-serif;
-  color: #1e293b;
+  color: var(--color-fg);
   resize: none;
   overflow: hidden;
   height: 1.75rem;
@@ -878,7 +882,7 @@ async function handleSubmit() {
 
 .footnote-input:focus {
   outline: none;
-  border-color: var(--color-brand-500);
+  border-color: var(--color-accent);
 }
 
 .footnote-remove {
@@ -890,15 +894,15 @@ async function handleSubmit() {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--color-fg-subtle);
   cursor: pointer;
   transition: all 0.15s;
   flex-shrink: 0;
 }
 
 .footnote-remove:hover {
-  background: #fee2e2;
-  color: #ef4444;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-canvas));
+  color: var(--color-danger);
 }
 
 .validation-errors {
@@ -907,22 +911,22 @@ async function handleSubmit() {
 
 .validation-error {
   font-size: 0.75rem;
-  color: #ef4444;
+  color: var(--color-danger);
   margin: 2px 0;
 }
 
 .diff-section {
   margin-top: 0.75rem;
   padding: 0.75rem;
-  background: #fafbfc;
-  border: 1px solid #f1f5f9;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
   border-radius: 10px;
 }
 
 .diff-title {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-fg-muted);
   margin: 0 0 0.5rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -931,21 +935,21 @@ async function handleSubmit() {
 .diff-preview {
   font-size: 0.85rem;
   line-height: 1.6;
-  color: #334155;
+  color: var(--color-fg-2);
   word-break: break-word;
 }
 
 .diff-insert {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
   text-decoration: none;
   padding: 1px 3px;
   border-radius: 3px;
 }
 
 .diff-delete {
-  background: #fee2e2;
-  color: #991b1b;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-canvas));
+  color: var(--color-danger);
   text-decoration: line-through;
   padding: 1px 3px;
   border-radius: 3px;
@@ -959,24 +963,25 @@ async function handleSubmit() {
   display: block;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-fg-2);
   margin-bottom: 4px;
 }
 
 .name-input {
+  background: var(--color-canvas);
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 8px;
   font-size: 0.85rem;
-  color: #1e293b;
+  color: var(--color-fg);
   box-sizing: border-box;
 }
 
 .name-input:focus {
   outline: none;
-  border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .success-screen {
@@ -995,14 +1000,14 @@ async function handleSubmit() {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
 }
 
 .success-text {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #166534;
+  color: var(--color-accent);
   margin: 0;
   text-align: center;
 }
@@ -1010,10 +1015,10 @@ async function handleSubmit() {
 .btn-success-close {
   margin-top: 0.5rem;
   padding: 8px 24px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 8px;
-  background: white;
-  color: #475569;
+  background: var(--color-canvas);
+  color: var(--color-fg-2);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1021,8 +1026,8 @@ async function handleSubmit() {
 }
 
 .btn-success-close:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-surface);
+  border-color: var(--color-fg-subtle);
 }
 
 .verification-screen {
@@ -1036,7 +1041,7 @@ async function handleSubmit() {
 
 .verification-hint {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--color-fg-muted);
   text-align: center;
   margin: 0;
 }
@@ -1060,13 +1065,13 @@ async function handleSubmit() {
 }
 
 .status-success {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
 }
 
 .status-error {
-  background: #fee2e2;
-  color: #991b1b;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-canvas));
+  color: var(--color-danger);
 }
 
 .modal-footer {
@@ -1074,16 +1079,16 @@ async function handleSubmit() {
   justify-content: flex-end;
   gap: 8px;
   padding: 0.75rem 1.5rem 1.25rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-hairline);
   flex-shrink: 0;
 }
 
 .btn-cancel {
   padding: 8px 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 8px;
-  background: white;
-  color: #475569;
+  background: var(--color-canvas);
+  color: var(--color-fg-2);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1091,8 +1096,8 @@ async function handleSubmit() {
 }
 
 .btn-cancel:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-surface);
+  border-color: var(--color-fg-subtle);
 }
 
 .btn-submit {
@@ -1102,8 +1107,8 @@ async function handleSubmit() {
   padding: 8px 20px;
   border: none;
   border-radius: 8px;
-  background: var(--color-brand-500);
-  color: white;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1119,7 +1124,7 @@ async function handleSubmit() {
 }
 
 .btn-submit:hover:not(:disabled) {
-  background: var(--color-brand-600);
+  background: color-mix(in srgb, var(--color-accent) 88%, var(--color-fg));
 }
 
 .btn-submit:disabled {

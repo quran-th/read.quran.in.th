@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Mushaf page — /page/:pageNumber, and the bilingual book at ?mode=book&ayah=S:V
+ * Mushaf page — /page/:pageNumber, and the bilingual book (?mode=book&ayah=S:V in the URL while it shows)
  * Full-width layout with a reader header. Wide landscape screens show a two-page
- * spread that switches in place between the Mushaf and the book; narrower screens
- * show one Mushaf page and open the translation in a bottom sheet on demand.
+ * spread that is either the Mushaf or the book, as the translation source decides;
+ * narrower screens show one Mushaf page and open the translation in a bottom sheet on demand.
  */
 import { storeToRefs } from "pinia";
 import { closeOverlay, feature, screen, trackMode } from "~/composables/useTrack";
@@ -21,6 +21,7 @@ import ReportModal from "~/components/reading/ReportModal.vue";
 import { useQcfFont } from "~/composables/useQcfFont";
 import { MUSHAF_LOCKED_FONT } from "~/composables/useQuranFont";
 import { getQcfFontVersion } from "~/types/quran";
+import { juzOfPage } from "~/utils/juz";
 import { flipPage } from "~/composables/usePageFlip";
 import { usePaneMode, useSpreadMode } from "~/composables/useSpreadMode";
 import { useFootnotePopover } from "~/composables/useFootnotePopover";
@@ -72,9 +73,16 @@ function parseVerseKey(key: unknown): VersePosition | null {
   return surah >= 1 && surah <= 114 && verse >= 1 ? { surah, verse } : null;
 }
 
-// Book mode needs the spread; elsewhere a ?mode=book URL just reads as the Mushaf
-const requestedMode = ref<SpreadMode>(route.query.mode === "book" ? "book" : "mushaf");
-const mode = computed<SpreadMode>(() => (isSpread.value && requestedMode.value === "book" ? "book" : "mushaf"));
+// The layout follows the translation source: King Fahd with footnotes reads as the bilingual book,
+// whose footnotes sit at the foot of each page; the other sources read best beside the Mushaf. The book
+// needs the spread, so below it the page stays the Mushaf. No source yet means the store will settle on
+// the Mukhtasar, so it starts as the Mushaf rather than flipping once the sources load.
+// Memorising needs the Mushaf page, so ท่องจำ turns a book reader to it until the hifz session ends.
+const BOOK_SOURCE_ID = 3;
+const hifzSession = ref(false);
+const mode = computed<SpreadMode>(() => (
+  isSpread.value && selectedSourceId.value === BOOK_SOURCE_ID && !hifzSession.value ? "book" : "mushaf"
+));
 
 // The shared reading position. Only the visible layer moves it, so switching
 // modes back and forth never drifts: the hidden layer just follows along.
@@ -146,6 +154,8 @@ const hifz = useHifzStore();
 const hifzGuide = useHifzGuideStore();
 const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
+// Without the spread there is no room beside the sheet, so the index opens over the page
+const indexOverlayOpen = computed(() => !isSpread.value && indexOpen.value);
 const showReport = ref(false);
 const reportVerse = ref<Verse | null>(null);
 const reportSurah = ref(1);
@@ -167,11 +177,28 @@ watch(libraryOpen, (open) => {
 watch(hifzOpen, (open) => {
   if (open) feature("hifz");
 });
+
+function openHifz() {
+  hifzSession.value = true;
+  hifzOpen.value = true;
+}
+
+// The session lasts while the sheet, the colours, a test or the guide is in use
+watch(
+  () => hifzOpen.value || hifz.isHifzColorEnabled || !!hifz.test || hifzGuide.active,
+  (inUse) => {
+    if (!inUse) hifzSession.value = false;
+  },
+);
 watch(tourSteps, (steps) => {
   if (steps) feature("tour");
 });
-const bookmarksOpen = ref(false);
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const gotoOpen = ref(false);
+const gotoMounted = ref(false);
+watch(gotoOpen, (open) => {
+  if (open) gotoMounted.value = true;
+});
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -182,6 +209,10 @@ provide("openReport", (verse: Verse, categories: string[] = []) => {
 
 const firstKey = computed(() => mushafStore.currentPageVerseKeys[0]);
 const firstVerse = computed(() => parseVerseKey(firstKey.value));
+const headerSurahName = computed(() => {
+  const id = firstVerse.value?.surah;
+  return id ? quranStore.surahs.find(s => s.id === id)?.name_thai : undefined;
+});
 
 watch(firstVerse, (verse) => {
   if (verse && (mode.value === "mushaf" || !position.value)) {
@@ -196,7 +227,10 @@ watch(firstVerse, (verse) => {
 const bookRef = ref<InstanceType<typeof BookSpread> | null>(null);
 const bookPosition = ref<BookPosition | null>(null);
 // Mounted ahead of time once the page is idle, so the first switch is already paginated
-const bookWarm = ref(requestedMode.value === "book");
+const bookWarm = ref(mode.value === "book");
+watch(mode, (next) => {
+  if (next === "book") bookWarm.value = true;
+});
 
 const bookSurah = computed(() => {
   const id = bookAt.value.position?.surah;
@@ -255,20 +289,17 @@ async function goToSurah(surah: number) {
   position.value = { surah, verse: 1 };
 }
 
+// The spread keeps its index open beside the sheet while reading on; the overlay forms close on a pick
+function pickIndexSurah(surah: number) {
+  if (!isSpread.value) indexOpen.value = false;
+  goToSurah(surah);
+}
+
 function handleIndexKeydown(e: KeyboardEvent) {
   if (e.key === "Escape" && indexOpen.value && !modalOpen.value) indexOpen.value = false;
 }
 
 watch(mode, trackMode, { immediate: true });
-
-function setMode(next: SpreadMode) {
-  if (next === "book") bookWarm.value = true;
-  requestedMode.value = next;
-}
-
-watch(() => route.query.mode, (queryMode) => {
-  setMode(queryMode === "book" ? "book" : "mushaf");
-});
 
 // A link into the open reader (a book bookmark, say) moves it to the ayah; the reader's own URL
 // updates already match the position, so they pass through
@@ -306,7 +337,7 @@ function turn(direction: "next" | "prev") {
 }
 
 function handleEdgeTurn(direction: "next" | "prev") {
-  if (modalOpen.value || sheetOpen.value) return;
+  if (modalOpen.value || sheetOpen.value || indexOverlayOpen.value) return;
   turn(direction);
 }
 
@@ -354,15 +385,33 @@ async function followRecitation(animate: boolean, evenIfPaused = false) {
   else go();
 }
 
-watch(activeVerseKey, () => followRecitation(true));
+watch(activeVerseKey, () => {
+  if (recitation.followAlong) followRecitation(true);
+});
 // Tapping the player's title turns to the playing ayah, also while paused
 watch(useState("recitation-locate", () => 0), () => followRecitation(false, true));
 // While audio plays, a layout switch lands on the playing ayah rather than the page's first
-watch(mode, () => followRecitation(false));
+watch(mode, () => {
+  if (recitation.followAlong) followRecitation(false);
+});
 
 function handleVisibilityChange() {
-  if (!document.hidden) followRecitation(false);
+  if (!document.hidden && recitation.followAlong) followRecitation(false);
 }
+
+// First to last ayah on the page; a page can run across surahs
+const pageLoopRange = computed(() => {
+  const keys = mushafStore.currentPageVerseKeys;
+  return keys.length ? { start: keys[0]!, end: keys[keys.length - 1]! } : null;
+});
+
+// The player bar only lives on the readers and the browse pages; anywhere else the recitation stops
+onBeforeRouteLeave((to) => {
+  // Ends a guide left mid-way, so the player gets back its saved loop and repeat
+  if (hifzGuide.active) hifzGuide.end();
+  if (to.meta.bottomNav || to.name === "id-ayah" || to.name === "page-pageNumber") return;
+  recitation.stop();
+});
 
 function handleListen() {
   if (!position.value) return;
@@ -412,7 +461,9 @@ function startTour(everything = false) {
   const steps = everything ? tourAllSteps : unseenTourSteps(tourLayout, tourAllSteps);
   if (steps.length === 0) return;
   tourIsUpdate.value = !everything && hasSeenAnyReaderTour(tourLayout);
-  tourSteps.value = orderByScreen(steps);
+  // The index step is authored last and stays last, whatever ☰'s place in the header
+  const index = steps.filter(step => step.target === "index");
+  tourSteps.value = [...orderByScreen(steps.filter(step => step.target !== "index")), ...index];
 }
 
 function finishTour() {
@@ -422,7 +473,6 @@ function finishTour() {
 
 function replayTour() {
   showSettings.value = false;
-  setMode("mushaf");
   nextTick(() => startTour(true));
 }
 
@@ -445,11 +495,12 @@ watch(layout, () => {
 // ── URL ──
 
 // In spread mode the store normalises an even page to its odd partner. Book mode
-// adds the verse, since a book spread can start partway down a Mushaf page.
+// adds the verse, since a book spread can start partway down a Mushaf page; ?mode
+// only describes the view for the library's links, the source decides the layout.
 function syncUrl() {
   const { mode: _mode, ayah: _ayah, ...rest } = route.query;
   const query: Record<string, unknown> = { ...rest };
-  if (requestedMode.value === "book") {
+  if (mode.value === "book") {
     query.mode = "book";
     if (position.value) query.ayah = `${position.value.surah}:${position.value.verse}`;
   }
@@ -491,6 +542,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (hifzGuide.active) hifzGuide.end();
   clearTimeout(uiTimer);
   clearTimeout(tourTimer);
   clearTimeout(bookHideTimer);
@@ -521,13 +573,13 @@ watch(
 );
 
 // Update URL when page, verse or mode changes via keyboard/click
-watch([currentPage, position, requestedMode], syncUrl);
+watch([currentPage, position, mode], syncUrl);
 
 watch(isPane, closeSheet);
 
 watch(isSpread, (spread) => {
+  // An open index stays open across a rotation: it moves between the spread's aside and the overlay
   closeSheet();
-  if (!spread) indexOpen.value = false;
   mushafStore.spreadMode = spread;
   mushafStore.loadWindow(currentPage.value);
 });
@@ -546,25 +598,26 @@ useSeoMeta({
 </script>
 
 <template>
-  <!-- On a phone the reader nav sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it -->
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
+  <!-- On a phone the Mushaf toolbar sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it
+       and --reader-top keeps them below the header -->
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
     <ReadingReaderHeader
-      :mode="mode"
       :translation-on="translationOn"
+      :page="currentPage"
+      :page-end="isSpread ? mushafStore.spreadPages[1] : undefined"
+      :surah-name="headerSurahName"
+      :juz="juzOfPage(currentPage)"
       :show-translation-toggle="mode === 'mushaf'"
       :index-open="indexOpen"
-      :show-hifz="mode === 'mushaf'"
       :hifz-on="hifz.isHifzColorEnabled"
-      back-to="/"
-      @update:mode="setMode"
       @toggle-translation="handleToggleTranslation"
       @listen="handleListen"
       @report="handleReport"
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
-      @hifz="hifzOpen = true"
+      @hifz="openHifz"
       @library="libraryOpen = true"
-      @bookmarks="bookmarksOpen = true"
+      @goto="gotoOpen = true"
     />
 
     <MushafReader
@@ -574,7 +627,7 @@ useSeoMeta({
       :pane="isPane"
       :pane-translation="paneTranslation"
       :layer-hidden="mode === 'book'"
-      :nav-locked="mode === 'book' || sheetOpen || modalOpen"
+      :nav-locked="mode === 'book' || sheetOpen || modalOpen || indexOverlayOpen"
       :index-open="isSpread && indexOpen"
       :can-next="hasNext"
       :can-prev="hasPrev"
@@ -591,7 +644,7 @@ useSeoMeta({
           <ReadingSurahIndex
             v-if="isSpread && indexOpen"
             :current-surah="position?.surah"
-            @select="goToSurah"
+            @select="pickIndexSurah"
             @close="indexOpen = false"
           />
         </Transition>
@@ -626,17 +679,30 @@ useSeoMeta({
       @close="closeSheet"
     />
 
+    <MushafSurahIndexOverlay
+      :open="indexOverlayOpen"
+      :current-surah="position?.surah"
+      @select="pickIndexSurah"
+      @close="indexOpen = false"
+    />
     <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
     <ReadingLibraryPanel :open="libraryOpen" @close="libraryOpen = false" />
-    <ReadingBookmarkSheet :open="bookmarksOpen" :page="currentPage" :mode="mode" @close="bookmarksOpen = false" />
     <ClientOnly>
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
+      <MushafHifzListenPanel v-if="mode === 'mushaf'" />
     </ClientOnly>
 
+    <LazyGotoGoToSheet
+      v-if="gotoMounted"
+      v-model:open="gotoOpen"
+      :current-surah-id="firstVerse?.surah"
+      :current-page="currentPage"
+      mode="mushaf"
+    />
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"
       :mushaf-font-locked="mode === 'mushaf'"
-      tour-replay
+      :tour-replay="mode === 'mushaf'"
       @replay-tour="replayTour"
     />
     <ReportModal
@@ -648,7 +714,7 @@ useSeoMeta({
       :initial-categories="reportCategories"
     />
     <ClientOnly>
-      <ReadingRecitationPlayerBar />
+      <ReadingRecitationPlayerBar variant="header" :loop-range="pageLoopRange" />
       <ReadingReaderTour v-if="tourSteps" :steps="tourSteps" :is-update="tourIsUpdate" @finish="finishTour" />
     </ClientOnly>
   </div>
