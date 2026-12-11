@@ -60,8 +60,13 @@ const {
   isPlaying,
   showReportHint,
   togglePlay,
-  isBookmarked,
-  toggleBookmark,
+  bookmark,
+  bookmarkHexColor,
+  showBookmarkEditor,
+  hasOpenedBookmark,
+  saveBookmark,
+  openBookmark,
+  removeBookmark,
   handleCopy,
   handleShare,
   openReport,
@@ -158,7 +163,7 @@ onBeforeUnmount(() => stopObserving?.());
         <p
           :id="`tafsir-${surahNumber}-${first.verseNumber}`"
           :ref="setTextEl"
-          class="mt-3 max-w-[68ch] font-reading text-[length:var(--thai-size,17px)] leading-[1.75] text-fg-2"
+          class="mt-3 font-reading text-[length:var(--thai-size,17px)] leading-[1.75] text-pretty text-fg-2"
           :class="!expanded && 'max-md:line-clamp-6'"
         >
           <template v-for="(part, index) in parts" :key="index">
@@ -171,13 +176,13 @@ onBeforeUnmount(() => stopObserving?.());
               @touchstart.passive="hoveredFootnote = part.value"
               @touchend="hoveredFootnote = null"
             >{{ part.value }}</sup>
-            <template v-else>{{ part.value }}</template>
+            <ThaiText v-else :text="part.value" />
           </template>
         </p>
 
         <ol
           v-if="footnotes.length"
-          class="mt-3 max-w-[68ch] space-y-1 font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
+          class="mt-3 space-y-1 text-pretty font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
         >
           <li
             v-for="fn in footnotes"
@@ -189,8 +194,7 @@ onBeforeUnmount(() => stopObserving?.());
             @touchstart.passive="hoveredFootnote = String(fn.number)"
             @touchend="hoveredFootnote = null"
           >
-            <span class="font-semibold text-accent">{{ fn.number }}.</span>
-            {{ fn.text }}
+            <span class="font-semibold text-accent">{{ fn.number }}.</span> <ThaiText :text="fn.text" />
           </li>
         </ol>
 
@@ -226,12 +230,23 @@ onBeforeUnmount(() => stopObserving?.());
             <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           </UiIconButton>
           <UiIconButton
-            :aria-label="isBookmarked ? 'เอาที่คั่นออก' : 'คั่นอายะห์นี้'"
-            :aria-pressed="isBookmarked"
-            :class="isBookmarked && 'text-accent'"
-            @click="toggleBookmark"
+            :aria-label="bookmark ? 'ปรับที่คั่น' : 'คั่นอายะห์นี้'"
+            aria-haspopup="dialog"
+            :aria-expanded="showBookmarkEditor"
+            @click="openBookmark"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" :fill="isBookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+            <!-- Just the bookmark, filled in its colour; the mood icon shows in the library lists -->
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              :fill="bookmarkHexColor ?? 'none'"
+              stroke="currentColor"
+              :style="bookmarkHexColor && { color: `color-mix(in oklab, ${bookmarkHexColor} 70%, var(--color-fg))` }"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            ><path d="M6 3h12v18l-6-4-6 4z" /></svg>
           </UiIconButton>
           <UiIconButton
             :aria-label="isCopied ? 'คัดลอกแล้ว' : 'คัดลอก'"
@@ -288,6 +303,17 @@ onBeforeUnmount(() => stopObserving?.());
       :surah-name="surahName"
       :source-id="sourceId"
       @update:visible="showReportModal = $event"
+    />
+    <LazyReadingAyahBookmarkSheet
+      v-if="hasOpenedBookmark"
+      :visible="showBookmarkEditor"
+      :bookmark="bookmark"
+      :surah-name="surahName"
+      :surah-number="surahNumber"
+      :ayah="first.verseNumber"
+      @update:visible="showBookmarkEditor = $event"
+      @save="saveBookmark"
+      @remove="removeBookmark"
     />
     <LazyReadingShareAyahSheet
       v-if="hasOpenedShare"

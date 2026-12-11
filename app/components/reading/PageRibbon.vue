@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useMushafStore } from '~/stores/mushafStore'
-import { BOOKMARK_COLORS, BOOKMARK_ICONS, BOOKMARK_NOTE_MAX, bookmarkColor, bookmarkHex, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
+import { bookmarkColor, bookmarkHex, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
 
 const props = defineProps<{
   /** Mushaf page number; no control while it is unknown */
@@ -44,6 +44,13 @@ const mushaf = useMushafStore()
 const key = computed(() => (props.page ? `p:${props.page}` : ''))
 const current = computed(() => (key.value && library.ready ? library.bookmarks.find(b => b.key === key.value) : undefined))
 const pickerOpen = ref(false)
+const editor = ref<{ saveNote: () => void } | null>(null)
+
+/** Escape closes the picker before the note loses focus, so the note is saved here */
+function closePicker() {
+  editor.value?.saveNote()
+  pickerOpen.value = false
+}
 
 /** The tab whose note is showing: hovering or a long press reads it, a click or short tap opens the page */
 const revealed = ref<number | null>(null)
@@ -98,11 +105,6 @@ function swallowPressClick(e: MouseEvent) {
   pressRevealed = false
   e.preventDefault()
   e.stopPropagation()
-}
-
-function saveNote(e: Event) {
-  const note = (e.target as HTMLTextAreaElement).value.trim().slice(0, BOOKMARK_NOTE_MAX)
-  if (note !== (current.value?.note ?? '')) save({ note: note || undefined })
 }
 
 interface Tab {
@@ -191,8 +193,9 @@ function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string
 
 /** One tap bookmarks the page as a heart; the picker that opens lets the reader change its mood (which brings its own colour) and colour */
 function toggleOpen() {
-  if (!pickerOpen.value && !current.value) save({ icon: 'heart', color: 'rose' })
-  pickerOpen.value = !pickerOpen.value
+  if (pickerOpen.value) return closePicker()
+  if (!current.value) save({ icon: 'heart', color: 'rose' })
+  pickerOpen.value = true
 }
 
 function remove() {
@@ -234,67 +237,15 @@ function remove() {
     </button>
 
     <template v-if="pickerOpen">
-      <div class="pointer-events-auto fixed inset-0 z-[1]" aria-hidden="true" @click="pickerOpen = false" />
+      <div class="pointer-events-auto fixed inset-0 z-[1]" aria-hidden="true" @click="closePicker" />
       <div
         role="group"
         :aria-label="`ที่คั่นหน้า ${page}`"
         class="pointer-events-auto absolute top-11 z-[2] w-max rounded-2xl bg-paper-pill p-2 shadow-menu"
         :class="side === 'left' ? 'left-0' : 'right-0'"
-        @keydown.esc="pickerOpen = false"
+        @keydown.esc="closePicker"
       >
-        <p class="px-1 pb-1 text-[11px] text-ink-muted">เลือกสัญลักษณ์ และสีที่คั่น</p>
-        <div class="grid grid-cols-4 gap-0.5">
-          <button
-            v-for="m in BOOKMARK_ICONS"
-            :key="m.key"
-            type="button"
-            :aria-pressed="(current?.icon ?? 'heart') === m.key"
-            class="flex h-12 w-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] text-ink-muted hover:bg-paper-tint"
-            :class="(current?.icon ?? 'heart') === m.key ? 'bg-paper-tint text-ink' : ''"
-            @click="save({ icon: m.key, color: m.color })"
-          >
-            <span class="flex h-7 w-7 items-center justify-center rounded-full text-[rgb(40_30_20/0.72)]" :style="{ backgroundColor: bookmarkHex(m.color) }">
-              <ReadingBookmarkIcon :name="m.key" solid class="h-3.5 w-3.5" />
-            </span>
-            {{ m.label }}
-          </button>
-        </div>
-        <div class="mt-1.5 grid grid-cols-5 justify-items-center gap-0.5">
-          <button
-            v-for="c in BOOKMARK_COLORS"
-            :key="c.key"
-            type="button"
-            :aria-label="`สี${c.label}`"
-            :aria-pressed="(current && bookmarkColor(current)) === c.key"
-            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
-            @click="save({ color: c.key })"
-          >
-            <span
-              class="block h-5 w-5 rounded-full transition-transform"
-              :class="(current && bookmarkColor(current)) === c.key ? 'scale-110 ring-2 ring-offset-2 ring-offset-paper-pill' : 'hover:scale-110'"
-              :style="{ background: c.hex, '--tw-ring-color': c.hex }"
-            />
-          </button>
-        </div>
-        <textarea
-          v-if="current"
-          :value="current.note ?? ''"
-          :maxlength="BOOKMARK_NOTE_MAX"
-          rows="2"
-          placeholder="โน้ตสั้น ๆ ถึงตัวเอง"
-          aria-label="โน้ตของที่คั่นนี้"
-          class="mt-2 block w-full resize-none rounded-xl bg-paper-tint px-3 py-2 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/70 focus:ring-2 focus:ring-sage-600/30"
-          @change="saveNote"
-        />
-        <button
-          v-if="current"
-          type="button"
-          class="mt-1 flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[12px] font-medium text-ink-muted hover:bg-paper-tint hover:text-ink"
-          @click="remove"
-        >
-          <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1.5 1.5 0 0 1 0-2.1L13.6 3.7a1.5 1.5 0 0 1 2.1 0l4.6 4.6a1.5 1.5 0 0 1 0 2.1L9.8 21" /><path d="M22 21H7" /><path d="m5.5 11.8 6.7 6.7" /></svg>
-          เอาที่คั่นออก
-        </button>
+        <ReadingBookmarkEditor ref="editor" variant="paper" :bookmark="current" @save="save" @remove="remove" />
       </div>
     </template>
 
