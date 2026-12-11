@@ -176,7 +176,7 @@ const shortcuts = computed(() => {
       <UiSegmented v-model="tab" :options="tabs" aria-label="เลือกตาม" size="lg" />
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <div class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto">
       <template v-if="tab === 'surah'">
         <NuxtLink
           v-if="parsed"

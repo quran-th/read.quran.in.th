@@ -205,7 +205,7 @@ async function copyLink() {
     v-if="sheetOpen"
     ref="sheet"
     aria-labelledby="pwa-sheet-title"
-    class="fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-0 bg-slate-100 p-0 text-slate-900 backdrop:bg-black/40 motion-safe:animate-step-in"
+    class="scrollbar-dot scrollbar-ui fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-0 bg-surface-2 dark:bg-canvas p-0 text-fg backdrop:bg-black/40 motion-safe:animate-step-in"
     @cancel.prevent="closeSheet"
     @click.self="closeSheet"
   >

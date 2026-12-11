@@ -90,7 +90,7 @@ const reportVerse = computed(() => ({
       </UiIconButton>
     </header>
 
-    <div data-study-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain" :class="variant === 'panel' ? 'px-5 pb-6' : 'pb-4'">
+    <div data-study-scroll class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto overscroll-contain" :class="variant === 'panel' ? 'px-5 pb-6' : 'pb-4'">
       <div class="flex flex-col gap-2 border-b border-hairline pt-1 pb-4">
         <div v-if="parsed" class="min-h-14" :class="!isQcf && '[&_[data-end]]:text-accent'">
           <QuranVerseText

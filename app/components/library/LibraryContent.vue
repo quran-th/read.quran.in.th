@@ -65,7 +65,7 @@ function formatDate(at: number) {
   return new Date(at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })
 }
 
-type Badge = { kind: 'ayah'; key: string } | { kind: 'number'; n: number } | { kind: 'page' }
+type Badge = { kind: 'ayah'; key: string } | { kind: 'number'; n: number } | { kind: 'page'; n: number }
 
 interface Row {
   key: string
@@ -86,10 +86,10 @@ function bookmarkRow(b: (typeof library.bookmarks)[number]): Row {
       title: isPage ? `หน้า ${b.page}` : `${surahName(b.surah)} อายะห์ ${b.ayah}`,
       detail: isPage ? `สองภาษา · ${surahName(b.surah)} อายะห์ ${b.ayah}` : `สองภาษา · หน้า ${b.page}`,
       to: { path: `/page/${b.page}`, query: { mode: 'book', ayah: `${b.surah}:${b.ayah}` } },
-      badge: isPage ? { kind: 'number', n: b.page } : { kind: 'ayah', key: `${b.surah}:${b.ayah}` },
+      badge: isPage ? { kind: 'page', n: b.page } : { kind: 'ayah', key: `${b.surah}:${b.ayah}` },
     }
   }
-  return { key: b.key, title: `หน้า ${b.page}`, detail: 'มุศฮัฟ', to: `/page/${b.page}`, badge: { kind: 'number', n: b.page } }
+  return { key: b.key, title: `หน้า ${b.page}`, detail: 'มุศฮัฟ', to: `/page/${b.page}`, badge: { kind: 'page', n: b.page } }
 }
 
 const bookmarkRows = computed(() =>
@@ -100,7 +100,7 @@ const recentRows = computed<Row[]>(() =>
   library.recent.map((r) => {
     const when = relativeThai(r.at)
     if (r.kind === 'page') {
-      return { key: r.key, title: `หน้า ${r.page}`, detail: `${r.mode === 'book' ? 'สองภาษา' : 'มุศฮัฟ'} · ${when}`, to: { path: r.path, query: r.query }, badge: { kind: 'page' } }
+      return { key: r.key, title: `หน้า ${r.page}`, detail: `${r.mode === 'book' ? 'สองภาษา' : 'มุศฮัฟ'} · ${when}`, to: { path: r.path, query: r.query }, badge: { kind: 'page', n: r.page ?? 0 } }
     }
     return { key: r.key, title: surahName(r.surah), detail: `${r.ayah ? `อายะห์ ${r.ayah} · ` : ''}${when}`, to: r.path, badge: { kind: 'number', n: r.surah ?? 0 } }
   }),
@@ -131,7 +131,7 @@ onMounted(() => {
       <UiSegmented :options="tabs" :model-value="tab" aria-label="รายการในคลังของฉัน" id-prefix="library" @update:model-value="selectTab" />
     </div>
 
-    <div :id="`library-panel-${tab}`" class="scrollbar-dot min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4" role="tabpanel" :aria-labelledby="`library-tab-${tab}`">
+    <div :id="`library-panel-${tab}`" class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4" role="tabpanel" :aria-labelledby="`library-tab-${tab}`">
       <template v-if="tab === 'bookmarks'">
         <ul v-if="bookmarkRows.length" class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-10">
           <li v-for="row in bookmarkRows" :key="row.key" class="flex items-center border-b border-hairline">
@@ -163,10 +163,8 @@ onMounted(() => {
             <li v-for="row in recentRows" :key="row.key" class="border-b border-hairline">
               <NuxtLink :to="row.to" class="flex min-h-[60px] items-center gap-3 py-2" @click="emit('navigate')">
                 <span class="flex w-11 shrink-0 justify-center">
-                  <span v-if="row.badge.kind === 'page'" class="flex size-9 items-center justify-center rounded-lg bg-surface-2 text-fg-muted" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>
-                  </span>
-                  <UiSurahBadge v-else :number="row.badge.kind === 'number' ? row.badge.n : 0" :size="36" />
+                  <UiPageBadge v-if="row.badge.kind === 'page'" :number="row.badge.n" aria-hidden="true" />
+                  <UiSurahBadge v-else :number="row.badge.kind === 'number' ? row.badge.n : 0" :size="36" aria-hidden="true" />
                 </span>
                 <span class="flex min-w-0 flex-col">
                   <span class="truncate text-[15px] font-medium">{{ row.title }}</span>
@@ -196,9 +194,7 @@ onMounted(() => {
           <li v-for="row in memoriseRows" :key="row.page" class="flex items-center border-b border-hairline">
             <NuxtLink :to="`/page/${row.page}`" class="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2" @click="emit('navigate')">
               <span class="flex w-11 shrink-0 justify-center">
-                <span class="flex size-9 items-center justify-center rounded-lg bg-surface-2 text-fg-muted" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>
-                </span>
+                <UiPageBadge :number="row.page" aria-hidden="true" />
               </span>
               <span class="flex min-w-0 flex-col">
                 <span class="truncate text-[15px] font-medium tabular-nums">หน้า {{ row.page }}</span>

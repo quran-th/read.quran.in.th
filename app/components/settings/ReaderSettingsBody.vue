@@ -252,7 +252,7 @@ const steppers = computed(() => [
           </UiIconButton>
         </header>
 
-        <div class="min-h-0 flex-1 overflow-y-auto pb-6">
+        <div class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto pb-6">
           <section class="mx-5 mt-4 flex min-h-[132px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface px-4 py-4 text-center">
             <div v-if="isQcf && isPreviewLoading" class="flex min-h-16 items-center justify-center" role="status" aria-label="กำลังโหลดตัวอย่าง">
               <svg class="size-6 animate-spin text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
@@ -396,7 +396,7 @@ const steppers = computed(() => [
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </UiIconButton>
         </header>
-        <div role="radiogroup" aria-label="แหล่งที่มาของคำแปล" class="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6">
+        <div role="radiogroup" aria-label="แหล่งที่มาของคำแปล" class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6">
           <button
             v-for="source in translationSources"
             :key="source.id"

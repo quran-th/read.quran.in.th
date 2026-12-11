@@ -161,7 +161,7 @@ onMounted(async () => {
       ref="listRef"
       role="listbox"
       aria-label="เลือกผู้อ่าน"
-      class="relative mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain"
+      class="scrollbar-dot scrollbar-on-dark relative mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain"
     >
       <template v-for="section in sections" :key="section.key">
         <li v-if="section.title" role="presentation" class="pb-1 pt-3 text-xs font-medium text-on-dark-muted first:pt-1">

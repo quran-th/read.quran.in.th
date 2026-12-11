@@ -53,7 +53,7 @@ const links = [
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </UiIconButton>
         <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettingsModal = true">
-          <span class="text-[17px] font-semibold text-fg" aria-hidden="true">กก</span>
+          <UiTextSizeIcon class="text-[19px] text-fg" />
         </UiIconButton>
         <UiIconButton aria-label="คลังของฉัน" to="/library" class="max-lg:hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>

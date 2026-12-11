@@ -7,8 +7,8 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-/** Keeps Tab inside `container` while `active`, focuses its first control on open and returns focus to the opener on close */
-export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boolean>) {
+/** Keeps Tab inside `container` while `active`, focuses the container on open and returns focus to the opener on close */
+export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boolean>, initialFocus?: Ref<HTMLElement | null>) {
   let opener: HTMLElement | null = null;
 
   function onKeydown(e: KeyboardEvent) {
@@ -21,7 +21,7 @@ export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boo
     // A dialog opened from inside this one (e.g. a report modal) owns Tab until it closes
     const inner = current?.closest('[aria-modal="true"]');
     if (inner && inner !== container.value) return;
-    if (!container.value.contains(current)) {
+    if (current === container.value || !container.value.contains(current)) {
       e.preventDefault();
       (e.shiftKey ? last : first).focus();
     } else if (e.shiftKey && current === first) {
@@ -35,7 +35,9 @@ export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boo
 
   function release() {
     document.removeEventListener("keydown", onKeydown);
-    opener?.focus();
+    // Focus already moved on (e.g. into the page the dialog navigated to) stays where it is
+    const current = document.activeElement;
+    if (!current || current === document.body || container.value?.contains(current)) opener?.focus();
     opener = null;
   }
 
@@ -43,7 +45,18 @@ export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boo
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.addEventListener("keydown", onKeydown);
     await nextTick();
-    container.value?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    if (initialFocus?.value) {
+      initialFocus.value.focus({ preventScroll: true });
+      return;
+    }
+    // Focus the panel, not its first button: a button focused from script gets the keyboard ring on every
+    // open (the close button looked pre-selected). Screen readers still announce the dialog, and Tab
+    // continues to its first control
+    const panel = container.value;
+    if (!panel) return;
+    if (!panel.hasAttribute("tabindex")) panel.setAttribute("tabindex", "-1");
+    panel.classList.add("outline-none");
+    panel.focus({ preventScroll: true });
   }
 
   watch(active, (on) => {

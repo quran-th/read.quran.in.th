@@ -232,15 +232,25 @@
     background: linear-gradient(90deg, transparent 4px, #d8d2c6 4px, #d8d2c6 5px, transparent 5px);
   }
   &::-webkit-scrollbar-thumb {
-    background: radial-gradient(circle, #a49d90 3px, transparent 3.6px) center / 9px 9px no-repeat;
+    background: radial-gradient(circle, var(--scrollbar-dot, #a49d90) 3px, transparent 3.6px) center / 9px 9px no-repeat;
   }
   &::-webkit-scrollbar-button {
     display: none;
   }
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-width: thin;
-    scrollbar-color: #cdc6b8 transparent;
+    scrollbar-color: var(--scrollbar-dot, #cdc6b8) transparent;
   }
+}
+
+/* The same line + dot on the redesign's white surfaces, and on the player's dark sheet */
+@utility scrollbar-ui {
+  --scrollbar-line: var(--color-line);
+  --scrollbar-dot: var(--color-fg-subtle);
+}
+@utility scrollbar-on-dark {
+  --scrollbar-line: rgba(255, 255, 255, 0.14);
+  --scrollbar-dot: var(--color-on-dark-muted);
 }
 
 /* Page turn: the old spread stays put while the new one is revealed by a soft-edged mask sweeping across it (see usePageFlip) */

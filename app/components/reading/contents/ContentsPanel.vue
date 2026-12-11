@@ -92,7 +92,7 @@ function onKeydown(e: KeyboardEvent) {
     :role="open ? 'dialog' : 'navigation'"
     :aria-modal="open || undefined"
     aria-label="สารบัญ"
-    class="scrollbar-dot fixed top-0 bottom-0 left-0 z-[60] hidden w-[300px] flex-col gap-3.5 overflow-y-auto bg-canvas px-4 pt-3 pb-6 duration-200 md:flex desk:top-16 desk:left-16 desk:w-[280px] desk:pt-5 wide:visible wide:sticky wide:top-16 wide:left-auto wide:z-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
+    class="scrollbar-dot scrollbar-ui fixed top-0 bottom-0 left-0 z-[60] hidden w-[300px] flex-col gap-3.5 overflow-y-auto bg-canvas px-4 pt-3 pb-6 duration-200 md:flex desk:top-16 desk:left-16 desk:w-[280px] desk:pt-5 wide:visible wide:sticky wide:top-16 wide:left-auto wide:z-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
     :class="open ? 'visible translate-x-0 transition-[translate] shadow-[12px_0_32px_rgba(17,20,24,0.14)]' : 'invisible -translate-x-full transition-[translate,visibility] desk:-translate-x-[calc(100%+4rem)]'"
     @keydown="onKeydown"
   >
