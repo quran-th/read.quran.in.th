@@ -36,10 +36,10 @@ function range(t: { from: number; to: number }) {
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div class="@container flex flex-col">
     <div v-if="index" class="flex flex-col gap-3">
       <p class="text-xs leading-relaxed text-fg-muted">หากพบข้อผิดพลาดในเนื้อหา กดรายงาน หรือติดต่อเพจ <a href="https://www.facebook.com/quran.in.th" target="_blank" rel="noopener" class="font-medium text-accent underline-offset-2 hover:underline">quran.in.th</a></p>
-      <div class="flex h-12 items-center gap-2 rounded-[14px] bg-surface px-3">
+      <div class="flex h-12 items-center gap-2 rounded-[14px] bg-surface px-3 @5xl:max-w-xl">
         <label :for="inputId" class="sr-only">ค้นหาหัวข้อ</label>
         <svg class="shrink-0 text-fg-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input
@@ -76,7 +76,7 @@ function range(t: { from: number; to: number }) {
           <span aria-hidden="true" dir="rtl" class="shrink-0 font-[SurahNameV4] text-[22px] leading-none text-fg-muted">{{ getSurahNameGlyph(g.surah) }}</span>
         </h2>
         <!-- Columns fill top to bottom, so a surah's topics read in ayah order down each column -->
-        <ul class="m-0 mt-1 list-none gap-x-4 md:columns-2">
+        <ul class="m-0 mt-1 list-none gap-x-4 @2xl:columns-2 @5xl:columns-3">
           <li v-for="t in g.topics" :key="t.from" class="break-inside-avoid">
             <NuxtLink
               :to="`/${g.surah}/${t.from}`"

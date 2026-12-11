@@ -16,7 +16,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-[640px] md:max-w-3xl flex-col bg-canvas pb-6 font-sans text-fg">
+  <div class="mx-auto flex w-full max-w-[640px] flex-col md:max-w-3xl lg:max-w-[1200px] lg:px-3 bg-canvas pb-6 font-sans text-fg">
     <header class="px-5 pt-5 pb-4 md:pt-8">
       <h1 class="text-[22px] font-bold">หัวข้อเนื้อหา</h1>
       <p class="mt-1 text-sm text-fg-muted">เลือกหัวข้อเพื่อไปอ่านอายะห์กลุ่มนั้น</p>
