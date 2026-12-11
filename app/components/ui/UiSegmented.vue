@@ -69,7 +69,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
       :class="dark
         ? [
           'relative h-9 rounded-lg text-[13px] before:absolute before:inset-x-0 before:-inset-y-1 focus-visible:outline-neon',
-          option.value === modelValue ? 'bg-neon font-bold text-fg' : 'text-on-dark-muted',
+          option.value === modelValue ? 'bg-neon font-bold text-night' : 'text-on-dark-muted',
         ]
         : [
           'relative h-11 focus-visible:outline-accent',
@@ -84,7 +84,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
         class="absolute inset-x-0 flex items-center justify-center rounded-[9px] transition-colors"
         :class="[
           size === 'sm' ? 'inset-y-2.5 text-xs' : size === 'lg' ? 'inset-y-[3px] text-sm' : 'inset-y-2 text-[13px]',
-          option.value === modelValue ? 'bg-canvas font-semibold text-fg shadow-seg' : 'font-medium text-fg-muted',
+          option.value === modelValue ? 'bg-raised font-semibold text-fg shadow-seg' : 'font-medium text-fg-muted',
         ]"
       >{{ option.label }}</span>
       <template v-else>

@@ -101,6 +101,7 @@ async function startVerification() {
     action: "recognize",
     execution: "execute",
     appearance: "interaction-only",
+    theme: getComputedStyle(document.documentElement).colorScheme === "dark" ? "dark" : "light",
     callback: (value: string) => settleToken(value),
     "error-callback": () => settleToken(""),
     "expired-callback": () => settleToken(""),
@@ -383,7 +384,7 @@ onBeforeUnmount(() => {
         <template v-else>
           <p class="text-sm font-medium">ได้ยินอายะห์ แต่นึกไม่ออกว่าอยู่ตรงไหน</p>
           <p class="mt-1 text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบก่อน แล้วเปิดเสียงอ่านหรืออ่านออกเสียงใกล้ ๆ ไมโครโฟน เราจะหาให้ว่าอยู่ซูเราะห์ไหน</p>
-          <p v-if="account.failed" class="mt-1.5 text-xs text-[#a13a2c]">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
+          <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <!-- LINE branding: #06C755 base, LINE's own icon, white text, 10%/30% black overlay on hover/press -->
           <button
             type="button"
@@ -402,7 +403,7 @@ onBeforeUnmount(() => {
             type="button"
             aria-label="เริ่มฟัง"
             :disabled="recorder.starting.value"
-            class="flex size-20 items-center justify-center rounded-full bg-accent text-white shadow-lg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="flex size-20 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             @click="begin"
           >
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>

@@ -17,7 +17,7 @@ useFocusTrap(panel, open);
 <template>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-[100] md:flex md:items-center md:justify-center md:p-6" @keydown.esc="close">
-      <div class="absolute inset-0 hidden bg-fg/30 md:block" aria-hidden="true" @click="close" />
+      <div class="absolute inset-0 hidden bg-night/30 md:block" aria-hidden="true" @click="close" />
       <div
         ref="panel"
         role="dialog"

@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
         </Transition>
 
         <div role="status" aria-live="polite" class="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex justify-center px-2">
-          <p v-if="showTranslationIssue" ref="issueRef" class="rounded-2xl bg-fg/95 px-3 py-1.5 text-center text-xs text-white shadow-lg">
+          <p v-if="showTranslationIssue" ref="issueRef" class="rounded-2xl bg-night/95 px-3 py-1.5 text-center text-xs text-white shadow-lg">
             {{ t("recitation.translation_audio_unavailable") }}
           </p>
         </div>

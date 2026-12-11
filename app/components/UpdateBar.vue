@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
       v-if="shown"
       ref="barRef"
       role="status"
-      class="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-slate-800 py-2 pl-4 pr-2 text-white shadow-xl"
+      class="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-slate-800 py-2 pl-4 pr-2 text-white shadow-xl dark:bg-raised"
       :class="!base && 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'"
       :style="bottomStyle"
     >

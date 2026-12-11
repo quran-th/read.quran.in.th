@@ -15,6 +15,18 @@
   }
 }
 @custom-variant wide (@media (min-width: 1440px));
+/* Dark follows the reader's choice (data-theme on <html>, set by plugins/theme.ts) or, for "ตามระบบ", the OS.
+   The mushaf page (/page, html.reader-page) is paper-and-ink only and always stays light */
+@custom-variant dark {
+  &:where(html[data-theme="dark"]:not(.reader-page), html[data-theme="dark"]:not(.reader-page) *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme="light"]):not(.reader-page), html:not([data-theme="light"]):not(.reader-page) *) {
+      @slot;
+    }
+  }
+}
 
 @theme {
   --font-sans: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
@@ -101,14 +113,19 @@
   --color-surface-panel: #fcfcfc;
   --color-line: #e4e4e7;
   --color-hairline: #f2f2f3;
+  /* The selected pill of a segmented control: lifted above its track */
+  --color-raised: #ffffff;
   --color-fg: #111418;
   --color-fg-2: #3f3f46;
   --color-fg-muted: #6b6b70;
   --color-fg-subtle: #8e8e93;
   --color-on-dark-muted: #a1a1a6;
+  /* The dark player and scrims: stays dark in both themes, unlike fg */
+  --color-night: #111418;
   --color-danger: #a13a2c;
   /* Emerald accent: ayah/surah numbers, ﴿﴾ markers, progress, "กำลังฟัง" */
   --color-accent: #0a7d5a;
+  --color-on-accent: #ffffff;
   --color-accent-tint: #e8f5ef;
   --color-playing: #f3faf6;
   --color-playing-ring: #d5ebdf;
@@ -116,6 +133,35 @@
   --color-neon: #3dff8b;
   --color-neon-glow: rgba(61, 255, 139, 0.45);
   --shadow-seg: 0 1px 3px rgba(17, 20, 24, 0.12);
+}
+
+/* Things-style slate dark: soft charcoal, never true black; the green is lifted to read on slate */
+@layer base {
+  :root {
+    @variant dark {
+      color-scheme: dark;
+      background-color: var(--color-canvas);
+      --color-canvas: #1e2127;
+      --color-surface: #262a31;
+      --color-surface-2: #2c3038;
+      --color-surface-panel: #23262c;
+      --color-line: #353a43;
+      --color-hairline: #2b2f36;
+      --color-raised: #3b404a;
+      --color-fg: #e8eaee;
+      --color-fg-2: #c3c7ce;
+      --color-fg-muted: #979ca6;
+      --color-fg-subtle: #6e737d;
+      --color-danger: #f08a7a;
+      --color-accent: #4cc79a;
+      --color-on-accent: #0f241c;
+      /* Opaque mixes of the accent over the canvas, so tints stack the same on any surface */
+      --color-accent-tint: #243a36;
+      --color-playing: #222e2f;
+      --color-playing-ring: #2b4a42;
+      --shadow-seg: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+  }
 }
 
 /* Neon equalizer bars on the dark player */
@@ -229,7 +275,7 @@
     height: 9px;
   }
   &::-webkit-scrollbar-track {
-    background: linear-gradient(90deg, transparent 4px, #d8d2c6 4px, #d8d2c6 5px, transparent 5px);
+    background: linear-gradient(90deg, transparent 4px, var(--scrollbar-line, #d8d2c6) 4px, var(--scrollbar-line, #d8d2c6) 5px, transparent 5px);
   }
   &::-webkit-scrollbar-thumb {
     background: radial-gradient(circle, var(--scrollbar-dot, #a49d90) 3px, transparent 3.6px) center / 9px 9px no-repeat;

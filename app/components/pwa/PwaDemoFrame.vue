@@ -8,9 +8,9 @@ defineProps<{ kind: PwaFrameKind, host: string, browser: string, webApp: boolean
 const { t } = useI18n()
 
 // iOS's own control colours, kept only inside these drawings so the picture looks like the person's phone.
-const IOS_BAR = 'bg-[#F2F2F7]'
-const IOS_ICON = 'text-[#1C1C1E]'
-const IOS_BLUE = 'text-[#0A5BC4]'
+const IOS_BAR = 'bg-[#F2F2F7] dark:bg-[#2C2C2E]'
+const IOS_ICON = 'text-[#1C1C1E] dark:text-[#F2F2F7]'
+const IOS_BLUE = 'text-[#0A5BC4] dark:text-[#4A9DFF]'
 const IOS_GREEN = 'bg-[#34C759]'
 const APP_ICON = '/icons/icon-512.png'
 </script>
@@ -18,7 +18,7 @@ const APP_ICON = '/icons/icon-512.png'
 <template>
   <div
     v-if="kind === 'safariMore'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <PwaDemoLines class="inset-x-9 top-8" />
     <div
@@ -30,7 +30,7 @@ const APP_ICON = '/icons/icon-512.png'
         class="size-5"
         :class="IOS_ICON"
       /></span>
-      <span class="grid h-9 min-w-0 flex-1 place-items-center rounded-full bg-white px-3 text-[0.8125rem] text-slate-500">
+      <span class="grid h-9 min-w-0 flex-1 place-items-center rounded-full bg-canvas px-3 text-[0.8125rem] text-fg-muted">
         <span class="truncate">{{ host }}</span>
       </span>
       <span class="relative grid size-9 place-items-center">
@@ -46,10 +46,10 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'moreMenu'"
-    class="absolute inset-0 bg-slate-100"
+    class="absolute inset-0 bg-surface-2"
   >
-    <div class="absolute right-[34px] bottom-[96px] w-[210px] overflow-hidden rounded-2xl bg-white">
-      <div class="relative flex h-[46px] items-center justify-between border-b border-slate-200 bg-amber-50 px-3.5 text-[0.9375rem] font-semibold">
+    <div class="absolute right-[34px] bottom-[96px] w-[210px] overflow-hidden rounded-2xl bg-canvas">
+      <div class="relative flex h-[46px] items-center justify-between border-b border-line bg-amber-50 dark:bg-amber-400/15 px-3.5 text-[0.9375rem] font-semibold">
         {{ t('pwaInstall.ios.share.btn') }}
         <PwaIcon
           name="share"
@@ -58,19 +58,19 @@ const APP_ICON = '/icons/icon-512.png'
         />
         <PwaTapRing inset="-top-px right-0 size-12" />
       </div>
-      <div class="flex h-11 items-center border-b border-slate-200 px-3.5 text-[0.9375rem] text-slate-500">
+      <div class="flex h-11 items-center border-b border-line px-3.5 text-[0.9375rem] text-fg-muted">
         {{ t('pwaInstall.ios.demo.bookmark') }}
       </div>
-      <div class="flex h-11 items-center px-3.5 text-[0.9375rem] text-slate-500">
+      <div class="flex h-11 items-center px-3.5 text-[0.9375rem] text-fg-muted">
         {{ t('pwaInstall.ios.demo.find') }}
       </div>
     </div>
-    <div class="absolute inset-x-8 bottom-8 h-13 rounded-full bg-slate-200" />
+    <div class="absolute inset-x-8 bottom-8 h-13 rounded-full bg-line" />
   </div>
 
   <div
     v-else-if="kind === 'safariShareBar'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <PwaDemoLines
       class="inset-x-9 top-8"
@@ -80,7 +80,7 @@ const APP_ICON = '/icons/icon-512.png'
       class="absolute inset-x-0 bottom-0 flex flex-col gap-2 px-5 pt-2.5 pb-5"
       :class="IOS_BAR"
     >
-      <span class="grid h-9 place-items-center rounded-lg bg-white text-[0.8125rem] text-slate-500">{{ host }}</span>
+      <span class="grid h-9 place-items-center rounded-lg bg-canvas text-[0.8125rem] text-fg-muted">{{ host }}</span>
       <div
         class="flex items-center justify-around"
         :class="IOS_ICON"
@@ -110,13 +110,13 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'addressShare'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <div
       class="absolute inset-x-6 top-8 flex h-13 items-center gap-2 rounded-2xl pr-2 pl-4"
       :class="IOS_BAR"
     >
-      <span class="min-w-0 flex-1 truncate text-[0.8125rem] text-slate-500">{{ host }}</span>
+      <span class="min-w-0 flex-1 truncate text-[0.8125rem] text-fg-muted">{{ host }}</span>
       <span class="relative grid size-9 place-items-center">
         <PwaIcon
           name="share"
@@ -141,14 +141,14 @@ const APP_ICON = '/icons/icon-512.png'
       <div
         v-for="i in 4"
         :key="i"
-        class="size-12 rounded-xl bg-slate-200"
+        class="size-12 rounded-xl bg-line"
       />
     </div>
-    <div class="overflow-hidden rounded-2xl bg-white text-[0.9375rem]">
-      <div class="flex h-11 items-center border-b border-slate-200 px-3.5 text-slate-500">
+    <div class="overflow-hidden rounded-2xl bg-canvas text-[0.9375rem]">
+      <div class="flex h-11 items-center border-b border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.ios.demo.copy') }}
       </div>
-      <div class="relative flex h-12 items-center justify-between bg-amber-50 px-3.5 font-semibold">
+      <div class="relative flex h-12 items-center justify-between bg-amber-50 dark:bg-amber-400/15 px-3.5 font-semibold">
         {{ t('pwaInstall.ios.addHome.btn') }}
         <PwaIcon
           name="plusSquare"
@@ -157,7 +157,7 @@ const APP_ICON = '/icons/icon-512.png'
         />
         <PwaTapRing inset="top-0 right-px size-12" />
       </div>
-      <div class="flex h-11 items-center border-t border-slate-200 px-3.5 text-slate-500">
+      <div class="flex h-11 items-center border-t border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.ios.demo.readingList') }}
       </div>
     </div>
@@ -168,8 +168,8 @@ const APP_ICON = '/icons/icon-512.png'
     class="absolute inset-0 flex flex-col px-5 pt-7 text-[0.9375rem]"
     :class="IOS_BAR"
   >
-    <div class="flex h-13 items-center justify-between rounded-2xl bg-white px-3.5">
-      <span class="text-slate-500">{{ t('pwaInstall.ios.demo.cancel') }}</span>
+    <div class="flex h-13 items-center justify-between rounded-2xl bg-canvas px-3.5">
+      <span class="text-fg-muted">{{ t('pwaInstall.ios.demo.cancel') }}</span>
       <span class="font-semibold">{{ t('pwaInstall.ios.addHome.btn') }}</span>
       <span
         class="relative px-2 py-1.5 font-bold"
@@ -179,7 +179,7 @@ const APP_ICON = '/icons/icon-512.png'
         <PwaTapRing />
       </span>
     </div>
-    <div class="mt-3 flex items-center gap-3.5 rounded-2xl bg-white p-3.5">
+    <div class="mt-3 flex items-center gap-3.5 rounded-2xl bg-canvas p-3.5">
       <img
         :src="APP_ICON"
         alt=""
@@ -187,32 +187,32 @@ const APP_ICON = '/icons/icon-512.png'
       >
       <div class="flex min-w-0 flex-col gap-1">
         <span class="font-semibold">{{ t('pwaInstall.appName') }}</span>
-        <span class="truncate text-[0.8125rem] text-slate-500">{{ host }}</span>
+        <span class="truncate text-[0.8125rem] text-fg-muted">{{ host }}</span>
       </div>
     </div>
     <!-- Safari 26 asks whether to open it as a web app; earlier versions have no switch. -->
     <div
       v-if="webApp"
-      class="mt-3 flex h-11 items-center justify-between rounded-2xl bg-white px-3.5"
+      class="mt-3 flex h-11 items-center justify-between rounded-2xl bg-canvas px-3.5"
     >
       {{ t('pwaInstall.ios.demo.webApp') }}
       <span
         class="relative h-[26px] w-11 rounded-full"
         :class="IOS_GREEN"
       >
-        <span class="absolute top-0.5 right-0.5 size-[22px] rounded-full bg-white" />
+        <span class="absolute top-0.5 right-0.5 size-[22px] rounded-full bg-canvas" />
       </span>
     </div>
   </div>
 
   <div
     v-else-if="kind === 'home'"
-    class="absolute inset-0 grid grid-cols-4 content-start justify-items-center gap-x-5 gap-y-[18px] bg-slate-100 px-[46px] py-10"
+    class="absolute inset-0 grid grid-cols-4 content-start justify-items-center gap-x-5 gap-y-[18px] bg-surface-2 px-[46px] py-10"
   >
     <div
       v-for="i in 6"
       :key="i"
-      class="size-[54px] rounded-xl bg-white"
+      class="size-[54px] rounded-xl bg-canvas"
     />
     <div class="flex flex-col items-center gap-1">
       <div class="relative size-[54px]">
@@ -229,13 +229,13 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'chromeBar'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <div
       class="absolute inset-x-6 top-8 flex h-13 items-center gap-2 rounded-full pr-2 pl-4"
       :class="IOS_BAR"
     >
-      <span class="min-w-0 flex-1 truncate text-[0.8125rem] text-slate-500">{{ host }}</span>
+      <span class="min-w-0 flex-1 truncate text-[0.8125rem] text-fg-muted">{{ host }}</span>
       <span class="relative grid size-9 place-items-center">
         <PwaIcon
           name="moreVertical"
@@ -253,17 +253,17 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'chromeMenu'"
-    class="absolute inset-0 bg-slate-100"
+    class="absolute inset-0 bg-surface-2"
   >
-    <div class="absolute inset-x-6 top-8 h-13 rounded-full bg-slate-200" />
-    <div class="absolute top-[92px] right-[30px] w-[230px] overflow-hidden rounded-2xl bg-white text-sm">
-      <div class="flex h-[42px] items-center border-b border-slate-200 px-3.5 text-slate-500">
+    <div class="absolute inset-x-6 top-8 h-13 rounded-full bg-line" />
+    <div class="absolute top-[92px] right-[30px] w-[230px] overflow-hidden rounded-2xl bg-canvas text-sm">
+      <div class="flex h-[42px] items-center border-b border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.android.demo.newTab') }}
       </div>
-      <div class="flex h-[42px] items-center border-b border-slate-200 px-3.5 text-slate-500">
+      <div class="flex h-[42px] items-center border-b border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.android.demo.bookmarks') }}
       </div>
-      <div class="relative flex h-12 items-center justify-between bg-amber-50 px-3.5 font-semibold">
+      <div class="relative flex h-12 items-center justify-between bg-amber-50 dark:bg-amber-400/15 px-3.5 font-semibold">
         {{ t('pwaInstall.android.install.btn') }}
         <PwaIcon
           name="plusSquare"
@@ -277,7 +277,7 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'inAppBar'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <div
       class="absolute inset-x-6 top-8 flex h-13 items-center gap-2.5 rounded-2xl pr-2 pl-3.5"
@@ -290,7 +290,7 @@ const APP_ICON = '/icons/icon-512.png'
       />
       <div class="flex min-w-0 flex-1 flex-col">
         <span class="truncate text-[0.8125rem] font-semibold">{{ t('pwaInstall.inApp.demo.page') }}</span>
-        <span class="truncate text-[0.6875rem] text-slate-500">{{ host }}</span>
+        <span class="truncate text-[0.6875rem] text-fg-muted">{{ host }}</span>
       </div>
       <span class="relative grid size-9 place-items-center">
         <PwaIcon
@@ -309,14 +309,14 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'inAppMenu'"
-    class="absolute inset-0 bg-slate-100"
+    class="absolute inset-0 bg-surface-2"
   >
-    <div class="absolute inset-x-6 top-8 h-13 rounded-2xl bg-slate-200" />
-    <div class="absolute top-[92px] right-[30px] w-[230px] overflow-hidden rounded-2xl bg-white text-sm">
-      <div class="flex h-[42px] items-center border-b border-slate-200 px-3.5 text-slate-500">
+    <div class="absolute inset-x-6 top-8 h-13 rounded-2xl bg-line" />
+    <div class="absolute top-[92px] right-[30px] w-[230px] overflow-hidden rounded-2xl bg-canvas text-sm">
+      <div class="flex h-[42px] items-center border-b border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.inApp.demo.share') }}
       </div>
-      <div class="relative flex h-12 items-center justify-between bg-amber-50 px-3.5 font-semibold">
+      <div class="relative flex h-12 items-center justify-between bg-amber-50 dark:bg-amber-400/15 px-3.5 font-semibold">
         {{ t('pwaInstall.inApp.open.btn') }}
         <PwaIcon
           name="globe"
@@ -325,7 +325,7 @@ const APP_ICON = '/icons/icon-512.png'
         />
         <PwaTapRing inset="top-0 right-0 size-12" />
       </div>
-      <div class="flex h-[42px] items-center border-t border-slate-200 px-3.5 text-slate-500">
+      <div class="flex h-[42px] items-center border-t border-line px-3.5 text-fg-muted">
         {{ t('pwaInstall.inApp.demo.copyLink') }}
       </div>
     </div>
@@ -333,7 +333,7 @@ const APP_ICON = '/icons/icon-512.png'
 
   <div
     v-else-if="kind === 'opened'"
-    class="absolute inset-0 bg-white"
+    class="absolute inset-0 bg-canvas"
   >
     <div class="absolute inset-x-10 top-9 flex flex-col items-center gap-3">
       <img
@@ -343,8 +343,8 @@ const APP_ICON = '/icons/icon-512.png'
       >
       <span class="text-[0.9375rem] font-semibold">{{ t('pwaInstall.inApp.demo.opened', { browser }) }}</span>
       <div class="flex w-full flex-col items-center gap-2">
-        <div class="h-2.5 w-4/5 rounded-full bg-slate-200" />
-        <div class="h-2.5 w-3/5 rounded-full bg-slate-200" />
+        <div class="h-2.5 w-4/5 rounded-full bg-line" />
+        <div class="h-2.5 w-3/5 rounded-full bg-line" />
       </div>
     </div>
     <div
@@ -356,7 +356,7 @@ const APP_ICON = '/icons/icon-512.png'
         class="size-5"
         :class="IOS_ICON"
       /></span>
-      <span class="relative grid h-9 min-w-0 flex-1 place-items-center rounded-full bg-white px-3 text-[0.8125rem] text-slate-500">
+      <span class="relative grid h-9 min-w-0 flex-1 place-items-center rounded-full bg-canvas px-3 text-[0.8125rem] text-fg-muted">
         <span class="truncate">{{ host }}</span>
         <PwaTapRing round="rounded-[1.375rem]" />
       </span>

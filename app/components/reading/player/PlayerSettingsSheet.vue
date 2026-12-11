@@ -203,7 +203,7 @@ const switches = computed(() => [
         >
           <span
             class="absolute top-[3px] size-[22px] rounded-full transition-[left] motion-reduce:transition-none"
-            :class="s.on ? 'left-[23px] bg-fg' : 'left-[3px] bg-white'"
+            :class="s.on ? 'left-[23px] bg-night' : 'left-[3px] bg-white'"
           />
         </span>
       </button>

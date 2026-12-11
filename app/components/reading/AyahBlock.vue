@@ -261,9 +261,9 @@ onBeforeUnmount(() => stopObserving?.());
             <div
               v-if="showReportHint"
               role="status"
-              class="absolute right-0 bottom-full z-10 mb-2 w-64 rounded-xl bg-fg p-3 text-white shadow-xl"
+              class="absolute right-0 bottom-full z-10 mb-2 w-64 rounded-xl bg-night p-3 text-white shadow-xl dark:bg-surface-2"
             >
-              <span class="absolute -bottom-1.5 right-4 size-3 rotate-45 bg-fg" aria-hidden="true" />
+              <span class="absolute -bottom-1.5 right-4 size-3 rotate-45 bg-night dark:bg-surface-2" aria-hidden="true" />
               <p class="relative text-sm leading-relaxed">หากพบปัญหาเสียงอ่าน หรือคำแปล <span class="whitespace-nowrap">กดแจ้งได้เลยที่นี่</span></p>
               <div class="relative mt-2 flex justify-end">
                 <button

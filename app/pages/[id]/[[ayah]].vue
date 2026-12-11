@@ -1225,7 +1225,7 @@ useSchemaOrg([
               v-if="nextUnloadedPage"
               ref="nextSentinel"
               :href="surahPagePath(surahId, nextUnloadedPage)"
-              class="col-start-2 flex flex-col items-end gap-0.5 rounded-[14px] bg-fg px-3.5 py-3 text-right text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              class="col-start-2 flex flex-col items-end gap-0.5 rounded-[14px] bg-night px-3.5 py-3 text-right text-white dark:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               @click.prevent="loadNextPage"
             >
               <span class="flex items-center gap-1.5 text-xs text-on-dark-muted">
@@ -1240,7 +1240,7 @@ useSchemaOrg([
               v-else-if="nextSurah"
               ref="nextSurahCard"
               :href="`/${nextSurah.id}`"
-              class="col-start-2 flex items-center gap-2 rounded-[14px] bg-fg py-3 pr-2.5 pl-3.5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              class="col-start-2 flex items-center gap-2 rounded-[14px] bg-night py-3 pr-2.5 pl-3.5 text-white dark:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               @click="autoNextCountdown !== null && ($event.preventDefault(), autoNextCountdown && playNextSurah())"
             >
               <span class="flex min-w-0 flex-1 flex-col gap-0.5">

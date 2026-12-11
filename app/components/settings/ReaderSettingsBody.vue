@@ -3,7 +3,7 @@ import { feature } from "~/composables/useTrack";
 import { computed, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useFontSettingsStore } from "~/stores/fontSettingsStore";
-import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { type ThemePreference, useReaderSettingsStore } from "~/stores/readerSettingsStore";
 import {
   QuranFont,
   type FontCategory,
@@ -49,8 +49,14 @@ const buildInfo = [appVersion && `v${appVersion}`, commitHash, buildDate]
   .join(" · ");
 
 const readerSettings = useReaderSettingsStore();
-const { selectedSourceId, translationSources, thaiTextScale } =
+const { selectedSourceId, translationSources, thaiTextScale, themePreference } =
   storeToRefs(readerSettings);
+
+const themeOptions: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "ตามระบบ" },
+  { value: "light", label: "สว่าง" },
+  { value: "dark", label: "มืด" },
+];
 
 const view = ref<"main" | "source">("main");
 const transitionName = ref<"slide-forward" | "slide-back">("slide-forward");
@@ -358,6 +364,20 @@ const steppers = computed(() => [
                 +
               </button>
             </div>
+          </section>
+
+          <section class="flex flex-col gap-2.5 px-5 pt-5">
+            <h3 class="text-[13px] font-semibold text-fg-muted">โหมดสี</h3>
+            <UiSegmented
+              :options="themeOptions"
+              :model-value="themePreference"
+              aria-label="โหมดสี"
+              kind="radio"
+              @update:model-value="readerSettings.setThemePreference($event as ThemePreference)"
+            />
+            <p v-if="mushafFontLocked" class="text-xs leading-relaxed text-fg-muted">
+              หน้ามุศฮัฟแสดงบนกระดาษสีสว่างเสมอ โหมดมืดใช้กับหน้าอื่นของแอป
+            </p>
           </section>
 
           <section v-if="playerSettings" class="flex flex-col px-5 pt-5">

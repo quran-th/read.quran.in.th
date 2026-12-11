@@ -83,7 +83,7 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[55] hidden bg-fg/30 md:block desk:bg-fg/10 wide:hidden"
+    class="fixed inset-0 z-[55] hidden bg-night/30 md:block desk:bg-night/10 wide:hidden dark:bg-night/50 dark:desk:bg-night/25"
     aria-hidden="true"
     @click="close"
   />

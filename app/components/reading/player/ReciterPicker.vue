@@ -214,7 +214,7 @@ onMounted(async () => {
                 role="radio"
                 :aria-checked="v.id === shownVariant(g).id"
                 class="rounded-full px-2.5 py-1 text-xs transition-colors"
-                :class="v.id === shownVariant(g).id ? 'bg-white text-fg' : 'bg-white/8 text-on-dark-muted'"
+                :class="v.id === shownVariant(g).id ? 'bg-white text-night' : 'bg-white/8 text-on-dark-muted'"
                 @click="chooseGroupStyle(g, v.id)"
               >
                 {{ getReciterStyleTh(v) }}

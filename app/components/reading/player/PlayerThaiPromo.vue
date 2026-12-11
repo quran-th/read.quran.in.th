@@ -16,7 +16,7 @@ defineEmits<{ enable: []; dismiss: [] }>();
     <div class="mt-3 flex items-center gap-2">
       <button
         type="button"
-        class="min-h-11 rounded-full bg-fg px-4 text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        class="min-h-11 rounded-full bg-fg px-4 text-xs font-semibold text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         @click="$emit('enable')"
       >
         เปิดเสียงคำอธิบาย

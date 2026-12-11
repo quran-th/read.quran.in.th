@@ -19,7 +19,7 @@ const rangeLabel = computed(() => {
         type="button"
         role="radio"
         aria-checked="true"
-        class="relative h-9 rounded-full bg-fg px-3.5 text-[13px] font-semibold text-white before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        class="relative h-9 rounded-full bg-fg px-3.5 text-[13px] font-semibold text-canvas before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         อัล-มุคตะศ็อร
       </button>

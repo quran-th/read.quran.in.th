@@ -6,6 +6,13 @@ const DEFAULT_THAI_SCALE = 3
 /** Sarabun paragraph size in px for Thai text scales 1-5 */
 const THAI_TEXT_PX = [15, 16, 17, 18, 20]
 
+export type ThemePreference = 'system' | 'light' | 'dark'
+export const THEME_COOKIE = 'theme'
+
+function toThemePreference(value: unknown): ThemePreference {
+  return value === 'light' || value === 'dark' ? value : 'system'
+}
+
 function clampThaiScale(value: unknown) {
   const n = Math.round(Number(value))
   return Number.isFinite(n) ? Math.max(1, Math.min(5, n)) : DEFAULT_THAI_SCALE
@@ -27,17 +34,24 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
     maxAge: 60 * 60 * 24 * 365, // 1 year
   })
 
+  const themeCookie = useCookie<string | undefined>(THEME_COOKIE, {
+    default: () => undefined,
+    maxAge: 60 * 60 * 24 * 365, // 1 year
+  })
+
   const selectedSourceId = ref<number | undefined>(sourceCookie.value)
   const showPageTranslation = ref<boolean>(pageTranslationCookie.value)
   const translationSources = ref<TranslationSource[]>([])
   const thaiTextScale = ref<number>(DEFAULT_THAI_SCALE)
+  const themePreference = ref<ThemePreference>('system')
   const thaiTextPx = computed(() => THAI_TEXT_PX[thaiTextScale.value - 1] ?? THAI_TEXT_PX[DEFAULT_THAI_SCALE - 1]!)
 
   // ISR-cached HTML is shared, so the server and hydration always use the default; the reader's own
-  // cookie is applied before first paint by the head script in plugins/thai-scale.ts and here once hydrated
+  // cookie is applied before first paint by the head scripts in plugins/thai-scale.ts and plugins/theme.ts, and here once hydrated
   if (import.meta.client) {
     onNuxtReady(() => {
       thaiTextScale.value = clampThaiScale(thaiScaleCookie.value)
+      themePreference.value = toThemePreference(themeCookie.value)
     })
   }
   /** The source the Thai translation audio reads from */
@@ -51,6 +65,11 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
   function setThaiTextScale(scale: number) {
     thaiTextScale.value = clampThaiScale(scale)
     thaiScaleCookie.value = thaiTextScale.value
+  }
+
+  function setThemePreference(value: ThemePreference) {
+    themePreference.value = value
+    themeCookie.value = value === 'system' ? undefined : value
   }
 
   function setShowPageTranslation(v: boolean) {
@@ -87,7 +106,9 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
     mukhtasarSourceId,
     thaiTextScale,
     thaiTextPx,
+    themePreference,
     setThaiTextScale,
+    setThemePreference,
     setTranslationSource,
     setShowPageTranslation,
     fetchTranslationSources,

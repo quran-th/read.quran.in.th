@@ -45,7 +45,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
     leave-to-class="opacity-0"
   >
     <div v-if="open" class="fixed inset-0 z-50 font-sans">
-      <div class="absolute inset-0 bg-fg/40" aria-hidden="true" @click="emit('close')" />
+      <div class="absolute inset-0 bg-night/40" aria-hidden="true" @click="emit('close')" />
       <!-- A bottom sheet on phones; a full-height sheet on the right from tablet up -->
       <div
         role="dialog"

@@ -53,7 +53,7 @@ function iconLabel(step: PwaStep): string {
 <template>
   <div
     aria-hidden="true"
-    class="relative -mx-5 h-[248px] shrink-0 overflow-hidden bg-white"
+    class="relative -mx-5 h-[248px] shrink-0 overflow-hidden bg-canvas dark:bg-surface"
     :class="fade ? '[mask-image:linear-gradient(to_bottom,transparent_0,#000_28px,#000_calc(100%_-_28px),transparent_100%)]' : ''"
   >
     <!-- Keyed by the turn as well, so the picture fades up and its ring restarts in step with the timer. -->
@@ -70,7 +70,7 @@ function iconLabel(step: PwaStep): string {
     </div>
   </div>
 
-  <ol class="mt-3 rounded-2xl bg-white px-1.5 py-1">
+  <ol class="mt-3 rounded-2xl bg-canvas px-1.5 py-1 dark:bg-surface-2">
     <li
       v-for="(step, i) in steps"
       :key="step.key"
@@ -78,22 +78,22 @@ function iconLabel(step: PwaStep): string {
       <button
         type="button"
         class="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left"
-        :class="i === current ? 'bg-slate-100' : 'hover:bg-slate-50'"
+        :class="i === current ? 'bg-surface-2 dark:bg-raised' : 'hover:bg-surface'"
         :aria-current="i === current ? 'step' : undefined"
         @click="pick(i)"
       >
         <span
           class="grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold"
-          :class="i === current ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-500'"
+          :class="i === current ? 'bg-fg text-canvas' : 'bg-line text-fg-muted'"
         >{{ i + 1 }}</span>
         <span
           class="text-[0.9375rem] leading-[1.7]"
-          :class="i === current ? 'font-semibold text-slate-900' : 'text-slate-500'"
+          :class="i === current ? 'font-semibold text-fg' : 'text-fg-muted'"
         >
           {{ part(step, 'pre') }}
           <span
             v-if="part(step, 'btn') || step.icon"
-            class="mx-0.5 inline-flex min-h-[26px] items-center gap-1.5 rounded-md bg-slate-200 px-2 align-middle leading-[1.6] font-semibold text-slate-900"
+            class="mx-0.5 inline-flex min-h-[26px] items-center gap-1.5 rounded-md bg-line px-2 align-middle leading-[1.6] font-semibold text-fg"
           >
             <img
               v-if="step.icon === 'app'"
@@ -115,7 +115,7 @@ function iconLabel(step: PwaStep): string {
           {{ part(step, 'post') }}
           <span
             v-if="part(step, 'alt')"
-            class="mx-0.5 inline-flex min-h-[26px] items-center rounded-md bg-slate-200 px-2 align-middle leading-[1.6] font-semibold text-slate-900"
+            class="mx-0.5 inline-flex min-h-[26px] items-center rounded-md bg-line px-2 align-middle leading-[1.6] font-semibold text-fg"
           >{{ part(step, 'alt') }}</span>
         </span>
       </button>

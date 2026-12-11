@@ -43,7 +43,7 @@ const iconButton =
 
 <template>
   <div
-    class="relative overflow-hidden rounded-[14px] bg-fg text-white shadow-[0_10px_30px_rgba(17,20,24,0.25)]"
+    class="relative overflow-hidden rounded-[14px] bg-night text-white shadow-[0_10px_30px_rgba(17,20,24,0.25)]"
     :class="variant === 'full' ? 'py-2.5 pl-3.5 pr-2' : 'flex items-center gap-3 pb-2.5 pl-3.5 pr-2 pt-2'"
   >
     <template v-if="variant === 'mini'">
@@ -75,7 +75,7 @@ const iconButton =
       <button
         type="button"
         :aria-label="playLabel"
-        class="relative flex size-10 shrink-0 items-center justify-center rounded-full text-fg before:absolute before:-inset-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon"
+        class="relative flex size-10 shrink-0 items-center justify-center rounded-full text-night before:absolute before:-inset-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon"
         :class="playing ? 'bg-neon shadow-[0_0_16px_var(--color-neon-glow)]' : 'bg-white'"
         @click="$emit('toggle')"
       >
@@ -115,7 +115,7 @@ const iconButton =
         <button
           type="button"
           :aria-label="playLabel"
-          class="flex size-11 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neon"
           :class="playing ? 'bg-neon shadow-[0_0_16px_var(--color-neon-glow)]' : 'bg-white'"
           @click="$emit('toggle')"
         >

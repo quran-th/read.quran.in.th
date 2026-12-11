@@ -52,7 +52,7 @@ onBeforeUnmount(() => { shown.value = false; });
               :style="{ transform: `scale(${0.55 + level * 0.45})` }"
             />
             <span class="size-32 rounded-full bg-accent" />
-            <svg class="absolute text-white" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            <svg class="absolute text-on-accent" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           </div>
           <div
             v-if="reduceMotion"

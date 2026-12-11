@@ -38,7 +38,7 @@ defineProps<{ sample: LandingVerse | null }>()
         <span><b class="font-semibold text-fg">อัล-บะเกาะเราะฮ์</b> · วัวตัวหนึ่ง</span>
         <span>หน้า 2</span>
       </div>
-      <article class="flex flex-col gap-2.5 rounded-[20px] bg-white p-5 shadow-[0_1px_3px_rgba(17,20,24,0.06),0_12px_32px_rgba(17,20,24,0.06)]">
+      <article class="flex flex-col gap-2.5 rounded-[20px] bg-canvas p-5 shadow-[0_1px_3px_rgba(17,20,24,0.06),0_12px_32px_rgba(17,20,24,0.06)] dark:bg-surface-2">
         <div class="flex items-center gap-2">
           <span class="flex h-7 items-center rounded-full border border-line px-2.5 text-[13px] font-semibold">2:2</span>
           <span class="text-xs font-semibold text-accent">กำลังฟัง</span>
@@ -51,7 +51,7 @@ defineProps<{ sample: LandingVerse | null }>()
         <p v-if="sample?.translation" class="m-0 font-reading text-base leading-[1.75] text-fg-2">{{ sample.translation }}</p>
         <div v-if="sample?.translation" class="text-xs text-fg-muted">— ตัฟซีร อัล-มุคตะศ็อร (อธิบายความหมายสรุป)</div>
       </article>
-      <div class="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-fg py-2.5 pl-4 pr-2.5 pb-3 text-canvas">
+      <div class="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-night py-2.5 pl-4 pr-2.5 pb-3 text-white">
         <span class="eq-bars flex h-4 items-end gap-0.5" aria-hidden="true">
           <span class="h-4 w-[3px] rounded-[1px] bg-neon" />
           <span class="h-4 w-[3px] rounded-[1px] bg-neon" />
@@ -61,7 +61,7 @@ defineProps<{ sample: LandingVerse | null }>()
           <span class="text-sm font-semibold">อัล-บะเกาะเราะฮ์ <span class="font-normal text-on-dark-muted">วัวตัวหนึ่ง</span></span>
           <span class="text-xs text-on-dark-muted"><span class="font-semibold text-neon">อายะห์ 2</span> · มิชารี อัล-อะฟาซี</span>
         </span>
-        <span aria-hidden="true" class="flex size-[42px] items-center justify-center rounded-full bg-neon text-fg shadow-[0_0_16px_var(--color-neon-glow)]">
+        <span aria-hidden="true" class="flex size-[42px] items-center justify-center rounded-full bg-neon text-night shadow-[0_0_16px_var(--color-neon-glow)]">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
         </span>
         <span aria-hidden="true" class="absolute inset-x-4 bottom-[5px] h-0.5 rounded-[1px] bg-white/15"><span class="block h-0.5 w-[37%] rounded-[1px] bg-neon" /></span>

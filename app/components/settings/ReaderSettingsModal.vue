@@ -60,7 +60,7 @@ watch(
         class="fixed inset-0 z-[100] flex items-end justify-center md:items-center"
         @keydown="onKeydown"
       >
-        <div class="absolute inset-0 bg-fg/40" aria-hidden="true" @click="close" />
+        <div class="absolute inset-0 bg-night/40" aria-hidden="true" @click="close" />
         <div
           ref="panel"
           role="dialog"
