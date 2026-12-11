@@ -1,3 +1,50 @@
+# [1.49.0](https://github.com/quran-th/read.quran.in.th/compare/v1.48.1...v1.49.0) (2026-12-11)
+
+### Bug Fixes
+
+* **fonts:** Hafs-only Arabic font, glyph-only surah names and a dev proxy for the asset fonts ([1d05ac6](https://github.com/quran-th/read.quran.in.th/commit/1d05ac68a7079acfa15c00eff293e6d8bdf1cbba))
+* **header:** drop the search tab, the search pill covers it ([f53ef6a](https://github.com/quran-th/read.quran.in.th/commit/f53ef6afa83cf8768704a287dbf4a4058697ab06))
+* **header:** library icon drawn with a heavier stroke, matching the icons beside it ([9aa8231](https://github.com/quran-th/read.quran.in.th/commit/9aa82318b7196616292660d8d068f02ebfc49fa4))
+* **mushaf:** running head gap grows with the glyphs, larger on tablets and smaller on phones ([c0684ad](https://github.com/quran-th/read.quran.in.th/commit/c0684ad81c4bc21b9c530c9af78389530c991784))
+* **settings:** reader settings sheet spans the full phone width ([5257a92](https://github.com/quran-th/read.quran.in.th/commit/5257a92c2e69c95379d4f0f6147b047ef5b8eb0a))
+
+### Features
+
+* **goto:** juz tiles with the HeaderJuz glyph and the current juz marked ([2f6aea9](https://github.com/quran-th/read.quran.in.th/commit/2f6aea92ec4e131a0fce4287bf61987cf864d7f0))
+* **home:** ayah of the day, shortcuts and suggested chips, with recent reads as badge rows ([5d68bc1](https://github.com/quran-th/read.quran.in.th/commit/5d68bc138b2a15dcbef718535d8faebc4f34c089))
+* **home:** mode cards and topics tab, drop the old landing components ([d1cd99c](https://github.com/quran-th/read.quran.in.th/commit/d1cd99cdb32ce1c68e27cf124d7efd3962de7022))
+* **home:** new home, bottom nav, search, library and topics pages ([58156e4](https://github.com/quran-th/read.quran.in.th/commit/58156e46d16fb50c6f1880da3c67d4fc800f8d8f))
+* **home:** selected-ayah card in the share card's mesh style ([5cd1cd0](https://github.com/quran-th/read.quran.in.th/commit/5cd1cd0e48babf2fd1ccb31ac612bebb19f61eb0))
+* **landing:** /about landing page ([3f13a00](https://github.com/quran-th/read.quran.in.th/commit/3f13a002a5d79a425512f8e9320c31f864b02fbe))
+* **library:** books-on-a-shelf icon for my library instead of a person ([e921de6](https://github.com/quran-th/read.quran.in.th/commit/e921de60ba37f53417fdf2a246d1ab25af644a22))
+* **library:** library drawer opened from every entry point, with /library redirecting to it ([c654733](https://github.com/quran-th/read.quran.in.th/commit/c654733e4157961de6c24adef029024b908b93b5))
+* **mushaf:** labelled surah index in the phone top bar, and no separate bookmark sheet beside my library ([1acf1cb](https://github.com/quran-th/read.quran.in.th/commit/1acf1cbf897e7fd5143901987ec26b73db9a2a5c))
+* **mushaf:** latest bookmarks and reads above the surah index, sharing the library's rows ([c76d2ce](https://github.com/quran-th/read.quran.in.th/commit/c76d2cefbcb4567d553d1f1398e0a1c695e95740))
+* **mushaf:** layout follows the translation source, with a surah index button and overlay ([c50d784](https://github.com/quran-th/read.quran.in.th/commit/c50d784739931dc7298f6eec5a347546baf9c035))
+* **mushaf:** player tucks into the listen chip, with settings opening out of the player card ([9e00d55](https://github.com/quran-th/read.quran.in.th/commit/9e00d55f0528c46420e4ecaeddbadb0966d6ba02))
+* **mushaf:** replay a picked range of ayahs a set number of times, and a memorize sheet split into daily use and settings ([3bd1e31](https://github.com/quran-th/read.quran.in.th/commit/3bd1e31bbe2726349a9cb31eaa3b617e2da2daca))
+* **player:** neon recitation player with loop, repeat, speed and follow-along ([1e9d8f0](https://github.com/quran-th/read.quran.in.th/commit/1e9d8f08453821b44e291907d57754a5ab72c8ad))
+* **reader:** ayah bookmarks with a shared editor, and share as text with footnotes ([9da1394](https://github.com/quran-th/read.quran.in.th/commit/9da1394e040ba0ede98840d1f229add8470a5d77))
+* **reader:** ayah topic headings from the ayah-topics API, with an AI-draft note and QUL credit ([d353eae](https://github.com/quran-th/read.quran.in.th/commit/d353eae1fb8b1cd07d52486c720d0522f3837649))
+* **reader:** book mode outline button in place of the reading mode toggle ([8e65184](https://github.com/quran-th/read.quran.in.th/commit/8e651844f07537bcf8f9bf21bb319a1408bc569f))
+* **reader:** redesigned surah reader with grouped Mukhtasar explanations and go-to ([4a7305b](https://github.com/quran-th/read.quran.in.th/commit/4a7305b04ddb878ea76db20a52b41ab8539be552))
+* **reader:** tablet and desktop layouts with contents rail and resizable study panel ([04be362](https://github.com/quran-th/read.quran.in.th/commit/04be3621eb59a93091ebd76bf1699ab2ed43d37e))
+* **search:** find the verse by listening ([681492d](https://github.com/quran-th/read.quran.in.th/commit/681492df433af57e92f6ea7ed267bd35a59f6616))
+* **search:** lighter field and hints that name what each pattern finds ([dd57b07](https://github.com/quran-th/read.quran.in.th/commit/dd57b073b6a03030c052926de2dba4b9bbbda1da))
+* **search:** search overlay with / and Cmd/Ctrl+K, recent searches and a shared field ([5f82319](https://github.com/quran-th/read.quran.in.th/commit/5f82319715c7c2dd5a3937c08628721618369bbf))
+* **settings:** animate the modal between views, with the source list sliding over the settings ([69bc6c6](https://github.com/quran-th/read.quran.in.th/commit/69bc6c68dedc4dfae1270fde4f7c58d1d026af54))
+* **settings:** redesigned reader settings with Thai text size ([9922806](https://github.com/quran-th/read.quran.in.th/commit/99228067c411a5bf31e06232716a4daa27dcee12))
+* **settings:** theme option icons, content-height sheet and a narrower source list ([9b45c3a](https://github.com/quran-th/read.quran.in.th/commit/9b45c3ac673e9fa906981e34bf739384324bf1fd))
+* **settings:** two-column settings modal on wide screens, settings icon and underlined nav tabs ([b7fcfc2](https://github.com/quran-th/read.quran.in.th/commit/b7fcfc203f65db6d6c403d9ace91bbf737deeeaf))
+* **study:** ayah study sheet and panel behind the studyMode flag ([80b71f6](https://github.com/quran-th/read.quran.in.th/commit/80b71f65fb84a227fc4de6254b59a3721d0c7111))
+* **thai:** keep transliterated terms on one line with a corpus-built no-break list ([8e03c69](https://github.com/quran-th/read.quran.in.th/commit/8e03c69bc226d36270e5e2dca50e05305d329a3e))
+* **theme:** slate dark mode with a system, light or dark choice in reader settings ([be8cc7c](https://github.com/quran-th/read.quran.in.th/commit/be8cc7cf1a1fb0726cc57d4167ce66e6968755e3))
+* **theme:** soft warm white for the light canvas and surfaces ([fd9952e](https://github.com/quran-th/read.quran.in.th/commit/fd9952e86c0f1d7cf6d7682059e6bc708f5f1940))
+* **topics:** full-width topics page with columns that follow the list's width ([e54a224](https://github.com/quran-th/read.quran.in.th/commit/e54a224fdf225ba7d4cf393a137610b5f3324906))
+* **topics:** topic index and per-surah topics in contents and go-to, with reader place highlight ([31e3d42](https://github.com/quran-th/read.quran.in.th/commit/31e3d42553633a2f2b9f620be6bc66fb865dbe1c))
+* **ui:** redesign tokens, primitives and shared sheet/scroll/focus composables ([d45dd57](https://github.com/quran-th/read.quran.in.th/commit/d45dd57ef3f9029e37cf331d5ea5dd9d76a953ce))
+* **ui:** thin line-and-dot scrollbars, text-size icon, page badge and calmer dialog focus ([673ecb2](https://github.com/quran-th/read.quran.in.th/commit/673ecb278c8a371c473fa6462fec672c6558048f))
+
 ## [1.48.1](https://github.com/quran-th/read.quran.in.th/compare/v1.48.0...v1.48.1) (2026-12-09)
 
 ### Bug Fixes
