@@ -243,8 +243,11 @@ watch(settingsOpen, (open) => {
 // Contents: the ☰ drawer on tablets, the rail's overlay on medium desktops
 const contentsOpen = ref(false);
 const contentsSection = ref<"surahs" | "pages" | "bookmarks">("surahs");
+// Bumped on every rail click, so a section asked for again still acts while the panel is open
+const contentsRequest = ref(0);
 function openContents(section: "surahs" | "pages" | "bookmarks" = "surahs") {
   contentsSection.value = section;
+  contentsRequest.value++;
   contentsOpen.value = true;
 }
 
@@ -442,8 +445,22 @@ function firstVisibleAyah(): number | null {
   return null;
 }
 
+/** The last ayah whose row starts on screen below the top bar: the reader's place for the contents' topic highlight */
+const lastVisibleAyah = ref<number | null>(null);
+function findLastVisibleAyah(): number | null {
+  let last: number | null = null;
+  for (const row of document.querySelectorAll<HTMLElement>("[id^=ayah-]")) {
+    const top = row.getBoundingClientRect().top;
+    if (top >= window.innerHeight) break;
+    if (top >= 64) last = Number(row.id.slice("ayah-".length));
+  }
+  // One ayah taller than the screen starts above it
+  return last ?? firstVisibleAyah();
+}
+
 function updateVisiblePage() {
   scrollRaf = 0;
+  lastVisibleAyah.value = findLastVisibleAyah();
   const ayah = firstVisibleAyah();
   if (!ayah) return;
   const page = resolvePageForAyah(ayah, mushafPageList.value);
@@ -532,6 +549,7 @@ onMounted(async () => {
   );
   if (nextSentinel.value) sentinelObserver.observe(nextSentinel.value);
   window.addEventListener("scroll", onScroll, { passive: true });
+  lastVisibleAyah.value = findLastVisibleAyah();
   document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener("wheel", cancelSettle, { passive: true });
   window.addEventListener("touchstart", cancelSettle, { passive: true });
@@ -1120,7 +1138,10 @@ useSchemaOrg([
           :surah-id="surahId"
           :pages="mushafPageList"
           :current-page="currentPage"
+          :topics="ayahTopics?.topics"
+          :current-ayah="lastVisibleAyah"
           :section="contentsSection"
+          :request="contentsRequest"
         />
       </template>
       <template #right>
@@ -1151,9 +1172,20 @@ useSchemaOrg([
         </div>
 
         <template v-else-if="fetchStatus === 'success' && currentSurah">
+          <div v-if="prevSurah" class="flex px-5 pt-2 md:pt-4">
+            <NuxtLink
+              :to="`/${prevSurah.id}`"
+              class="-ml-2 inline-flex min-h-10 items-center gap-1 rounded-full pr-3 pl-1.5 text-[13px] text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+              ซูเราะห์ก่อนหน้า
+              <span class="font-semibold text-fg-2">{{ prevSurah.id }} · {{ prevSurah.name_thai }}</span>
+            </NuxtLink>
+          </div>
           <ReadingSurahCard
             id="surah-header"
-            class="mx-5 mt-3.5 md:mt-6"
+            class="mx-5"
+            :class="prevSurah ? 'mt-1.5 md:mt-2' : 'mt-3.5 md:mt-6'"
             :number="currentSurah.id"
             :name-arabic="currentSurah.name_arabic"
             :name-thai="currentSurah.name_thai"
@@ -1168,12 +1200,12 @@ useSchemaOrg([
           <a
             v-if="prevUnloadedPage"
             :href="surahPagePath(surahId, prevUnloadedPage)"
-            class="mx-5 mt-4 flex items-center gap-3 rounded-[14px] border border-line px-3.5 py-3 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+            class="mx-5 mt-4 flex items-center justify-center gap-3 rounded-[14px] border border-dashed border-line px-3.5 py-3 transition-colors hover:border-fg-subtle hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
             @click.prevent="loadPrevPage"
           >
-            <span class="flex flex-1 flex-col gap-0.5">
-              <span class="text-xs text-fg-muted">← ก่อนหน้า · หน้า {{ prevUnloadedPage.page }}</span>
-              <span class="text-sm font-semibold">อายะห์ {{ prevUnloadedPage.verseFrom }}–{{ prevUnloadedPage.verseTo }}</span>
+            <span class="flex flex-col items-center gap-0.5 text-center">
+              <span class="text-sm font-semibold">{{ isLoadingPrev ? "กำลังโหลดอายะห์ก่อนหน้า…" : "↑ โหลดอายะห์ก่อนหน้า" }}</span>
+              <span class="text-xs tabular-nums text-fg-muted">อายะห์ {{ prevUnloadedPage.verseFrom }}–{{ prevUnloadedPage.verseTo }}</span>
             </span>
             <svg v-if="isLoadingPrev" class="size-4 animate-spin text-fg-muted" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
           </a>
@@ -1205,9 +1237,6 @@ useSchemaOrg([
                   :key="`topic-${topic.from}`"
                   :data-ayah-heading="i === 0 ? item.key : undefined"
                   :topic="topic"
-                  :note-th="ayahTopics!.noteTh"
-                  :source-url="ayahTopics!.source.url"
-                  :source-publisher="ayahTopics!.source.publisher"
                 />
                 <ReadingAyahBlock
                   :verses="item.verses"
@@ -1247,7 +1276,7 @@ useSchemaOrg([
             >
               <span class="flex items-center gap-1.5 text-xs text-on-dark-muted">
                 <svg v-if="isLoadingNext" class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-                หน้า {{ nextUnloadedPage.page }} →
+                {{ isLoadingNext ? "กำลังโหลด…" : "อายะห์ถัดไป ↓" }}
               </span>
               <span class="text-sm font-semibold">อายะห์ {{ nextUnloadedPage.verseFrom }}–{{ nextUnloadedPage.verseTo }}</span>
             </a>
@@ -1304,6 +1333,8 @@ useSchemaOrg([
       v-model:open="gotoOpen"
       :current-surah-id="surahId"
       :current-page="currentPageInfo?.page ?? currentPage"
+      :topics="ayahTopics?.topics"
+      :current-ayah="lastVisibleAyah"
       @navigate="gotoOpen = false"
     />
     <LazySettingsReaderSettingsModal

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Surah } from "~/stores/quranStore";
+import type { AyahTopic } from "~/composables/useAyahTopics";
 import { WIDE_QUERY } from "~/utils/panelWidth";
 
 interface MushafPage {
@@ -13,8 +14,14 @@ const props = defineProps<{
   surahId: number;
   pages: MushafPage[];
   currentPage: number;
+  /** This surah's topic headings; empty when the topics service has none or is unreachable */
+  topics?: AyahTopic[];
+  /** The reader's place in this surah, highlighted in its topics */
+  currentAyah?: number | null;
   /** Where to land when opened from the rail */
   section?: "surahs" | "pages" | "bookmarks";
+  /** Changes on every request to open, including repeats of the same section */
+  request?: number;
 }>();
 
 /**
@@ -24,39 +31,84 @@ const props = defineProps<{
 const open = defineModel<boolean>("open", { default: false });
 
 const root = ref<HTMLElement | null>(null);
+const scroller = ref<HTMLElement | null>(null);
+const flyout = ref<HTMLElement | null>(null);
 useFocusTrap(root, open);
 useScrollLock(open);
 
-function close() {
-  open.value = false;
+const flyoutId = useId();
+/** The surah whose topics fly out beside the panel */
+const topicsSurah = ref<number | null>(null);
+// Keeps the last surah on screen while the flyout slides away after topicsSurah is cleared
+const shownSurah = ref<number>(0);
+watch(topicsSurah, (surah) => {
+  if (surah) shownSurah.value = surah;
+});
+const topicsName = computed(() => props.surahs.find((s) => s.id === shownSurah.value)?.name_thai ?? "");
+
+async function showTopics(surah: number) {
+  if (topicsSurah.value === surah) return hideTopics(true);
+  topicsSurah.value = surah;
+  await nextTick();
+  flyout.value?.focus({ preventScroll: true });
 }
 
-function pagePath(p: MushafPage) {
-  return p.verseFrom === 1 ? `/${props.surahId}` : `/${props.surahId}/${p.verseFrom}`;
+function hideTopics(refocus: boolean) {
+  const surah = topicsSurah.value;
+  topicsSurah.value = null;
+  if (refocus && surah) root.value?.querySelector<HTMLElement>(`[data-topics-for="${surah}"]`)?.focus({ preventScroll: true });
+}
+
+function close() {
+  topicsSurah.value = null;
+  open.value = false;
 }
 
 // Scrolls the panel itself; scrollIntoView would also move the page under it
 function reveal(selector: string, focus: boolean) {
-  const scroller = root.value;
-  const target = scroller?.querySelector<HTMLElement>(selector);
-  if (!scroller || !target) return;
-  const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-  scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 3);
+  const box = scroller.value;
+  const target = box?.querySelector<HTMLElement>(selector);
+  if (!box || !target) return;
+  const offset = (el: Element) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  // A jump into the surah list starts at its heading at the earliest, so early surahs don't leave bookmarks on view
+  const list = selector === targets.bookmarks ? null : box.querySelector("#contents-surahs");
+  const head = box.querySelector<HTMLElement>("[data-panel-head]")?.offsetHeight ?? 0;
+  box.scrollTop = Math.max(list ? offset(list) - head - 8 : 0, offset(target) - box.clientHeight / 3);
   if (focus) target.focus({ preventScroll: true });
 }
 
 const targets = {
   surahs: "[data-current-surah]",
-  pages: "[data-current-page]",
   bookmarks: "#contents-bookmarks a",
 } as const;
 
-watch(open, async (on) => {
-  if (!on) return;
-  // After useFocusTrap has focused the first control
+watch([open, () => props.section, () => props.request], async ([on]) => {
+  if (!on) {
+    topicsSurah.value = null;
+    return;
+  }
+  // After useFocusTrap has focused the panel
   await nextTick();
   await nextTick();
-  reveal(targets[props.section ?? "surahs"], true);
+  const section = props.section ?? "surahs";
+  // "In this surah" opens the panel with the surah being read already flown out
+  if (section === "pages") {
+    reveal(targets.surahs, false);
+    topicsSurah.value = null;
+    void showTopics(props.surahId);
+    return;
+  }
+  reveal(targets[section], true);
+});
+
+// Without a scrim (the always-open column), a click anywhere outside closes the flyout
+function onPointerDown(e: PointerEvent) {
+  if (topicsSurah.value && !root.value?.contains(e.target as Node)) hideTopics(false);
+}
+watch(topicsSurah, (surah) => {
+  if (!import.meta.client) return;
+  if (surah) document.addEventListener("pointerdown", onPointerDown);
+  else document.removeEventListener("pointerdown", onPointerDown);
 });
 
 let wideQuery: MediaQueryList | null = null;
@@ -70,10 +122,18 @@ onMounted(() => {
   if (wideQuery.matches) reveal(targets.surahs, false);
 });
 
-onBeforeUnmount(() => wideQuery?.removeEventListener("change", onWideChange));
+onBeforeUnmount(() => {
+  wideQuery?.removeEventListener("change", onWideChange);
+  document.removeEventListener("pointerdown", onPointerDown);
+});
 
+// Escape steps back one layer: the flyout first, then the panel
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === "Escape" && open.value) {
+  if (e.key !== "Escape") return;
+  if (topicsSurah.value) {
+    e.preventDefault();
+    hideTopics(true);
+  } else if (open.value) {
     e.preventDefault();
     close();
   }
@@ -83,7 +143,7 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[55] hidden bg-night/30 md:block desk:bg-night/10 wide:hidden dark:bg-night/50 dark:desk:bg-night/25"
+    class="fixed inset-0 z-[55] hidden bg-night/30 md:block desk:top-16 desk:left-16 desk:bg-night/10 wide:hidden dark:bg-night/50 dark:desk:bg-night/25"
     aria-hidden="true"
     @click="close"
   />
@@ -92,59 +152,83 @@ function onKeydown(e: KeyboardEvent) {
     :role="open ? 'dialog' : 'navigation'"
     :aria-modal="open || undefined"
     aria-label="สารบัญ"
-    class="scrollbar-dot scrollbar-ui fixed top-0 bottom-0 left-0 z-[60] hidden w-[300px] flex-col gap-3.5 overflow-y-auto bg-canvas px-4 pt-3 pb-6 duration-200 md:flex desk:top-16 desk:left-16 desk:w-[280px] desk:pt-5 wide:visible wide:sticky wide:top-16 wide:left-auto wide:z-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
-    :class="open ? 'visible translate-x-0 transition-[translate] shadow-[12px_0_32px_rgba(17,20,24,0.14)]' : 'invisible -translate-x-full transition-[translate,visibility] desk:-translate-x-[calc(100%+4rem)]'"
+    class="fixed top-0 bottom-0 left-0 z-[60] hidden w-[300px] flex-col bg-canvas duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex desk:top-16 desk:left-16 desk:w-[280px] wide:visible wide:sticky wide:top-16 wide:left-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
+    :class="[
+      open ? 'visible translate-x-0 transition-[translate] shadow-[8px_0_24px_rgba(17,20,24,0.08)] [clip-path:inset(-48px_-400px_-48px_0)] dark:shadow-[8px_0_24px_rgba(0,0,0,0.3)]' : 'invisible -translate-x-full transition-[translate,visibility] desk:-translate-x-[calc(100%+4rem)]',
+      topicsSurah ? 'wide:z-20' : 'wide:z-auto rounded-r-[20px] wide:rounded-none',
+    ]"
     @keydown="onKeydown"
   >
-    <div class="flex items-center gap-2 wide:hidden">
-      <span class="flex-1 text-[15px] font-bold text-fg">สารบัญ</span>
-      <UiIconButton aria-label="ปิดสารบัญ" class="-mr-2" @click="close">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-      </UiIconButton>
+    <!-- With the flyout open the scrollbar would run in the seam, so it keeps its gutter but goes clear -->
+    <div ref="scroller" :class="topicsSurah ? '![--scrollbar-dot:transparent] ![--scrollbar-line:transparent]' : 'rounded-r-[20px] wide:rounded-none'" class="scrollbar-dot scrollbar-ui relative z-10 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-canvas px-4 pt-3 pb-6 desk:pt-5">
+      <div data-panel-head class="sticky -top-3 z-10 -mx-4 -mt-3 flex items-center gap-2 bg-canvas px-4 pt-3 pb-1 desk:-top-5 desk:-mt-5 desk:pt-5 wide:hidden">
+        <span class="flex-1 text-[15px] font-bold text-fg">สารบัญ</span>
+        <UiIconButton aria-label="ปิดสารบัญ" class="-mr-2" @click="close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </UiIconButton>
+      </div>
+
+      <section id="contents-bookmarks" aria-labelledby="contents-bookmarks-title">
+        <h2 id="contents-bookmarks-title" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ที่คั่น</h2>
+        <ReadingContentsBookmarks :surahs="surahs" @navigate="close" />
+      </section>
+
+      <div class="h-px shrink-0 bg-hairline" />
+
+      <section aria-labelledby="contents-surahs">
+        <h2 id="contents-surahs" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ซูเราะห์</h2>
+        <ReadingContentsSurahList
+          :surahs="surahs"
+          :current-id="surahId"
+          :topics-id="topicsSurah"
+          :flyout-id="flyoutId"
+          @navigate="close"
+          @topics="showTopics"
+        />
+      </section>
+
+      <div class="h-px shrink-0 bg-hairline" />
+
+      <NuxtLink
+        to="/topics"
+        class="flex min-h-11 items-center rounded-[10px] px-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        @click="close"
+      >
+        หัวข้อเนื้อหาทั้งหมด →
+      </NuxtLink>
     </div>
 
-    <section aria-labelledby="contents-surahs">
-      <h2 id="contents-surahs" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ซูเราะห์</h2>
-      <ReadingContentsSurahList :surahs="surahs" :current-id="surahId" @navigate="close" />
-    </section>
-
-    <div class="h-px shrink-0 bg-hairline" />
-
-    <section aria-labelledby="contents-pages">
-      <h2 id="contents-pages" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ในซูเราะห์นี้</h2>
-      <ol class="flex flex-col gap-0.5 text-[13px]">
-        <li v-for="p in pages" :key="p.page">
-          <NuxtLink
-            :to="pagePath(p)"
-            :aria-current="p.page === currentPage ? 'location' : undefined"
-            :data-current-page="p.page === currentPage || undefined"
-            class="flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            :class="p.page === currentPage ? 'bg-surface font-semibold text-fg' : 'text-fg-2'"
-            @click="close"
-          >
-            <span class="w-[60px] shrink-0 tabular-nums" :class="p.page !== currentPage && 'text-fg-muted'">หน้า {{ p.page }}</span>
-            <span class="tabular-nums">อายะห์ {{ p.verseFrom === p.verseTo ? p.verseFrom : `${p.verseFrom}–${p.verseTo}` }}</span>
-          </NuxtLink>
-        </li>
-      </ol>
-    </section>
-
-    <div class="h-px shrink-0 bg-hairline" />
-
-    <section id="contents-bookmarks" aria-labelledby="contents-bookmarks-title">
-      <h2 id="contents-bookmarks-title" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ที่คั่น</h2>
-      <ReadingContentsBookmarks :surahs="surahs" @navigate="close" />
-    </section>
-
-    <div class="h-px shrink-0 bg-hairline" />
-
-    <NuxtLink
-      to="/topics"
-      class="flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 text-sm text-fg-2 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-      @click="close"
+    <!-- One surface with the panel: joined by a hairline, shadow only on its outer edge -->
+    <Transition
+      enter-active-class="transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      leave-active-class="transition-[translate,opacity] duration-200 ease-in motion-reduce:transition-none"
+      enter-from-class="-translate-x-full opacity-0"
+      leave-to-class="-translate-x-full opacity-0"
     >
-      <span class="flex-1">หัวข้อเนื้อหา</span>
-      <span class="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">เร็ว ๆ นี้</span>
-    </NuxtLink>
+      <section
+        v-if="topicsSurah"
+        :id="flyoutId"
+        ref="flyout"
+        tabindex="-1"
+        :aria-label="`หัวข้อใน${topicsName}`"
+        class="absolute inset-y-0 left-full flex w-[300px] flex-col overflow-hidden rounded-r-[20px] bg-canvas shadow-[inset_24px_0_28px_-24px_rgba(17,20,24,0.12),8px_0_24px_rgba(17,20,24,0.08)] outline-none dark:shadow-[inset_24px_0_28px_-24px_rgba(0,0,0,0.45),8px_0_24px_rgba(0,0,0,0.3)]"
+      >
+        <header class="flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-2 desk:pt-5">
+          <UiSurahBadge :number="shownSurah" :size="34" />
+          <h2 class="min-w-0 flex-1 truncate text-[15px] font-bold text-fg">{{ topicsName }}</h2>
+          <UiIconButton aria-label="ปิดหัวข้อ" class="-mr-2" @click="hideTopics(true)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </UiIconButton>
+        </header>
+        <TopicsSurahTopicList
+          :key="shownSurah"
+          class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto px-4 pb-4"
+          :surah="shownSurah"
+          :topics="shownSurah === surahId ? topics : undefined"
+          :current-ayah="shownSurah === surahId ? currentAyah : undefined"
+          @navigate="close"
+        />
+      </section>
+    </Transition>
   </div>
 </template>

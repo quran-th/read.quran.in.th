@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useLibraryStore } from "~/stores/libraryStore";
 import { useQuranStore } from "~/stores/quranStore";
+import type { AyahTopic } from "~/composables/useAyahTopics";
 
 const props = withDefaults(
-  defineProps<{ currentSurahId?: number; currentPage?: number; mode?: "verse" | "mushaf" }>(),
-  { currentSurahId: undefined, currentPage: undefined, mode: "verse" },
+  defineProps<{ currentSurahId?: number; currentPage?: number; mode?: "verse" | "mushaf"; topics?: AyahTopic[]; currentAyah?: number | null }>(),
+  { currentSurahId: undefined, currentPage: undefined, mode: "verse", topics: undefined, currentAyah: undefined },
 );
 const emit = defineEmits<{ navigate: [path: string] }>();
+/** The surah drilled into for its topics; the sheet owns it so its header can turn into a back button */
+const topicsSurah = defineModel<number | null>("topicsSurah", { default: null });
 
 const library = useLibraryStore();
 const { surahs } = storeToRefs(useQuranStore());
@@ -54,11 +57,12 @@ const { filteredSurahs } = useSurahSearch(surahs, query);
 const parsed = computed(() => parseLocation(query.value));
 
 const tab = ref<string | number>("surah");
-const tabs = [
+// Mushaf page numbers only mean something on the Mushaf; the surah reader has no page context
+const tabs = computed(() => [
   { value: "surah", label: "ซูเราะห์" },
   { value: "juz", label: "ญุซ" },
-  { value: "page", label: "หน้า" },
-];
+  ...(props.mode === "mushaf" ? [{ value: "page", label: "หน้า" }] : []),
+]);
 
 const surahInput = ref(props.currentSurahId ? String(props.currentSurahId) : "");
 const ayahInput = ref("");
@@ -126,8 +130,8 @@ const shortcuts = computed(() => {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-canvas text-fg">
-    <div class="flex flex-col gap-3 border-b border-hairline px-4 pb-3 pt-1">
+  <div class="relative flex h-full min-h-0 flex-col overflow-hidden bg-canvas text-fg">
+    <div class="flex flex-col gap-3 border-b border-hairline px-4 pb-3 pt-1" :inert="topicsSurah !== null">
       <form role="search" class="flex h-12 items-center gap-2.5 rounded-[14px] bg-surface-2 px-3.5 text-fg-muted" @submit.prevent="submitSearch">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <label for="goto-q" class="sr-only">ค้นหาซูเราะห์</label>
@@ -185,7 +189,7 @@ const shortcuts = computed(() => {
       <UiSegmented v-model="tab" :options="tabs" aria-label="เลือกตาม" size="lg" />
     </div>
 
-    <div class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto">
+    <div class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto" :inert="topicsSurah !== null">
       <template v-if="tab === 'surah'">
         <NuxtLink
           v-if="parsed"
@@ -210,7 +214,19 @@ const shortcuts = computed(() => {
             :to="targetPath(s.id)"
             dense
             @navigate="emit('navigate', $event)"
-          />
+          >
+            <!-- Topics are a verse-reader feature, so the mushaf's picker leaves them out -->
+            <button
+              v-if="mode !== 'mushaf'"
+              type="button"
+              :data-topics-for="s.id"
+              :aria-label="`หัวข้อใน${s.name_thai}`"
+              class="flex size-12 shrink-0 items-center justify-center rounded-xl text-fg-muted active:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              @click="topicsSurah = s.id"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M4 12h7M4 17h9" /><path d="m16 9 3 3-3 3" /></svg>
+            </button>
+          </BrowseSurahRow>
         </ul>
         <p v-if="surahs.length > 0 && filteredSurahs.length === 0 && !parsed" class="px-4 py-10 text-center text-sm text-fg-muted">ไม่พบซูเราะห์ที่ตรงกับคำค้น</p>
       </template>
@@ -241,5 +257,24 @@ const shortcuts = computed(() => {
         />
       </div>
     </div>
+
+    <Transition
+      enter-active-class="transition-transform duration-200 ease-out motion-reduce:transition-none"
+      leave-active-class="transition-transform duration-150 ease-in motion-reduce:transition-none"
+      enter-from-class="translate-x-full"
+      leave-to-class="translate-x-full"
+    >
+      <section v-if="topicsSurah !== null" :aria-label="`หัวข้อใน${nameOf(topicsSurah)}`" class="absolute inset-0 z-10 flex flex-col bg-canvas">
+        <TopicsSurahTopicList
+          :key="topicsSurah"
+          phone
+          class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-3"
+          :surah="topicsSurah"
+          :topics="topicsSurah === currentSurahId ? topics : undefined"
+          :current-ayah="topicsSurah === currentSurahId ? currentAyah : undefined"
+          @navigate="emit('navigate', $event)"
+        />
+      </section>
+    </Transition>
   </div>
 </template>
