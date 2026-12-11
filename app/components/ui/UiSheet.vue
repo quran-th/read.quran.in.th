@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const open = defineModel<boolean>("open", { required: true });
 
-/** `dark`: the player's settings sheet (ink panel, close button in the header) */
-defineProps<{ title: string; dark?: boolean }>();
+/** `dark`: the player's settings sheet (ink panel, close button in the header); `noHeader`: the content draws its own */
+defineProps<{ title: string; dark?: boolean; noHeader?: boolean }>();
 
 const panel = ref<HTMLElement | null>(null);
 
@@ -38,7 +38,7 @@ useFocusTrap(panel, open);
             :class="dark ? 'mb-1 h-1 w-9 bg-white/25' : 'mb-3 h-1 w-10 bg-line'"
             aria-hidden="true"
           />
-          <slot name="header" :close="close">
+          <slot v-if="!noHeader" name="header" :close="close">
             <div v-if="dark" class="flex min-h-11 items-center">
               <h2 class="flex-1 text-base font-bold">{{ title }}</h2>
               <button

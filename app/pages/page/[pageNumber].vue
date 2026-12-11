@@ -716,7 +716,7 @@ useSeoMeta({
       :initial-categories="reportCategories"
     />
     <ClientOnly>
-      <ReadingRecitationPlayerBar :loop-range="pageLoopRange" />
+      <ReadingRecitationPlayerBar variant="header" :loop-range="pageLoopRange" />
       <ReadingReaderTour v-if="tourSteps" :steps="tourSteps" :is-update="tourIsUpdate" @finish="finishTour" />
     </ClientOnly>
   </div>

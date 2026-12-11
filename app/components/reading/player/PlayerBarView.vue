@@ -15,8 +15,10 @@ const props = withDefaults(
     elapsedMs: number;
     durationMs: number;
     settingsOpen?: boolean;
+    /** Inside a card that draws the surface and shadow */
+    flat?: boolean;
   }>(),
-  { variant: "full", loading: false, surahMeaning: "", leadMuted: false, settingsOpen: false },
+  { variant: "full", loading: false, surahMeaning: "", leadMuted: false, settingsOpen: false, flat: false },
 );
 
 defineEmits<{ toggle: []; prev: []; next: []; settings: []; locate: [] }>();
@@ -43,8 +45,11 @@ const iconButton =
 
 <template>
   <div
-    class="relative overflow-hidden rounded-[14px] bg-night text-white shadow-[0_10px_30px_rgba(17,20,24,0.25)]"
-    :class="variant === 'full' ? 'py-2.5 pl-3.5 pr-2' : 'flex items-center gap-3 pb-2.5 pl-3.5 pr-2 pt-2'"
+    class="relative overflow-hidden text-white"
+    :class="[
+      variant === 'full' ? 'py-2.5 pl-3.5 pr-2' : 'flex items-center gap-3 pb-2.5 pl-3.5 pr-2 pt-2',
+      !flat && 'rounded-[14px] bg-night shadow-[0_10px_30px_rgba(17,20,24,0.25)]',
+    ]"
   >
     <template v-if="variant === 'mini'">
       <PlayerEqualizer :playing="playing" />
