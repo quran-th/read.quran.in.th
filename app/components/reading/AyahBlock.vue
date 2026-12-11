@@ -163,7 +163,7 @@ onBeforeUnmount(() => stopObserving?.());
         <p
           :id="`tafsir-${surahNumber}-${first.verseNumber}`"
           :ref="setTextEl"
-          class="mt-3 font-reading text-[length:var(--thai-size,17px)] leading-[1.75] text-pretty text-fg-2"
+          class="mt-3 font-reading text-[length:var(--thai-size,17px)] leading-[1.75] text-fg-2"
           :class="!expanded && 'max-md:line-clamp-6'"
         >
           <template v-for="(part, index) in parts" :key="index">
@@ -182,7 +182,7 @@ onBeforeUnmount(() => stopObserving?.());
 
         <ol
           v-if="footnotes.length"
-          class="mt-3 space-y-1 text-pretty font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
+          class="mt-3 space-y-1 font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
         >
           <li
             v-for="fn in footnotes"
