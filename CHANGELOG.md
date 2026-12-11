@@ -1,3 +1,10 @@
+## [1.50.1](https://github.com/quran-th/read.quran.in.th/compare/v1.50.0...v1.50.1) (2026-12-11)
+
+### Bug Fixes
+
+* **settings:** reader settings list scrolls inside the content-height sheet on phones ([39212ec](https://github.com/quran-th/read.quran.in.th/commit/39212ec08a835952df8f6bd036d4259a875862bc))
+* **share:** smaller Arabic on phones, room for the last lines above the floating tools, and the card copy button only on wide screens ([9f1f08e](https://github.com/quran-th/read.quran.in.th/commit/9f1f08e330dedd88b87e5eb1babc73011a708275))
+
 # [1.50.0](https://github.com/quran-th/read.quran.in.th/compare/v1.49.0...v1.50.0) (2026-12-11)
 
 ### Features
