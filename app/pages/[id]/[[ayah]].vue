@@ -1113,13 +1113,10 @@ useSchemaOrg([
       @menu="openContents()"
     >
       <template #mode>
-        <UiSegmented
-          aria-label="รูปแบบการอ่าน"
-          size="lg"
-          :model-value="'verse'"
-          :options="[{ value: 'verse', label: 'สองภาษา' }, { value: 'mushaf', label: 'มุศฮัฟ' }]"
-          @update:model-value="$event === 'mushaf' && navigateTo(`/page/${currentPageInfo?.page ?? currentPage}`)"
-        />
+        <UiPillButton :to="`/page/${currentPageInfo?.page ?? currentPage}`" class="whitespace-nowrap">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
+          โหมดหนังสือ
+        </UiPillButton>
       </template>
     </ReadingReaderTopBar>
 
@@ -1155,13 +1152,10 @@ useSchemaOrg([
       <div class="pb-28" :style="contentPadding">
         <!-- From tablet up the toggle sits in the header -->
         <div class="px-5 pt-3 md:hidden">
-          <UiSegmented
-            aria-label="รูปแบบการอ่าน"
-            size="md"
-            :model-value="'verse'"
-            :options="[{ value: 'verse', label: 'สองภาษา' }, { value: 'mushaf', label: 'มุศฮัฟ' }]"
-            @update:model-value="$event === 'mushaf' && navigateTo(`/page/${currentPageInfo?.page ?? currentPage}`)"
-          />
+          <UiPillButton :to="`/page/${currentPageInfo?.page ?? currentPage}`" class="whitespace-nowrap">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
+            โหมดหนังสือ
+          </UiPillButton>
         </div>
 
         <div v-if="fetchStatus === 'error'" class="px-5 py-12 text-center text-fg-2">
