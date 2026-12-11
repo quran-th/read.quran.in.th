@@ -258,53 +258,69 @@ const steppers = computed(() => [
           </UiIconButton>
         </header>
 
-        <div class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto pb-6">
-          <section class="mx-5 mt-4 flex min-h-[132px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface px-4 py-4 text-center">
-            <div v-if="isQcf && isPreviewLoading" class="flex min-h-16 items-center justify-center" role="status" aria-label="กำลังโหลดตัวอย่าง">
-              <svg class="size-6 animate-spin text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
-            </div>
-            <template v-else>
-              <div
-                class="flex justify-center gap-[0.1em] text-[1.75rem] leading-[2.2] text-fg"
-                dir="rtl"
-                :style="{ fontSize: `${1.75 * previewScale}rem` }"
-              >
-                <template v-for="word in PREVIEW_WORDS" :key="word.id">
-                  <QuranGlyphWord
-                    v-if="isQcf"
-                    :glyph-code="getWordTextField(word, quranFont)"
-                    :page-number="word.page_number"
-                    :font-version="fontVersion"
-                    :is-font-loaded="isPreviewFontLoaded(word.page_number)"
-                  />
-                  <QuranTextWord
-                    v-else
-                    :text="getWordTextField(word, quranFont)"
-                    :quran-font="quranFont"
-                  />
-                </template>
-              </div>
-              <span class="text-xs text-fg-muted">ตัวอย่าง · อัล-ฟาติฮะฮ์ 1:2</span>
-            </template>
+        <!-- A wide modal (desktop, landscape tablet) puts the font picker in its own column beside the rest -->
+        <div class="scrollbar-dot scrollbar-ui @container min-h-0 flex-1 overflow-y-auto pb-6">
+         <div class="@3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-2">
+          <section class="flex flex-col gap-2.5 px-5 pt-5 @3xl:col-start-1">
+            <h3 class="text-[13px] font-semibold text-fg-muted">โหมดสี</h3>
+            <UiSegmented
+              :options="themeOptions"
+              :model-value="themePreference"
+              aria-label="โหมดสี"
+              kind="radio"
+              @update:model-value="readerSettings.setThemePreference($event as ThemePreference)"
+            />
+            <p v-if="mushafFontLocked" class="text-xs leading-relaxed text-fg-muted">
+              หน้ามุศฮัฟแสดงบนกระดาษสีสว่างเสมอ โหมดมืดใช้กับหน้าอื่นของแอป
+            </p>
           </section>
 
-          <section v-if="translationSources.length > 0" class="px-5 pt-5">
+          <section v-if="translationSources.length > 0" class="px-5 pt-5 @3xl:col-start-1">
             <h3 class="mb-1 text-[13px] font-semibold text-fg-muted">คำแปลเนื้อหา</h3>
             <button
               type="button"
-              class="flex min-h-[52px] w-full items-center gap-3 border-b border-hairline py-2 text-left focus-visible:outline-2 focus-visible:outline-accent"
+              class="flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-left hover:bg-line/60 focus-visible:outline-2 focus-visible:outline-accent"
               @click="enterSourceView"
             >
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="text-[15px]">{{ selectedSource?.name || "ค่าเริ่มต้นของระบบ" }}</span>
-                <span v-if="selectedSource?.description" class="text-xs leading-relaxed text-fg-muted">{{ selectedSource.description }}</span>
+              <!-- The full description is in the source list; here it only hints which source is chosen -->
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="text-[15px] font-semibold text-fg">{{ selectedSource?.name || "ค่าเริ่มต้นของระบบ" }}</span>
+                <span v-if="selectedSource?.description" class="line-clamp-2 text-[13px] leading-relaxed text-fg-2"><ThaiText :text="selectedSource.description" /></span>
               </span>
               <svg class="shrink-0 text-fg-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </button>
           </section>
 
-          <section class="flex flex-col gap-2.5 px-5 pt-5">
+          <section class="flex flex-col gap-2.5 px-5 pt-5 @3xl:col-start-2 @3xl:row-span-4 @3xl:row-start-1 @3xl:mt-5 @3xl:self-stretch @3xl:border-l @3xl:border-line/70 @3xl:pt-0">
             <h3 class="text-[13px] font-semibold text-fg-muted">รูปแบบตัวอักษร</h3>
+            <div class="flex min-h-[132px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface px-4 py-4 text-center">
+              <div v-if="isQcf && isPreviewLoading" class="flex min-h-16 items-center justify-center" role="status" aria-label="กำลังโหลดตัวอย่าง">
+                <svg class="size-6 animate-spin text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+              </div>
+              <template v-else>
+                <div
+                  class="flex justify-center gap-[0.1em] text-[1.75rem] leading-[2.2] text-fg"
+                  dir="rtl"
+                  :style="{ fontSize: `${1.75 * previewScale}rem` }"
+                >
+                  <template v-for="word in PREVIEW_WORDS" :key="word.id">
+                    <QuranGlyphWord
+                      v-if="isQcf"
+                      :glyph-code="getWordTextField(word, quranFont)"
+                      :page-number="word.page_number"
+                      :font-version="fontVersion"
+                      :is-font-loaded="isPreviewFontLoaded(word.page_number)"
+                    />
+                    <QuranTextWord
+                      v-else
+                      :text="getWordTextField(word, quranFont)"
+                      :quran-font="quranFont"
+                    />
+                  </template>
+                </div>
+                <span class="text-xs text-fg-muted">ตัวอย่าง · อัล-ฟาติฮะฮ์ 1:2</span>
+              </template>
+            </div>
             <UiSegmented
               :options="tabs"
               :model-value="activeTab"
@@ -336,7 +352,7 @@ const steppers = computed(() => [
             </p>
           </section>
 
-          <section class="flex flex-col px-5 pt-5">
+          <section class="flex flex-col px-5 pt-5 @3xl:col-start-1">
             <h3 class="mb-1.5 text-[13px] font-semibold text-fg-muted">ขนาดตัวอักษร</h3>
             <div
               v-for="row in steppers"
@@ -366,21 +382,7 @@ const steppers = computed(() => [
             </div>
           </section>
 
-          <section class="flex flex-col gap-2.5 px-5 pt-5">
-            <h3 class="text-[13px] font-semibold text-fg-muted">โหมดสี</h3>
-            <UiSegmented
-              :options="themeOptions"
-              :model-value="themePreference"
-              aria-label="โหมดสี"
-              kind="radio"
-              @update:model-value="readerSettings.setThemePreference($event as ThemePreference)"
-            />
-            <p v-if="mushafFontLocked" class="text-xs leading-relaxed text-fg-muted">
-              หน้ามุศฮัฟแสดงบนกระดาษสีสว่างเสมอ โหมดมืดใช้กับหน้าอื่นของแอป
-            </p>
-          </section>
-
-          <section v-if="playerSettings" class="flex flex-col px-5 pt-5">
+          <section v-if="playerSettings" class="flex flex-col px-5 pt-5 @3xl:col-start-1">
             <h3 class="mb-1 text-[13px] font-semibold text-fg-muted">เสียงอ่าน</h3>
             <button
               type="button"
@@ -391,6 +393,7 @@ const steppers = computed(() => [
               <svg class="shrink-0 text-fg-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </button>
           </section>
+         </div>
 
           <button
             v-if="tourReplay"
@@ -401,9 +404,12 @@ const steppers = computed(() => [
             ดูวิธีใช้งานอีกครั้ง
           </button>
 
-          <p class="mt-5 px-5 text-center text-xs text-fg-muted">บันทึกอัตโนมัติในเครื่องนี้</p>
-          <p class="mt-1 select-text px-5 text-center font-mono text-[11px] text-fg-muted" dir="ltr">{{ buildInfo }}</p>
         </div>
+
+        <footer class="shrink-0 px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center">
+          <p class="text-xs text-fg-muted">บันทึกอัตโนมัติในเครื่องนี้</p>
+          <p class="mt-0.5 select-text font-mono text-[11px] text-fg-subtle" dir="ltr">{{ buildInfo }}</p>
+        </footer>
       </div>
 
       <div v-else key="source" class="flex h-full flex-col">

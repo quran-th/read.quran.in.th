@@ -30,13 +30,14 @@ const links = [
         อัลกุรอานแปลไทย
       </NuxtLink>
 
-      <nav aria-label="เมนูหลัก" class="flex items-center gap-1">
+      <nav aria-label="เมนูหลัก" class="flex items-center gap-1 self-stretch">
         <NuxtLink v-for="link in links" :key="link.to" v-slot="{ href, navigate, isActive }" :to="link.to" custom>
           <a
             :href="href"
             :aria-haspopup="link.to === '/library' ? 'dialog' : undefined"
-            class="inline-flex h-11 items-center rounded-full px-3.5 text-[15px] text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-accent lg:px-4"
-            :class="[isActive && 'bg-surface-2 !text-fg font-semibold', { 'max-lg:hidden': link.to === '/search' }]"
+            :aria-current="isActive ? 'page' : undefined"
+            class="relative inline-flex h-full items-center px-3.5 text-[15px] text-fg-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-[3px] after:rounded-t-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:px-4 lg:after:inset-x-4"
+            :class="[isActive && '!text-fg font-semibold after:opacity-100', { 'max-lg:hidden': link.to === '/search' }]"
             @click="link.to === '/library' ? openLibrary($event) : navigate($event)"
           >
             {{ link.label }}
@@ -58,7 +59,7 @@ const links = [
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </UiIconButton>
         <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettingsModal = true">
-          <UiTextSizeIcon class="text-[19px] text-fg" />
+          <UiSettingsIcon class="text-[19px] text-fg" />
         </UiIconButton>
         <UiIconButton aria-label="คลังของฉัน" href="/library" aria-haspopup="dialog" class="max-lg:hidden" @click="openLibrary">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>

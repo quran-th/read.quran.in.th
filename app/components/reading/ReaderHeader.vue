@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>
         </button>
         <UiIconButton data-tour="settings" aria-label="ตั้งค่าการอ่าน" class="shrink-0 text-[17px] font-bold text-fg" @click="emit('settings')">
-          <UiTextSizeIcon class="text-[19px]" />
+          <UiSettingsIcon class="text-[19px]" />
         </UiIconButton>
         <!-- Sits on the right, beside the account icon, because the index slides in on that side. A portrait tablet
              has no room for the label beside the Mushaf tools, so it shows the icon alone there -->
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
             class="flex h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
             @click="pickMenuItem('settings')"
           >
-            <UiTextSizeIcon class="w-[18px] justify-center text-[15px]" />
+            <UiSettingsIcon class="text-[17px]" />
             ตั้งค่าการอ่าน
           </button>
         </div>

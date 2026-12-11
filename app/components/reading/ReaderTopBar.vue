@@ -98,7 +98,7 @@ function goBack() {
         <slot name="mode" />
       </div>
       <UiIconButton aria-label="ตั้งค่าการอ่าน" class="shrink-0 text-[17px] font-bold text-fg" @click="$emit('settings')">
-        <UiTextSizeIcon class="text-[19px]" />
+        <UiSettingsIcon class="text-[19px]" />
       </UiIconButton>
       <span class="hidden desk:contents">
         <UiIconButton href="/library" aria-label="คลังของฉัน" aria-haspopup="dialog" class="shrink-0 text-fg" @click="openLibrary">
