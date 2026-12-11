@@ -72,7 +72,7 @@ function clamp(value: number, min: number, max: number) {
 
 // Below, above, then beside the target; a target too big for any of those (a whole
 // page) gets the card low inside it, leaning toward the side with more free space, so
-// the header's mode toggle and the phone toolbar around the page stay in view
+// the header and the phone toolbar around the page stay in view
 const cardPosition = computed(() => {
   const { w: vw, h: vh } = viewport.value;
   const { w: cw, h: ch } = cardSize.value;
