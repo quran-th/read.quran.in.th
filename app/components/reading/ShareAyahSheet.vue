@@ -2,7 +2,7 @@
 import { shared } from "~/composables/useTrack";
 import type { QuranVerseEntry } from '~/types/quran'
 import WheelPicker from '~/components/reading/WheelPicker.vue'
-import { SHARE_PRESETS } from '~/utils/sharePresets'
+import { SHARE_PRESETS, meshCss } from '~/utils/sharePresets'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { DEFAULT_RECITER_ID, useRecitationStore } from '~/stores/recitationStore'
 import {
@@ -98,11 +98,6 @@ function onPreviewTap() {
 }
 function pickTool(id: Tool) {
   activeTool.value = activeTool.value === id ? null : id
-}
-
-function meshCss(bg: ShareCardBackground) {
-  const [a, b, c, d] = bg.blobs
-  return `radial-gradient(circle at 15% 15%, ${a}, transparent 60%), radial-gradient(circle at 95% 45%, ${b}, transparent 60%), radial-gradient(circle at 20% 85%, ${c}, transparent 60%), radial-gradient(circle at 85% 100%, ${d ?? c}, transparent 60%), ${bg.base}`
 }
 
 // icon is the ratio drawn as a small outline, in px

@@ -5,6 +5,7 @@ import { useFontSettingsStore } from "~/stores/fontSettingsStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useQcfFont } from "~/composables/useQcfFont";
 import { stripFootnoteMarkers } from "~/utils/shareCard";
+import { SHARE_PRESETS, meshCss } from "~/utils/sharePresets";
 
 interface Featured { ref: string; ayahs: { n: number; text: string }[] }
 
@@ -14,6 +15,9 @@ const { fontVersion, isQcf } = storeToRefs(useFontSettingsStore());
 const entry = shallowRef<Featured | null>(null);
 const words = shallowRef<QuranWord[]>([]);
 const failed = ref(false);
+// Calm share-card backgrounds with light text; the fire and despair moods don't suit a welcome card
+const CARD_PRESETS = ["dawn", "sage", "rivers", "rain", "lagoon", "dusk", "garden", "night"];
+const preset = shallowRef(SHARE_PRESETS.find((p) => p.id === "dawn")!);
 const { isFontLoaded } = useQcfFont(words, fontVersion);
 
 const surahNumber = computed(() => Number(entry.value?.ref.split(":")[0]));
@@ -46,6 +50,8 @@ onMounted(async () => {
     const list = (await import("~/data/featured-ayahs.json")).default as Featured[];
     const pick = list[pickIndex(list.length)]!;
     entry.value = pick;
+    const id = CARD_PRESETS[Math.floor(Math.random() * CARD_PRESETS.length)];
+    preset.value = SHARE_PRESETS.find((p) => p.id === id) ?? preset.value;
     // Bundled snapshot (scripts/snapshot-featured-words.mjs): no per-visit download of a whole surah's words
     const bundled = (await import("~/data/featured-ayah-words.json")).default as Record<string, QuranWord[]>;
     const picked = bundled[pick.ref];
@@ -61,19 +67,24 @@ onMounted(async () => {
 
 <template>
   <section aria-labelledby="home-ayah" class="px-5 pt-6 lg:px-0">
-    <div v-if="!failed" class="flex flex-col rounded-[20px] bg-surface p-[18px]">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2 id="home-ayah" class="text-[13px] font-normal text-fg-muted">อายะห์คัดสรร</h2>
-        <span v-if="entry" class="truncate text-[13px] tabular-nums text-fg-muted">{{ surahName }} {{ refLabel }}</span>
-      </div>
+    <div
+      v-if="!failed"
+      class="relative isolate flex flex-col items-center overflow-hidden rounded-[20px] px-5 pt-4 pb-3 text-center shadow-[0_16px_40px_-24px_rgba(0,0,0,0.55)]"
+      :style="{ background: meshCss(preset.background), color: preset.text }"
+    >
+      <div v-if="preset.background.scrim" class="absolute inset-0 -z-10 bg-black" :style="{ opacity: preset.background.scrim }" aria-hidden="true" />
+      <h2 id="home-ayah" class="flex items-center gap-1.5 text-[12px] font-medium tracking-wide opacity-80">
+        <UiLogo :size="13" />
+        อายะห์คัดสรร
+      </h2>
 
       <template v-if="entry && ready">
         <div
           ref="arabicEl"
           dir="rtl"
           lang="ar"
-          class="mt-3 flex max-h-[10.8rem] flex-wrap overflow-hidden text-[1.45rem] leading-[2.4rem] text-fg [--mushaf-line-height:2.4rem]"
-          :class="[!isQcf && '[&_[data-end]]:text-accent', clipped && '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.6rem),transparent)]']"
+          class="mt-4 flex max-h-[10.8rem] flex-wrap justify-center overflow-hidden text-[1.45rem] leading-[2.4rem] [--mushaf-line-height:2.4rem]"
+          :class="clipped && '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.6rem),transparent)]'"
         >
           <QuranWord
             v-for="w in words"
@@ -82,23 +93,25 @@ onMounted(async () => {
             :is-font-loaded="isFontLoaded(w.page_number)"
           />
         </div>
-        <p class="mt-3 line-clamp-8 font-reading text-[15px] leading-[1.7] text-fg-2">
+        <p class="mt-4 line-clamp-8 font-reading text-[15px] leading-[1.7] opacity-95">
           <template v-for="a in thai" :key="a.n">
-            <span v-if="thai.length > 1" class="mr-1 text-xs tabular-nums text-fg-muted">({{ a.n }})</span>{{ a.text }}{{ " " }}
+            <span v-if="thai.length > 1" class="mr-1 text-xs tabular-nums opacity-70">({{ a.n }})</span>{{ a.text }}{{ " " }}
           </template>
         </p>
+        <p class="mt-3 text-[13px] opacity-80">{{ surahName }}</p>
+        <p class="text-[11px] tabular-nums opacity-60">{{ refLabel }}</p>
         <NuxtLink
           :to="`/${surahNumber}/${firstAyah}`"
-          class="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-current"
         >
           อ่านต่อ
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </NuxtLink>
       </template>
-      <div v-else class="flex flex-col" aria-hidden="true">
-        <div class="mt-3 h-[9.6rem] rounded-xl bg-surface-2" />
-        <div class="mt-3 h-[8rem] rounded-xl bg-surface-2" />
-        <div class="h-[2.25rem]" />
+      <div v-else class="flex w-full flex-col items-center" aria-hidden="true">
+        <div class="mt-4 h-[9.6rem] w-full rounded-xl bg-white/10" />
+        <div class="mt-4 h-[8rem] w-full rounded-xl bg-white/10" />
+        <div class="h-[5.5rem]" />
       </div>
     </div>
   </section>
