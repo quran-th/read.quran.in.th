@@ -253,9 +253,9 @@ const steppers = computed(() => [
 
 <template>
   <!-- data-view sizes the modal (see ReaderSettingsModal), following the view chosen rather than the one still sliding out -->
-  <div class="relative min-h-0 flex-1 overflow-hidden font-sans text-fg" :data-view="view">
+  <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden font-sans text-fg" :data-view="view">
     <Transition :name="transitionName">
-      <div v-if="view === 'main'" key="main" class="flex h-full flex-col bg-canvas">
+      <div v-if="view === 'main'" key="main" class="flex min-h-0 flex-1 flex-col bg-canvas">
         <header class="flex shrink-0 items-center justify-between border-b border-line py-2 pr-2 pl-5">
           <h2 class="text-[17px] font-bold">ตั้งค่าการอ่าน</h2>
           <UiIconButton aria-label="ปิด" @click="emit('close')">
@@ -425,7 +425,7 @@ const steppers = computed(() => [
         </footer>
       </div>
 
-      <div v-else key="source" class="flex h-full flex-col bg-canvas">
+      <div v-else key="source" class="flex min-h-0 flex-1 flex-col bg-canvas">
         <header class="flex shrink-0 items-center border-b border-line py-2 pr-2 pl-1">
           <UiIconButton aria-label="กลับ" @click="backToMain">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>

@@ -515,14 +515,14 @@ async function shareLink() {
       <!-- Padded past the phone's overlaid top bar and bottom controls so every line can scroll clear of them -->
       <div
         v-if="mode === 'text' && textParts"
-        class="absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+8rem)] pb-[calc(env(safe-area-inset-bottom)+12rem)] [mask-image:linear-gradient(to_bottom,transparent_calc(env(safe-area-inset-top)+6.5rem),black_calc(env(safe-area-inset-top)+8rem))] [scrollbar-width:none] lg:px-8 lg:py-8 lg:[mask-image:none]"
+        class="absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+8rem)] pb-[calc(env(safe-area-inset-bottom)+15rem)] [mask-image:linear-gradient(to_bottom,transparent_calc(env(safe-area-inset-top)+6.5rem),black_calc(env(safe-area-inset-top)+8rem))] [scrollbar-width:none] lg:px-8 lg:py-8 lg:[mask-image:none]"
       >
         <article
           data-share-text-preview
           class="mx-auto flex max-w-xl flex-col gap-5 rounded-2xl bg-paper-pill px-5 py-6 text-ink shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] select-text lg:my-auto lg:px-7 lg:py-7 lg:shadow-[0_12px_40px_-16px_rgba(70,55,30,0.35)]"
           @click.stop
         >
-          <div v-if="textParts.arabic.length" dir="rtl" lang="ar" class="flex flex-col gap-1 text-right text-[1.85rem] leading-[2.5] text-ink-strong lg:text-[2.1rem]">
+          <div v-if="textParts.arabic.length" dir="rtl" lang="ar" class="flex flex-col gap-1 text-right text-[1.35rem] leading-[2.5] text-ink-strong md:text-[1.85rem] lg:text-[2.1rem]">
             <p v-for="a in ayahs" :key="a.verseNumber" class="flex flex-wrap">
               <template v-if="a.glyphs.length">
                 <span v-for="(g, i) in a.glyphs" :key="i" :style="{ fontFamily: qcfFamily(g.page) }">{{ g.code }}</span>
@@ -542,7 +542,7 @@ async function shareLink() {
             <p class="break-all text-sage-700">{{ textParts.url }}</p>
           </div>
           <button
-            class="-mb-2 flex h-11 min-w-11 items-center justify-center gap-2 self-end rounded-full bg-paper-tray/60 px-4 text-sm font-semibold text-ink-icon outline-none transition hover:bg-paper-tray hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-600"
+            class="-mb-2 hidden h-11 min-w-11 items-center lg:flex justify-center gap-2 self-end rounded-full bg-paper-tray/60 px-4 text-sm font-semibold text-ink-icon outline-none transition hover:bg-paper-tray hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-600"
             @click="copyText"
           >
             <svg v-if="!textCopied" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
