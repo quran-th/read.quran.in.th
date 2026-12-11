@@ -1,22 +1,28 @@
 /**
- * Thai line-break segments for text drawn on a canvas.
+ * Thai line breaking that keeps transliterated Arabic terms whole.
  *
- * Intl.Segmenter's Thai dictionary does not know the Arabic terms Thai translations
- * transliterate, so it cuts them mid-word and often takes the last letter of the word
- * before ("ของอัลลอฮฺ" → "ขอ" + "งอัลลอฮฺ"). Known terms are kept whole, and the
- * remaining breaks are checked against Thai spelling.
+ * ICU's Thai dictionary, used by both Intl.Segmenter and browser line breaking, does not
+ * know the Arabic terms Thai translations transliterate, so it cuts them mid-word and
+ * often takes the last letter of the word before ("ของอัลลอฮฺ" → "ขอ" + "งอัลลอฮฺ").
+ * app/data/thai-nobreak.json (scripts/build-thai-nobreak.mjs) lists the terms, the words
+ * seen losing a letter to them, and other words ICU cuts badly. The reader keeps each
+ * match on one line; canvas text keeps it as one segment and checks the remaining
+ * breaks against Thai spelling.
  */
+import nobreak from '~/data/thai-nobreak.json'
 
-// Longer spellings first, so a variant never matches inside a longer one
-const TERMS = [
-  'ศ็อลลัลลอฮุอะลัยฮิวะซัลลัม', 'บนีอิสรออีล', 'อัรเราะห์มาน', 'มะลาอิกะฮฺ', 'มลาอิกะฮฺ', 'มุอ์มินีน', 'มุชริกีน', 'มุนาฟิกีน',
-  'อัลกุรอาน', 'อาคิเราะฮฺ', 'กะอฺบะฮฺ', 'มะดีนะฮฺ', 'เราะมะฎอน', 'ชะรีอะฮฺ', 'ญะฮันนัม', 'เศาะลาฮฺ', 'อิบรอฮีม',
-  'อัลลอฮฺ', 'อัลลอฮ์', 'อัลลอฮ', 'มุฮัมมัด', 'ญันนะฮฺ', 'ซูเราะฮฺ', 'ซูเราะห์', 'อายะฮฺ', 'อายะห์', 'มักกะฮฺ', 'ฟิรเอาน์',
-  'สุลัยมาน', 'มุอ์มิน', 'มุชริก', 'มุนาฟิก', 'ร่อซูล', 'รอซูล', 'ญิบรีล', 'ชัยฏอน', 'อิบลีส', 'มัรยัม', 'ยะฮูดี', 'นะศอรอ',
-  'กุฟฟาร', 'กาฟิร', 'ตักวา', 'อีมาน', 'อิสลาม', 'มุสลิม', 'ซะกาต', 'ฮัจญ์', 'ดุนยา', 'ฮะลาล', 'ฮะรอม', 'ดาวูด', 'ยูซุฟ',
-  'มูซา', 'อีซา', 'นูห์',
-]
-const TERMS_RE = new RegExp(TERMS.join('|'), 'g')
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// The lists are longest first, so a shorter spelling never matches inside a longer one
+const alternation = (list: string[]) => list.map(escape).join('|')
+const TERMS_SOURCE = `(?:${alternation(nobreak.left)})?(?:${alternation(nobreak.terms)})`
+const TERMS_RE = new RegExp(TERMS_SOURCE, 'g')
+// ๆ repeats the word before it, so it never starts a line, written "xxxๆ" or "xxx ๆ"
+const YAMOK = '(?:[ \\u00A0]?\\u0E46)'
+// Keeping the previous word's last character with ๆ is enough: the browser never breaks
+// inside a dictionary word, so the whole word moves down with it
+const YAMOK_TAIL = `[\\u0E01-\\u0E45][\\u0E31\\u0E34-\\u0E3A\\u0E47-\\u0E4E]*${YAMOK}`
+// Residual entries can be word fragments, safe to keep unbroken but not to break around
+const NOBREAK_RE = new RegExp(`(?:${TERMS_SOURCE}|${alternation(nobreak.residual)})${YAMOK}?|${YAMOK_TAIL}`, 'g')
 
 // Marks and following vowels that can never begin a line
 const NO_START = new RegExp('^(?:[\\u0E30-\\u0E3A]|\\u0E45|[\\u0E47-\\u0E4E])')
@@ -69,5 +75,34 @@ export function thaiLineSegments(text: string): string[] {
     last = m.index + m[0].length
   }
   segments.push(...icuSegments(text.slice(last)))
-  return repair(segments)
+  return keepYamok(repair(segments))
+}
+
+/** Joins ๆ, and a space written before it, onto the word it repeats */
+function keepYamok(segments: string[]) {
+  const out: string[] = []
+  for (const seg of segments) {
+    if (seg.startsWith('\u0E46') && out.length) {
+      const space = /^\s+$/.test(out.at(-1)!) && out.length > 1 ? out.pop()! : ''
+      out[out.length - 1] += space + seg
+      continue
+    }
+    out.push(seg)
+  }
+  return out
+}
+
+export type NoBreakPart = { text: string; keep: boolean }
+
+/** Splits text into runs, marking those a line must not break inside */
+export function noBreakParts(text: string): NoBreakPart[] {
+  const parts: NoBreakPart[] = []
+  let last = 0
+  for (const m of text.matchAll(NOBREAK_RE)) {
+    if (m.index > last) parts.push({ text: text.slice(last, m.index), keep: false })
+    parts.push({ text: m[0], keep: true })
+    last = m.index + m[0].length
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), keep: false })
+  return parts
 }

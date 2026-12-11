@@ -354,7 +354,7 @@ function handleShare() {
           >
             {{ part.value }}
           </sup>
-          <template v-else>{{ part.value }}</template>
+          <ThaiText v-else :text="part.value" />
         </template>
       </div>
       <!-- Footnotes (always visible when present) -->
@@ -386,8 +386,7 @@ function handleShare() {
             "
           >
             {{ fn.number }}.
-          </span>
-          {{ fn.text }}
+          </span> <ThaiText :text="fn.text" />
         </li>
       </ol>
 
