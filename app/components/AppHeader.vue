@@ -16,7 +16,6 @@ watch(showSettingsModal, (open) => {
 
 const links = [
   { to: "/", label: "อ่าน" },
-  { to: "/search", label: "ค้นหา" },
   { to: "/topics", label: "หัวข้อเนื้อหา" },
   { to: "/library", label: "คลังของฉัน" },
 ];
@@ -37,7 +36,7 @@ const links = [
             :aria-haspopup="link.to === '/library' ? 'dialog' : undefined"
             :aria-current="isActive ? 'page' : undefined"
             class="relative inline-flex h-full items-center px-3.5 text-[15px] text-fg-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-[3px] after:rounded-t-full after:bg-accent after:opacity-0 after:transition-opacity hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:px-4 lg:after:inset-x-4"
-            :class="[isActive && '!text-fg font-semibold after:opacity-100', { 'max-lg:hidden': link.to === '/search' }]"
+            :class="isActive && '!text-fg font-semibold after:opacity-100'"
             @click="link.to === '/library' ? openLibrary($event) : navigate($event)"
           >
             {{ link.label }}
