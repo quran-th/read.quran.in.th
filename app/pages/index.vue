@@ -11,7 +11,6 @@ const tab = ref<string | number>("surah");
 const tabs = [
   { value: "surah", label: "ซูเราะห์" },
   { value: "juz", label: "ญุซ" },
-  { value: "page", label: "หน้า" },
   { value: "topic", label: "หัวข้อเนื้อหา" },
 ];
 
@@ -67,6 +66,8 @@ useSeoMeta({
 
     <h1 class="sr-only">อัลกุรอานแปลไทย</h1>
 
+    <HomeModeCards class="lg:hidden" />
+
     <aside class="flex flex-col">
       <HomeContinueCard />
       <HomeSuggestedChips :surahs="surahs" />
@@ -82,6 +83,7 @@ useSeoMeta({
     </aside>
 
     <div class="flex min-w-0 flex-col">
+      <HomeModeCards class="hidden lg:block" />
       <div class="px-5 pb-1 pt-6 lg:px-0 lg:pt-0 lg:pb-2 md:max-w-md">
         <UiSegmented v-model="tab" :options="tabs" aria-label="เรียกดู" size="lg" id-prefix="home" />
       </div>
@@ -102,15 +104,8 @@ useSeoMeta({
         </li>
       </ul>
 
-      <div v-else-if="tab === 'page'" :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="px-5 py-6 lg:max-w-md lg:px-0">
-        <HomePageJump id="home-page" :label="`ไปที่หน้ามุศฮัฟ (1–${PAGE_COUNT})`" @go="navigateTo(`/page/${$event}`)" />
-        <p class="mt-3 hidden text-[13px] text-fg-muted md:block">อัลกุรอานมี {{ PAGE_COUNT }} หน้าตามมุศฮัฟมาตรฐาน พิมพ์เลขหน้าเพื่อไปยังหน้านั้นโดยตรง</p>
-      </div>
-
-      <div v-else :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="flex flex-col items-start gap-3 px-5 py-8 lg:px-0">
-        <p class="text-base font-semibold">หัวข้อเนื้อหา เร็ว ๆ นี้</p>
-        <p class="text-sm text-fg-muted">เรากำลังจัดหัวข้อและช่วงอายะห์ให้ตรวจทานได้ก่อนเผยแพร่</p>
-        <UiPillButton to="/topics">ดูหน้าหัวข้อเนื้อหา</UiPillButton>
+      <div v-else :id="`home-panel-${tab}`" role="tabpanel" :aria-labelledby="`home-tab-${tab}`" class="px-5 pt-4 lg:px-0">
+        <LazyTopicsTopicIndex />
       </div>
 
     </div>

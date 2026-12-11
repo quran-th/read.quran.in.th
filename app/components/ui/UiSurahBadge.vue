@@ -1,14 +1,17 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ number: number; size?: number; filled?: boolean }>(), {
+const props = withDefaults(defineProps<{ number: number; size?: number; filled?: boolean }>(), {
   size: 40,
   filled: false,
 });
+// Three digits (100–114) would touch the star's points at the two-digit size
+const fontSize = computed(() => `${props.size * (props.number >= 100 ? 0.27 : 0.325)}px`);
 </script>
 
 <template>
   <span
-    class="relative inline-flex shrink-0 items-center justify-center text-[13px] font-semibold tabular-nums text-accent"
-    :style="{ width: `${size}px`, height: `${size}px` }"
+    class="relative inline-flex shrink-0 items-center justify-center font-semibold tabular-nums text-accent"
+    :class="number >= 100 && 'tracking-tight'"
+    :style="{ width: `${size}px`, height: `${size}px`, fontSize }"
   >
     <svg class="absolute inset-0" :width="size" :height="size" viewBox="0 0 40 40" fill="none" aria-hidden="true">
       <g stroke="currentColor" stroke-width="1.4" :class="filled ? 'fill-canvas' : 'fill-none'">

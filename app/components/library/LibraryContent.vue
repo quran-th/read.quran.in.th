@@ -256,7 +256,7 @@ onMounted(() => {
           <p v-if="copied === false" class="mt-2 break-all select-all rounded-xl bg-canvas px-3 py-2 text-center text-xs text-fg-muted">{{ account.shareableUrl() }}</p>
         </template>
         <template v-else>
-          <p class="text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบ แล้วที่คั่นหน้า รายการอ่าน และหน้าท่องจำจะตามไปทุกเครื่องที่คุณใช้</p>
+          <p class="text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบเพื่อบันทึกข้อมูลการตั้งค่า อายะห์ที่บันทึกเก็บไว้กับบัญชีของคุณ</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <!-- LINE branding: #06C755 base, LINE's own icon, white text, 10%/30% black overlay on hover/press -->
           <button
