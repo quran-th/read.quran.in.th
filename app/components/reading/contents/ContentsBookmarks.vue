@@ -4,6 +4,7 @@ import { useLibraryStore, type Bookmark } from "~/stores/libraryStore";
 
 const props = defineProps<{ surahs: Surah[] }>();
 defineEmits<{ navigate: [] }>();
+const { openLibrary } = useLibraryDrawer();
 
 const SHOWN = 4;
 const library = useLibraryStore();
@@ -42,12 +43,13 @@ function label(b: Bookmark) {
       <span class="shrink-0 text-xs text-fg-muted tabular-nums">{{ label(b).meta }}</span>
     </NuxtLink>
     <p v-if="library.ready && !latest.length" class="px-2.5 py-1 text-[13px] text-fg-muted">ยังไม่มีที่คั่น</p>
-    <NuxtLink
-      to="/library"
+    <a
+      href="/library"
+      aria-haspopup="dialog"
       class="flex min-h-11 items-center rounded-[10px] px-2.5 text-[13px] font-semibold text-fg transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-      @click="$emit('navigate')"
+      @click="openLibrary($event, 'bookmarks'); $emit('navigate')"
     >
       ดูทั้งหมดในคลังของฉัน →
-    </NuxtLink>
+    </a>
   </div>
 </template>

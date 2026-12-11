@@ -2,6 +2,7 @@
 import { closeOverlay, feature, screen } from "~/composables/useTrack";
 
 const { openSearch } = useSearchOverlay();
+const { openLibrary } = useLibraryDrawer();
 const showSettingsModal = ref(false);
 // Mounted on first open so the page carries one settings modal, not one per header
 const settingsMounted = ref(false);
@@ -30,15 +31,16 @@ const links = [
       </NuxtLink>
 
       <nav aria-label="เมนูหลัก" class="flex items-center gap-1">
-        <NuxtLink
-          v-for="link in links"
-          :key="link.to"
-          :to="link.to"
-          class="inline-flex h-11 items-center rounded-full px-3.5 text-[15px] text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-accent lg:px-4"
-          active-class="bg-surface-2 !text-fg font-semibold"
-          :class="{ 'max-lg:hidden': link.to === '/search' }"
-        >
-          {{ link.label }}
+        <NuxtLink v-for="link in links" :key="link.to" v-slot="{ href, navigate, isActive }" :to="link.to" custom>
+          <a
+            :href="href"
+            :aria-haspopup="link.to === '/library' ? 'dialog' : undefined"
+            class="inline-flex h-11 items-center rounded-full px-3.5 text-[15px] text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-accent lg:px-4"
+            :class="[isActive && 'bg-surface-2 !text-fg font-semibold', { 'max-lg:hidden': link.to === '/search' }]"
+            @click="link.to === '/library' ? openLibrary($event) : navigate($event)"
+          >
+            {{ link.label }}
+          </a>
         </NuxtLink>
       </nav>
 
@@ -58,7 +60,7 @@ const links = [
         <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettingsModal = true">
           <UiTextSizeIcon class="text-[19px] text-fg" />
         </UiIconButton>
-        <UiIconButton aria-label="คลังของฉัน" to="/library" class="max-lg:hidden">
+        <UiIconButton aria-label="คลังของฉัน" href="/library" aria-haspopup="dialog" class="max-lg:hidden" @click="openLibrary">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
         </UiIconButton>
       </div>

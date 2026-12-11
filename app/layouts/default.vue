@@ -43,6 +43,11 @@ watch(searchOverlay.open, (open) => {
   if (open) searchMounted.value = true;
 });
 
+const libraryDrawer = useLibraryDrawer();
+const libraryMounted = ref(false);
+watch(libraryDrawer.open, (open) => {
+  if (open) libraryMounted.value = true;
+});
 
 function onShortcut(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null;
@@ -56,8 +61,17 @@ function onShortcut(e: KeyboardEvent) {
 }
 onMounted(() => {
   document.addEventListener("keydown", onShortcut);
+  // Set by the /library redirect (middleware/library.global.ts): open the drawer, then drop the query
+  const tab = route.query.library;
+  if (tab === "bookmarks" || tab === "recent" || tab === "memorise") {
+    libraryDrawer.tab.value = tab;
+    libraryDrawer.open.value = true;
+    const { library: _, ...rest } = route.query;
+    navigateTo({ path: route.path, query: rest, hash: route.hash }, { replace: true });
+  }
 });
 onBeforeUnmount(() => document.removeEventListener("keydown", onShortcut));
+
 const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBottom: `${total.value + 16}px` } : undefined));
 </script>
 
@@ -82,6 +96,7 @@ const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBott
       <ReadingRecitationPlayerBar v-if="bottomNav" variant="mini" />
       <PwaInstallModal />
       <LazySearchOverlay v-if="searchMounted" />
+      <LazyLibraryDrawer v-if="libraryMounted" />
     </ClientOnly>
   </div>
 </template>

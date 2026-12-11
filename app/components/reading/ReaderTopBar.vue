@@ -13,6 +13,8 @@ defineProps<{
 defineEmits<{ goto: []; settings: []; menu: [] }>();
 
 const { openSearch } = useSearchOverlay();
+const { openLibrary } = useLibraryDrawer();
+
 defineSlots<{ mode?: () => unknown }>();
 
 const router = useRouter();
@@ -99,7 +101,7 @@ function goBack() {
         <UiTextSizeIcon class="text-[19px]" />
       </UiIconButton>
       <span class="hidden desk:contents">
-        <UiIconButton to="/library" aria-label="คลังของฉัน" class="shrink-0 text-fg">
+        <UiIconButton href="/library" aria-label="คลังของฉัน" aria-haspopup="dialog" class="shrink-0 text-fg" @click="openLibrary">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
         </UiIconButton>
       </span>

@@ -5,6 +5,7 @@ import { useAccountStore } from '~/stores/accountStore'
 import { bookmarkColor, bookmarkHex, useLibraryStore } from '~/stores/libraryStore'
 import { useQuranStore } from '~/stores/quranStore'
 
+const props = defineProps<{ initialTab?: 'bookmarks' | 'recent' | 'memorise' }>()
 const emit = defineEmits<{ navigate: [] }>()
 
 const library = useLibraryStore()
@@ -49,7 +50,7 @@ const tabs: { value: Tab; label: string }[] = [
   { value: 'recent', label: 'อ่านล่าสุด' },
   { value: 'memorise', label: 'ท่องจำ' },
 ]
-const tab = ref<Tab>('bookmarks')
+const tab = ref<Tab>(props.initialTab ?? 'bookmarks')
 
 function selectTab(value: string | number) {
   const next = tabs.find(t => t.value === value)
