@@ -15,7 +15,7 @@ defineExpose({ input });
 </script>
 
 <template>
-  <div class="flex h-12 flex-1 items-center gap-2 rounded-[14px] border-2 border-fg bg-canvas px-3">
+  <div class="flex h-12 flex-1 items-center gap-2 rounded-[14px] border border-line bg-canvas px-3 transition-[border-color,box-shadow] focus-within:border-accent/50 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]">
     <label :for="inputId" class="sr-only">ค้นหา</label>
     <svg class="shrink-0 text-fg-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
     <input
@@ -25,7 +25,7 @@ defineExpose({ input });
       type="search"
       enterkeyhint="search"
       autocomplete="off"
-      placeholder="ชื่อซูเราะห์ 2:255 หน้า 50 ญุซ 30"
+      placeholder="ชื่อซูเราะห์ หรือ 2:255"
       class="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted [&::-webkit-search-cancel-button]:hidden"
     >
     <button
