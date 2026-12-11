@@ -13,17 +13,6 @@ const tabs = [
   { value: "topic", label: "หัวข้อเนื้อหา" },
 ];
 
-const frequent = computed(() => {
-  const named = (id: number) => surahs.value.find((s) => s.id === id)?.name_thai;
-  const list = [
-    { label: named(18), to: "/18" },
-    { label: named(36), to: "/36" },
-    { label: named(67), to: "/67" },
-    { label: "อายะตุลกุรสีย์", to: "/2/255" },
-  ];
-  return list.filter((c): c is { label: string; to: string } => !!c.label);
-});
-
 const juzRows = computed(() =>
   JUZ_STARTS.map((start, i) => {
     const surah = surahs.value.find((s) => s.id === start.surah);
@@ -76,30 +65,18 @@ useSeoMeta({
 
     <h1 class="sr-only">อัลกุรอานแปลไทย</h1>
 
-    <aside class="flex flex-col lg:sticky lg:top-24 lg:self-start">
+    <aside class="flex flex-col">
       <HomeContinueCard />
-
-      <section aria-label="อ่านบ่อย" class="px-5 pt-5 lg:px-0">
-        <div class="mb-2 text-[13px] text-fg-muted">อ่านบ่อย</div>
-        <div class="-mr-5 flex gap-2 overflow-x-auto pr-5 [scrollbar-width:none] md:mr-0 md:flex-wrap md:overflow-visible md:pr-0 [&::-webkit-scrollbar]:hidden">
-          <NuxtLink
-            v-for="chip in frequent"
-            :key="chip.to"
-            :to="chip.to"
-            class="flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line px-3.5 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {{ chip.label }}
-          </NuxtLink>
-        </div>
-      </section>
-      <NuxtLink :to="fatihahPlay" class="mt-5 hidden flex-col gap-0.5 rounded-2xl bg-surface px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-accent lg:flex">
+      <HomeSuggestedChips :surahs="surahs" />
+      <HomeShortcuts class="lg:order-1" />
+      <HomeAyahOfDay />
+      <NuxtLink :to="fatihahPlay" class="mt-5 hidden flex-col gap-0.5 rounded-2xl bg-surface px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-accent lg:order-1 lg:flex">
         <span class="text-[15px] font-semibold text-fg">ฟังเสียงอ่าน</span>
         <span class="text-[13px] leading-relaxed text-fg-muted">เริ่มฟังอัล-ฟาติฮะฮ์ ทีละอายะห์ พร้อมคำอธิบายภาษาไทย</span>
       </NuxtLink>
-      <div class="hidden lg:block">
+      <div class="hidden lg:order-1 lg:block">
         <HomeRecentList />
       </div>
-      <NuxtLink to="/library" class="mt-4 hidden min-h-11 items-center text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent lg:inline-flex">คลังของฉัน →</NuxtLink>
     </aside>
 
     <div class="flex min-w-0 flex-col">
