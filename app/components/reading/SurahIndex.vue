@@ -2,17 +2,30 @@
 /**
  * SurahIndex — the Mushaf page's table of contents: set straight on the surround
  * beside the spread's sheet, or inside MushafSurahIndexOverlay on other layouts. The open surah is highlighted and scrolled into view.
+ * A few of the latest bookmarks and reads sit above the list, outside its scroll, so they show without scrolling up.
  */
-import { nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import type { BookmarkRow } from "~/composables/useLibraryRows";
 import { storeToRefs } from "pinia";
 import { useQuranStore } from "~/stores/quranStore";
 import { getSurahNameGlyph } from "~/composables/useSurahNameGlyph";
+import { useLibraryStore } from "~/stores/libraryStore";
 
 const props = defineProps<{ currentSurah?: number }>();
-const emit = defineEmits<{ select: [surah: number]; close: [] }>();
+const emit = defineEmits<{ select: [surah: number]; close: []; navigate: [] }>();
 
 const quranStore = useQuranStore();
 const { surahs } = storeToRefs(quranStore);
+
+const QUICK_LIMIT = 2;
+const library = useLibraryStore();
+const route = useRoute();
+const { bookmarkRow, recentRow } = useLibraryRows();
+const recentBookmarks = computed(() => (library.ready ? library.bookmarks.slice(0, QUICK_LIMIT).map(bookmarkRow) : []));
+// The page being read is always the newest read, so it is left out
+const recentReads = computed(() => (library.ready
+  ? library.recent.filter((r) => r.path !== route.path).slice(0, QUICK_LIMIT).map(recentRow)
+  : []));
 const list = ref<HTMLElement | null>(null);
 
 function revealCurrent(behavior: ScrollBehavior) {
@@ -44,6 +57,32 @@ watch(() => props.currentSurah, async () => {
       >
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
       </button>
+    </div>
+    <div v-if="recentBookmarks.length || recentReads.length" class="shrink-0 pb-2">
+      <section v-for="group in [{ label: 'ที่คั่นหน้าล่าสุด', rows: recentBookmarks }, { label: 'อ่านล่าสุด', rows: recentReads }]" v-show="group.rows.length" :key="group.label" :aria-label="group.label">
+        <h3 class="px-2.5 pt-1.5 pb-0.5 text-[11px] font-semibold text-ink-muted">{{ group.label }}</h3>
+        <ul class="m-0 list-none p-0">
+          <li v-for="row in group.rows" :key="row.key">
+            <NuxtLink
+              :to="row.to"
+              class="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 outline-none transition-colors hover:bg-paper-tint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage-500"
+              @click="emit('navigate')"
+            >
+              <span class="flex w-6 shrink-0 justify-center">
+                <span v-if="'hex' in row" class="flex size-5 items-center justify-center rounded-full text-[rgb(40_30_20/0.72)]" :style="{ backgroundColor: (row as BookmarkRow).hex }" aria-hidden="true">
+                  <ReadingBookmarkIcon :name="(row as BookmarkRow).icon ?? 'heart'" solid class="size-2.5" />
+                </span>
+                <svg v-else class="size-4 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm leading-5 text-ink-soft">{{ row.title }}</span>
+                <span class="block truncate text-[11px] leading-4 text-ink-muted">{{ row.detail }}</span>
+              </span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </section>
+      <h3 class="px-2.5 pt-2.5 pb-0.5 text-[11px] font-semibold text-ink-muted">ซูเราะห์</h3>
     </div>
     <ol ref="list" class="scrollbar-dot m-0 min-h-0 flex-1 list-none overflow-y-auto p-0 pr-1 [mask-image:linear-gradient(to_bottom,transparent,#000_12px,#000_calc(100%-24px),transparent)]">
       <li v-for="surah in surahs" :key="surah.id">

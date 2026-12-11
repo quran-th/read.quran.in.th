@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
 import { useAccountStore } from '~/stores/accountStore'
-import { bookmarkColor, bookmarkHex, useLibraryStore } from '~/stores/libraryStore'
+import { useLibraryStore } from '~/stores/libraryStore'
 import { useQuranStore } from '~/stores/quranStore'
 
 const props = defineProps<{ initialTab?: 'bookmarks' | 'recent' | 'memorise' }>()
@@ -57,55 +56,13 @@ function selectTab(value: string | number) {
   if (next) tab.value = next.value
 }
 
-function surahName(id?: number) {
-  const name = id ? quranStore.surahs.find(s => s.id === id)?.name_thai : undefined
-  return name ? `ซูเราะห์${name}` : `ซูเราะห์ที่ ${id}`
-}
-
 function formatDate(at: number) {
   return new Date(at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })
 }
 
-type Badge = { kind: 'ayah'; key: string } | { kind: 'number'; n: number } | { kind: 'page'; n: number }
-
-interface Row {
-  key: string
-  title: string
-  detail: string
-  to: RouteLocationRaw
-  badge: Badge
-}
-
-function bookmarkRow(b: (typeof library.bookmarks)[number]): Row {
-  if (b.kind === 'ayah') {
-    return { key: b.key, title: `${surahName(b.surah)} อายะห์ ${b.ayah}`, detail: `หน้า ${b.page}`, to: `/${b.surah}/${b.ayah}`, badge: { kind: 'ayah', key: `${b.surah}:${b.ayah}` } }
-  }
-  if (b.mode === 'book' && b.surah && b.ayah) {
-    const isPage = b.key.startsWith('p:')
-    return {
-      key: b.key,
-      title: isPage ? `หน้า ${b.page}` : `${surahName(b.surah)} อายะห์ ${b.ayah}`,
-      detail: isPage ? `สองภาษา · ${surahName(b.surah)} อายะห์ ${b.ayah}` : `สองภาษา · หน้า ${b.page}`,
-      to: { path: `/page/${b.page}`, query: { mode: 'book', ayah: `${b.surah}:${b.ayah}` } },
-      badge: isPage ? { kind: 'page', n: b.page } : { kind: 'ayah', key: `${b.surah}:${b.ayah}` },
-    }
-  }
-  return { key: b.key, title: `หน้า ${b.page}`, detail: 'มุศฮัฟ', to: `/page/${b.page}`, badge: { kind: 'page', n: b.page } }
-}
-
-const bookmarkRows = computed(() =>
-  library.bookmarks.map(b => ({ ...bookmarkRow(b), hex: bookmarkHex(bookmarkColor(b)), icon: b.icon })),
-)
-
-const recentRows = computed<Row[]>(() =>
-  library.recent.map((r) => {
-    const when = relativeThai(r.at)
-    if (r.kind === 'page') {
-      return { key: r.key, title: `หน้า ${r.page}`, detail: `${r.mode === 'book' ? 'สองภาษา' : 'มุศฮัฟ'} · ${when}`, to: { path: r.path, query: r.query }, badge: { kind: 'page', n: r.page ?? 0 } }
-    }
-    return { key: r.key, title: surahName(r.surah), detail: `${r.ayah ? `อายะห์ ${r.ayah} · ` : ''}${when}`, to: r.path, badge: { kind: 'number', n: r.surah ?? 0 } }
-  }),
-)
+const { bookmarkRow, recentRow } = useLibraryRows()
+const bookmarkRows = computed(() => library.bookmarks.map(bookmarkRow))
+const recentRows = computed(() => library.recent.map(recentRow))
 
 const memoriseRows = computed(() =>
   library.memorise.map(m => ({

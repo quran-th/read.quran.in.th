@@ -34,6 +34,7 @@ useFocusTrap(panel, open);
             :current-surah="currentSurah"
             @select="emit('select', $event)"
             @close="emit('close')"
+            @navigate="emit('close')"
           />
         </div>
       </div>
