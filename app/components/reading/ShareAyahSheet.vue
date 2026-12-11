@@ -13,6 +13,7 @@ import {
   backgroundFromColor,
   loadQcfPages,
   loadShareCardFonts,
+  qcfFamily,
   luminance,
   renderShareCard,
   shareCardReference,
@@ -156,7 +157,7 @@ const footnotesByAyah = ref(new Map<number, AyahFootnote[]>())
 // Text mode keeps its own switches: Arabic and translation can't both be off; footnotes need the translation
 const textArabic = ref(true)
 const textTranslation = ref(true)
-const textFootnotes = ref(false)
+const textFootnotes = ref(true)
 const textReference = ref(true)
 
 const background = computed<ShareCardBackground>(() =>
@@ -196,11 +197,12 @@ function toggleArabic() {
   if (showArabic.value && !showTranslation.value) return
   showArabic.value = !showArabic.value
 }
+const hasFootnotes = computed(() => [...footnotesByAyah.value.values()].some((f) => f.length))
 const showRows = computed(() => mode.value === 'text'
   ? [
       { id: 'arabic', on: textArabic.value, locked: textArabic.value && !textTranslation.value, toggle: () => textTranslation.value && (textArabic.value = !textArabic.value) },
       { id: 'translation', on: textTranslation.value, locked: textTranslation.value && !textArabic.value, toggle: () => textArabic.value && (textTranslation.value = !textTranslation.value) },
-      { id: 'footnotes', on: textFootnotes.value && textTranslation.value, locked: !textTranslation.value, toggle: () => textTranslation.value && (textFootnotes.value = !textFootnotes.value) },
+      ...(hasFootnotes.value ? [{ id: 'footnotes', on: textFootnotes.value && textTranslation.value, locked: !textTranslation.value, toggle: () => textTranslation.value && (textFootnotes.value = !textFootnotes.value) }] : []),
       { id: 'reference', on: textReference.value, locked: false, toggle: () => (textReference.value = !textReference.value) },
     ]
   : [
@@ -520,19 +522,33 @@ async function shareLink() {
           class="mx-auto flex max-w-xl flex-col gap-5 rounded-2xl bg-paper-pill px-5 py-6 text-ink shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] select-text lg:my-auto lg:px-7 lg:py-7 lg:shadow-[0_12px_40px_-16px_rgba(70,55,30,0.35)]"
           @click.stop
         >
-          <div v-if="textParts.arabic.length" dir="rtl" lang="ar" class="flex flex-col gap-2 text-right font-arabic text-2xl leading-[1.9] lg:text-[1.75rem] text-ink-strong">
-            <p v-for="(line, i) in textParts.arabic" :key="i">{{ line }}</p>
+          <div v-if="textParts.arabic.length" dir="rtl" lang="ar" class="flex flex-col gap-1 text-right text-[1.85rem] leading-[2.5] text-ink-strong lg:text-[2.1rem]">
+            <p v-for="a in ayahs" :key="a.verseNumber" class="flex flex-wrap">
+              <template v-if="a.glyphs.length">
+                <span v-for="(g, i) in a.glyphs" :key="i" :style="{ fontFamily: qcfFamily(g.page) }">{{ g.code }}</span>
+              </template>
+              <span v-else class="font-arabic">{{ a.arabicText }}</span>
+            </p>
           </div>
           <div v-if="textParts.translation.length" class="flex flex-col gap-2 font-reading text-[1.0625rem] leading-8 text-ink-soft">
             <p v-for="(line, i) in textParts.translation" :key="i"><ThaiText :text="line" /></p>
           </div>
           <ol v-if="textParts.notes.length" class="flex flex-col gap-1.5 font-reading text-sm leading-6 text-ink-muted">
+            <li aria-hidden="true" class="tracking-widest text-ink-muted/50 select-none">------</li>
             <li v-for="(note, i) in textParts.notes" :key="i"><ThaiText :text="note" /></li>
           </ol>
           <div v-if="textParts.reference" class="flex flex-col gap-0.5 text-[13px] leading-5 text-ink-muted">
             <p><ThaiText :text="textParts.reference" /></p>
             <p class="break-all text-sage-700">{{ textParts.url }}</p>
           </div>
+          <button
+            class="-mb-2 flex h-11 min-w-11 items-center justify-center gap-2 self-end rounded-full bg-paper-tray/60 px-4 text-sm font-semibold text-ink-icon outline-none transition hover:bg-paper-tray hover:text-ink focus-visible:ring-2 focus-visible:ring-sage-600"
+            @click="copyText"
+          >
+            <svg v-if="!textCopied" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+            <svg v-else class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5" /></svg>
+            <span aria-live="polite">{{ textCopied ? t('shareImage.text_copied') : t('shareImage.copy_short') }}</span>
+          </button>
         </article>
       </div>
       <div v-if="loading && !ayahs.length" class="absolute inset-0 grid place-items-center text-white/80 lg:text-ink-muted">
