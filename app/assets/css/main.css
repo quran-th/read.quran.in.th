@@ -107,12 +107,13 @@
   --shadow-menu: 0 8px 24px rgba(60, 45, 25, 0.1);
 
   /* Redesign (docs/redesign/HANDOFF.md). Named apart from ink/paper/sage, which the mushaf and book modes still use */
-  --color-canvas: #ffffff;
-  --color-surface: #f7f7f8;
-  --color-surface-2: #f4f4f5;
-  --color-surface-panel: #fcfcfc;
-  --color-line: #e4e4e7;
-  --color-hairline: #f2f2f3;
+  /* A soft warm white, not pure #fff; surfaces keep their steps below it */
+  --color-canvas: #faf9f6;
+  --color-surface: #f3f2ee;
+  --color-surface-2: #efede9;
+  --color-surface-panel: #f7f6f3;
+  --color-line: #e2e0da;
+  --color-hairline: #edebe6;
   /* The selected pill of a segmented control: lifted above its track */
   --color-raised: #ffffff;
   --color-fg: #111418;
