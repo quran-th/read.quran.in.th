@@ -1,3 +1,9 @@
+# [1.50.0](https://github.com/quran-th/read.quran.in.th/compare/v1.49.0...v1.50.0) (2026-12-11)
+
+### Features
+
+* **share:** text share lists footnotes after a dashed line, draws the Arabic in the reader's QCF font, and gains a copy button ([7560655](https://github.com/quran-th/read.quran.in.th/commit/75606559d70049abc53105baa290b46831bad516))
+
 # [1.49.0](https://github.com/quran-th/read.quran.in.th/compare/v1.48.1...v1.49.0) (2026-12-11)
 
 ### Bug Fixes
