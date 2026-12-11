@@ -35,6 +35,15 @@ function pathFor(loc: NonNullable<ParsedLocation>): string {
   if ("juz" in loc) return juzTarget(loc.juz);
   return targetPath(loc.surah, loc.ayah);
 }
+// Juz N is drawn by the HeaderJuz font at U+E000 + N, the calligraphic title printed in the mushaf
+const juzGlyph = (juz: number) => String.fromCodePoint(0xe000 + juz);
+const currentJuz = computed(() => (props.currentPage ? juzOfPage(props.currentPage) : undefined));
+function juzStartLabel(juz: number): string {
+  const start = JUZ_STARTS[juz - 1];
+  if (!start) return "";
+  const name = surahs.value.find((s) => s.id === start.surah)?.name_thai ?? `ซูเราะห์ ${start.surah}`;
+  return start.ayah > 1 ? `${name} ${start.ayah}` : name;
+}
 function juzTarget(juz: number): string {
   const start = JUZ_STARTS[juz - 1];
   return start ? targetPath(start.surah, start.ayah) : "/";
@@ -206,16 +215,19 @@ const shortcuts = computed(() => {
         <p v-if="surahs.length > 0 && filteredSurahs.length === 0 && !parsed" class="px-4 py-10 text-center text-sm text-fg-muted">ไม่พบซูเราะห์ที่ตรงกับคำค้น</p>
       </template>
 
-      <div v-else-if="tab === 'juz'" class="grid grid-cols-5 gap-2 p-4">
+      <div v-else-if="tab === 'juz'" class="grid grid-cols-3 gap-2 p-4 sm:grid-cols-5">
         <NuxtLink
           v-for="n in JUZ_COUNT"
           :key="n"
           :to="juzTarget(n)"
-          :aria-label="`ญุซ ${n}`"
-          class="flex h-[52px] items-center justify-center rounded-xl border border-line text-base font-semibold focus-visible:outline-2 focus-visible:outline-accent"
+          :aria-current="n === currentJuz ? 'page' : undefined"
+          class="flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1.5 pt-2.5 pb-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent"
+          :class="n === currentJuz ? 'border-playing-ring bg-playing' : 'border-line hover:bg-surface'"
           @click="emit('navigate', juzTarget(n))"
         >
-          {{ n }}
+          <span aria-hidden="true" class="max-w-full overflow-hidden font-[HeaderJuz] text-[22px] leading-[1.4] whitespace-nowrap text-fg">{{ juzGlyph(n) }}</span>
+          <span class="text-sm font-semibold tabular-nums">ญุซ {{ n }}<span v-if="n === currentJuz" class="sr-only"> กำลังอ่าน</span></span>
+          <span class="w-full truncate text-[11px] text-fg-muted">{{ juzStartLabel(n) }}</span>
         </NuxtLink>
       </div>
 
