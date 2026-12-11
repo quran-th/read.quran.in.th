@@ -28,6 +28,8 @@ const emit = defineEmits<{
   close: [];
   "replay-tour": [];
   "open-player-settings": [];
+  /** Sent just before the view changes, while the old view is still laid out */
+  "view-change": [];
 }>();
 
 const fontSettings = useFontSettingsStore();
@@ -67,11 +69,13 @@ const selectedSource = computed(() =>
 
 function enterSourceView() {
   transitionName.value = "slide-forward";
+  emit("view-change");
   view.value = "source";
 }
 
 function backToMain() {
   transitionName.value = "slide-back";
+  emit("view-change");
   view.value = "main";
 }
 
@@ -248,9 +252,10 @@ const steppers = computed(() => [
 </script>
 
 <template>
-  <div class="relative min-h-0 flex-1 overflow-hidden font-sans text-fg">
+  <!-- data-view sizes the modal (see ReaderSettingsModal), following the view chosen rather than the one still sliding out -->
+  <div class="relative min-h-0 flex-1 overflow-hidden font-sans text-fg" :data-view="view">
     <Transition :name="transitionName">
-      <div v-if="view === 'main'" key="main" class="flex h-full flex-col">
+      <div v-if="view === 'main'" key="main" class="flex h-full flex-col bg-canvas">
         <header class="flex shrink-0 items-center justify-between border-b border-line py-2 pr-2 pl-5">
           <h2 class="text-[17px] font-bold">ตั้งค่าการอ่าน</h2>
           <UiIconButton aria-label="ปิด" @click="emit('close')">
@@ -420,7 +425,7 @@ const steppers = computed(() => [
         </footer>
       </div>
 
-      <div v-else key="source" data-view="source" class="flex h-full flex-col">
+      <div v-else key="source" class="flex h-full flex-col bg-canvas">
         <header class="flex shrink-0 items-center border-b border-line py-2 pr-2 pl-1">
           <UiIconButton aria-label="กลับ" @click="backToMain">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
@@ -466,6 +471,14 @@ const steppers = computed(() => [
   position: absolute;
   inset: 0;
 }
+/* The source list is the top sheet: it slides in over the settings, and away to uncover them */
+.slide-forward-enter-active {
+  position: relative;
+}
+.slide-forward-enter-active,
+.slide-back-leave-active {
+  z-index: 1;
+}
 .slide-forward-enter-from {
   transform: translateX(100%);
   opacity: 0;
@@ -481,6 +494,23 @@ const steppers = computed(() => [
 .slide-back-leave-to {
   transform: translateX(100%);
   opacity: 0;
+}
+/* The wide modal resizes between views, so the views cross-fade inside it rather than slide */
+@media (min-width: 1024px) {
+  .slide-forward-enter-active,
+  .slide-back-enter-active {
+    transition: opacity 0.22s ease 0.06s;
+  }
+  .slide-forward-leave-active,
+  .slide-back-leave-active {
+    transition: opacity 0.12s ease;
+  }
+  .slide-forward-enter-from,
+  .slide-forward-leave-to,
+  .slide-back-enter-from,
+  .slide-back-leave-to {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .slide-forward-enter-active,

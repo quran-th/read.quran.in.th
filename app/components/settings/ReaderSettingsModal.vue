@@ -26,6 +26,23 @@ function close() {
   emit("update:visible", false);
 }
 
+/** Glides the panel from its old size to the new view's size, instead of snapping */
+async function animateResize() {
+  const el = panel.value;
+  if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = el.getBoundingClientRect();
+  await nextTick();
+  const to = el.getBoundingClientRect();
+  if (Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1) return;
+  el.animate(
+    [
+      { width: `${from.width}px`, height: `${from.height}px` },
+      { width: `${to.width}px`, height: `${to.height}px` },
+    ],
+    { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0.2, 1)" },
+  );
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") close();
 }
@@ -78,6 +95,7 @@ watch(
             @close="close"
             @replay-tour="emit('replay-tour')"
             @open-player-settings="emit('open-player-settings')"
+            @view-change="animateResize"
           />
         </div>
       </div>
