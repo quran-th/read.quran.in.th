@@ -11,6 +11,7 @@ import { useRecitationStore } from "~/stores/recitationStore";
 import { useQcfFont } from "~/composables/useQcfFont";
 import { isKnownReciter } from "~/data/reciter-names-th";
 import type { TranslationSource } from "~/types/source";
+import type { AyahTopic } from "~/composables/useAyahTopics";
 import { isIndexedSource } from "#shared/utils/seo";
 // TODO: re-enable when QuranToolbar is unhidden
 // import QuranToolbar from "~/components/reading/QuranToolbar.vue";
@@ -119,6 +120,8 @@ const effectiveSourceId = computed(
 
 // Fetch Mushaf page mapping for current surah
 const apiFetch = useQuranApiFetch();
+// Started first and awaited after the verses so it runs alongside them
+const ayahTopicsRequest = useAyahTopics(surahId);
 const { data: mushafPagesData } = await useAsyncData(
   `surah-${surahId}-mushaf-pages`,
   () => apiFetch<ApiResponse<MushafPage[]>>(`/surahs/${surahId}/mushaf-pages`),
@@ -190,6 +193,8 @@ const { data: ssrData, status: fetchStatus } = await useAsyncData(
     );
   },
 );
+
+const { data: ayahTopics } = await ayahTopicsRequest;
 
 // Don't let ISR cache an API outage as a 200 error page
 if (import.meta.server && (!ssrData.value?.success || !mushafPagesData.value?.data?.length)) {
@@ -404,7 +409,8 @@ let disposePin: (() => void) | null = null;
  */
 function pinToAyah(ayah: number): () => void {
   const align = () => {
-    const el = document.getElementById(`ayah-${ayah}`);
+    // A topic heading opening at this ayah lands with it rather than just above the fold
+    const el = document.querySelector(`[data-ayah-heading="${ayah}"]`) ?? document.getElementById(`ayah-${ayah}`);
     if (!el) return;
     const drift = el.getBoundingClientRect().top - 72;
     if (Math.abs(drift) > 2) window.scrollBy(0, drift);
@@ -854,7 +860,7 @@ const verseBlocks = computed(() =>
 
 type ReadingItem =
   | { kind: "page"; key: string; page: number; hidden: boolean }
-  | { kind: "block"; key: number; verses: Verse[]; page?: number };
+  | { kind: "block"; key: number; verses: Verse[]; page?: number; topics: AyahTopic[] };
 
 // Mushaf page markers between blocks; a group crossing a page boundary stays whole
 // with the marker placed before it
@@ -870,7 +876,9 @@ const readingItems = computed<ReadingItem[]>(() => {
       next++;
     }
     const page = pages.findLast((p) => p.verseFrom <= firstVerse)?.page;
-    items.push({ kind: "block", key: firstVerse, verses: block, page });
+    // A Mukhtasar group can hold the start of more than one topic; all their headings go above it
+    const topics = ayahTopics.value?.topics.filter((t) => t.from >= firstVerse && t.from <= lastVerse) ?? [];
+    items.push({ kind: "block", key: firstVerse, verses: block, page, topics });
   }
   return items;
 });
@@ -1192,6 +1200,15 @@ useSchemaOrg([
                 >
                   بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
                 </p>
+                <ReadingTopicHeading
+                  v-for="(topic, i) in item.topics"
+                  :key="`topic-${topic.from}`"
+                  :data-ayah-heading="i === 0 ? item.key : undefined"
+                  :topic="topic"
+                  :note-th="ayahTopics!.noteTh"
+                  :source-url="ayahTopics!.source.url"
+                  :source-publisher="ayahTopics!.source.publisher"
+                />
                 <ReadingAyahBlock
                   :verses="item.verses"
                   :surah-number="currentSurah.id"
