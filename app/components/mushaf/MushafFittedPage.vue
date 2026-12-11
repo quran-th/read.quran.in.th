@@ -44,11 +44,15 @@ const maxSlotWidth = ref(0)
 const fillVars = ref<Record<string, string> | null>(null)
 const SLOT_BREATHING_ROOM = 24
 // The running head sits above the page and is sized from its glyphs (MushafPageView):
-// 0.86 glyph heights tall, 4px off the text, with 8px clear above it
+// 0.86 glyph heights tall, with 8px clear above it. Its gap off the text grows with the glyphs,
+// since big tablet glyphs carry marks that reach up toward the head
 const HEAD_RATIO = 0.86
-const HEAD_GAP = 12
+const HEAD_CLEAR = 8
+const HEAD_GAP_RATIO = 0.25
+const MIN_HEAD_GAP = 4
+const headGap = ref(MIN_HEAD_GAP)
 // A filling page's glyphs grow large; its head stays smaller so the titles don't crowd the text
-const FILL_HEAD_SCALE = 0.7
+const FILL_HEAD_SCALE = 0.9
 const headRoom = ref(28)
 // Tightest line pitch, as a multiple of the glyph size, before stacked marks crowd the next line
 const MIN_LINE_PITCH = 1.75
@@ -88,7 +92,8 @@ function fit() {
   // Largest glyph size this slot can give the page: a fitted page follows its height,
   // a filling page may grow up to its line pitch
   const glyph = props.fill ? (available * scale.line) / 100 / MIN_LINE_PITCH : (available * scale.font) / 100
-  headRoom.value = Math.ceil(glyph * HEAD_RATIO * (props.fill ? FILL_HEAD_SCALE : 1)) + HEAD_GAP
+  headGap.value = Math.max(MIN_HEAD_GAP, Math.round(glyph * HEAD_GAP_RATIO))
+  headRoom.value = Math.ceil(glyph * HEAD_RATIO * (props.fill ? FILL_HEAD_SCALE : 1)) + headGap.value + HEAD_CLEAR
   const innerHeight = available - headRoom.value
   fittedHeight.value = Math.floor(Math.min(innerHeight, (slotEl.clientWidth * 100) / scale.width))
   // Pages claim their full-height width first; only the width left over goes to the translation columns
@@ -134,7 +139,7 @@ watch(() => props.fill, async () => {
       :class="{ 'opacity-0': !fittedHeight }"
       :style="{ height: `${fittedHeight}px` }"
     >
-      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="fill ? { ...fillVars, '--running-head-scale': FILL_HEAD_SCALE } : undefined" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
+      <MushafPageView :page-number="pageNumber" :is-font-loaded="isFontLoaded" :style="{ ...(fill ? { ...fillVars, '--running-head-scale': FILL_HEAD_SCALE } : {}), '--running-head-gap': `${headGap}px` }" :eye-side="eyeSide" compact @word-click="emit('wordClick', $event)" />
     </div>
     <ReadingPageRibbon :page="pageNumber" :side="ribbonSide" mode="mushaf" :tour="ribbonTour" :inset="ribbonInset" :stack="ribbonStack" :tabs-to="ribbonTabsTo" :tabs-edge="ribbonTabsEdge" />
   </div>

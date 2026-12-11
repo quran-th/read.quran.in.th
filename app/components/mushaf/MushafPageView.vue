@@ -299,7 +299,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
       v-if="hasWords"
       dir="rtl"
       class="flex items-baseline justify-between gap-3 text-ink-muted"
-      :class="sheet ? 'pt-2 pb-1' : 'absolute inset-x-0 bottom-[calc(100%+4px)]'"
+      :class="sheet ? 'pt-2 pb-1' : 'absolute inset-x-0 bottom-[calc(100%+var(--running-head-gap,4px))]'"
       :style="{ paddingLeft: `${headInset.left}px`, paddingRight: `${headInset.right}px` }"
       lang="ar"
     >
@@ -482,10 +482,10 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
    the baseline to 8 below, a surah glyph 74 above to 40 below. The sizes below give both the
    same ink height (~0.73 glyph sizes, small beside the text), and the juz glyph drops by the gap between their ink
    centres, so on a shared baseline the two read level */
-/* A phone's glyphs are small, so its head keeps the larger size the tablet gave up */
+/* A phone's glyphs are small, so its head stays a little larger than the tablet's */
 @media (max-width: 767px) {
   .mushaf-page {
-    --running-head-phone: 1.33;
+    --running-head-phone: 1.1;
   }
 }
 
