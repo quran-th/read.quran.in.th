@@ -4,6 +4,7 @@ import { feature, screen, closeOverlay } from "~/composables/useTrack";
 definePageMeta({ bottomNav: true });
 
 const surahs = await useSurahs();
+const { openSearch } = useSearchOverlay();
 
 const tab = ref<string | number>("surah");
 const tabs = [
@@ -51,7 +52,7 @@ useSeoMeta({
         <UiLogo :size="22" />
         อัลกุรอานแปลไทย
       </NuxtLink>
-      <UiIconButton aria-label="ค้นหา" to="/search">
+      <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" @click="openSearch()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </UiIconButton>
       <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettings = true">

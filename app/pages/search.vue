@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { Verse } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { SEARCH_OVERLAY_INPUT_ID } from "~/composables/useSearchOverlay";
 
 definePageMeta({ bottomNav: true });
 useSeoMeta({ title: "ค้นหา - อัลกุรอานแปลไทย", robots: "noindex" });
-
-const RECENT_KEY = "search:recent:v1";
-const RECENT_MAX = 8;
 
 const route = useRoute();
 const router = useRouter();
@@ -14,7 +12,7 @@ const readerSettings = useReaderSettingsStore();
 const surahs = await useSurahs();
 
 const query = ref(typeof route.query.q === "string" ? route.query.q : "");
-const input = ref<HTMLInputElement | null>(null);
+const field = ref<{ input: HTMLInputElement | null } | null>(null);
 const recognizeOpen = ref(false);
 // Mounted on first mic tap so the recorder code stays out of the /search chunk
 const recognizeMounted = ref(false);
@@ -23,7 +21,8 @@ function openRecognize() {
   recognizeOpen.value = true;
 }
 const recognizeEnabled = useRuntimeConfig().public.verseFinder !== false;
-const recentSearches = ref<string[]>([]);
+const { remember: rememberTerm } = useRecentSearches();
+const overlay = useSearchOverlay();
 
 const trimmed = computed(() => query.value.trim());
 const location = computed(() => parseLocation(trimmed.value));
@@ -85,27 +84,8 @@ watch(query, (value) => {
   }, 300);
 });
 
-function readRecent(): string[] {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, RECENT_MAX) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeRecent(list: string[]) {
-  recentSearches.value = list;
-  try {
-    window.localStorage.setItem(RECENT_KEY, JSON.stringify(list));
-  } catch {
-    // Private mode or a full quota: the list lasts for this visit
-  }
-}
-
 function remember(term = trimmed.value) {
-  if (!term) return;
-  writeRecent([term, ...recentSearches.value.filter((t) => t !== term)].slice(0, RECENT_MAX));
+  rememberTerm(term);
 }
 
 function openResult(path: string) {
@@ -124,14 +104,22 @@ function goBack() {
   else navigateTo("/");
 }
 
-function clear() {
-  query.value = "";
-  input.value?.focus();
-}
-
 onMounted(() => {
-  recentSearches.value = readRecent();
-  if (window.matchMedia("(min-width: 768px)").matches) input.value?.focus();
+  const input = field.value?.input;
+  if (!input) return;
+  if (overlay.handingOff.value) {
+    // Arrived from the search overlay: take its latest text, caret and focus so typing carries on
+    const from = document.getElementById(SEARCH_OVERLAY_INPUT_ID);
+    const caret = from instanceof HTMLInputElement ? from.selectionStart : null;
+    query.value = overlay.draft.value;
+    input.value = query.value;
+    input.focus({ preventScroll: true });
+    if (caret !== null) input.setSelectionRange(caret, caret);
+    overlay.close();
+    overlay.handingOff.value = false;
+    return;
+  }
+  if (window.matchMedia("(min-width: 768px)").matches) input.focus();
 });
 onBeforeUnmount(() => {
   clearTimeout(previewTimer);
@@ -145,46 +133,11 @@ onBeforeUnmount(() => {
       <UiIconButton aria-label="กลับ" class="text-fg md:hidden" @click="goBack">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
       </UiIconButton>
-      <label for="q" class="sr-only">ค้นหา</label>
-      <div class="flex h-12 flex-1 items-center gap-2 rounded-[14px] border-2 border-fg bg-canvas px-3">
-        <svg class="text-fg-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input
-          id="q"
-          ref="input"
-          v-model="query"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          placeholder="ชื่อซูเราะห์ 2:255 หน้า 50 ญุซ 30"
-          class="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-muted [&::-webkit-search-cancel-button]:hidden"
-        >
-        <button
-          v-if="query"
-          type="button"
-          aria-label="ล้างคำค้น"
-          class="-mr-1.5 flex size-11 items-center justify-center rounded-full text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
-          @click="clear"
-        >
-          <span class="flex size-8 items-center justify-center rounded-full bg-surface-2">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </span>
-        </button>
-        <UiIconButton v-else-if="recognizeEnabled" aria-label="ค้นหาจากเสียง" class="-mr-2 text-fg-2" @click="openRecognize">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-        </UiIconButton>
-      </div>
+      <SearchField ref="field" v-model="query" input-id="q" @recognize="openRecognize" />
     </form>
 
     <div class="flex flex-col gap-[18px] px-5 pb-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:px-8">
-      <section v-if="!trimmed" aria-label="ไปที่ตำแหน่ง" class="flex flex-col gap-2 lg:col-span-2">
-        <h2 class="text-xs font-semibold tracking-[0.02em] text-fg-muted">พิมพ์ตำแหน่งได้โดยตรง</h2>
-        <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0 text-[13px] text-fg-2">
-          <li class="rounded-lg bg-surface-2 px-2.5 py-[5px]">2:255 → อายะห์</li>
-          <li class="rounded-lg bg-surface-2 px-2.5 py-[5px]">หน้า 50</li>
-          <li class="rounded-lg bg-surface-2 px-2.5 py-[5px]">ญุซ 30</li>
-          <li class="rounded-lg bg-surface-2 px-2.5 py-[5px]">บะเกาะ → ซูเราะห์</li>
-        </ul>
-      </section>
+      <SearchStart v-if="!trimmed" @pick="query = $event" />
 
       <section v-if="jump" aria-label="ไปที่ตำแหน่ง" class="flex flex-col gap-2 lg:col-start-1">
         <h2 class="text-xs font-semibold tracking-[0.02em] text-fg-muted">ไปที่ตำแหน่ง</h2>
@@ -224,24 +177,6 @@ onBeforeUnmount(() => {
         <p class="text-sm leading-[1.6] text-fg-muted">ค้นหาในคำแปล หัวข้อเนื้อหา และเชิงอรรถ เร็ว ๆ นี้</p>
       </section>
 
-      <section v-if="!trimmed && recentSearches.length" aria-label="ค้นหาล่าสุด" class="flex flex-col gap-1 lg:col-span-2">
-        <div class="mb-1 flex items-center justify-between">
-          <h2 class="text-xs font-semibold text-fg-muted">ค้นหาล่าสุด</h2>
-          <button type="button" class="min-h-11 px-1 text-xs font-semibold text-fg-muted focus-visible:outline-2 focus-visible:outline-accent" @click="writeRecent([])">
-            ล้างทั้งหมด
-          </button>
-        </div>
-        <button
-          v-for="term in recentSearches"
-          :key="term"
-          type="button"
-          class="flex min-h-11 items-center gap-2.5 text-left text-[15px] text-fg-2 focus-visible:outline-2 focus-visible:outline-accent"
-          @click="query = term"
-        >
-          <svg class="text-fg-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg>
-          {{ term }}
-        </button>
-      </section>
     </div>
     <LazyRecognizeSheet v-if="recognizeEnabled && recognizeMounted" v-model:open="recognizeOpen" />
   </div>

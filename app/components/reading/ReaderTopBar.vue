@@ -12,6 +12,7 @@ defineProps<{
 
 defineEmits<{ goto: []; settings: []; menu: [] }>();
 
+const { openSearch } = useSearchOverlay();
 defineSlots<{ mode?: () => unknown }>();
 
 const router = useRouter();
@@ -68,22 +69,26 @@ function goBack() {
       </button>
 
       <div class="hidden flex-1 justify-center md:flex">
-        <NuxtLink
-          to="/search"
+        <a
+          href="/search"
+          aria-haspopup="dialog"
           class="hidden h-[42px] w-full max-w-[440px] items-center gap-2.5 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent desk:flex"
+          @click="openSearch"
         >
           <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span class="truncate">ค้นหาซูเราะห์ อายะห์ หัวข้อ หรือคำ</span>
-        </NuxtLink>
+        </a>
       </div>
-      <NuxtLink
-        to="/search"
+      <a
+        href="/search"
+        aria-haspopup="dialog"
         class="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent md:flex desk:hidden"
+        @click="openSearch"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         ค้นหา
-      </NuxtLink>
-      <UiIconButton to="/search" aria-label="ค้นหา" class="shrink-0 text-fg md:hidden">
+      </a>
+      <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="shrink-0 text-fg md:hidden" @click="openSearch()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       </UiIconButton>
 

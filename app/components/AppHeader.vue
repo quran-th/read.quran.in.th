@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { closeOverlay, feature, screen } from "~/composables/useTrack";
 
+const { openSearch } = useSearchOverlay();
 const showSettingsModal = ref(false);
 // Mounted on first open so the page carries one settings modal, not one per header
 const settingsMounted = ref(false);
@@ -42,14 +43,16 @@ const links = [
       </nav>
 
       <div class="ml-auto flex items-center gap-2">
-        <NuxtLink
-          to="/search"
+        <a
+          href="/search"
+          aria-haspopup="dialog"
           class="flex h-11 w-[260px] items-center gap-2.5 rounded-full bg-surface-2 px-4 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent max-lg:hidden xl:w-[320px]"
+          @click="openSearch"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <span class="truncate">ค้นหาซูเราะห์ หรือพิมพ์ 2:255</span>
-        </NuxtLink>
-        <UiIconButton aria-label="ค้นหา" to="/search" class="lg:hidden">
+        </a>
+        <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="lg:hidden" @click="openSearch()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </UiIconButton>
         <UiIconButton aria-label="ตั้งค่าการอ่าน" @click="showSettingsModal = true">

@@ -36,6 +36,28 @@ const rootStyle = computed(() =>
     ? { "--reader-nav": navClearance.value ? `${navClearance.value}px` : "env(safe-area-inset-bottom)" }
     : undefined,
 );
+const searchOverlay = useSearchOverlay();
+// Mounted on first open so the overlay adds nothing to the server render or the first load
+const searchMounted = ref(false);
+watch(searchOverlay.open, (open) => {
+  if (open) searchMounted.value = true;
+});
+
+
+function onShortcut(e: KeyboardEvent) {
+  const target = e.target as HTMLElement | null;
+  const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+  const palette = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
+  if (!palette && (e.key !== "/" || typing || e.metaKey || e.ctrlKey || e.altKey)) return;
+  // Another dialog already owns the keyboard
+  if (document.querySelector('[aria-modal="true"]')) return;
+  e.preventDefault();
+  searchOverlay.show();
+}
+onMounted(() => {
+  document.addEventListener("keydown", onShortcut);
+});
+onBeforeUnmount(() => document.removeEventListener("keydown", onShortcut));
 const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBottom: `${total.value + 16}px` } : undefined));
 </script>
 
@@ -59,6 +81,7 @@ const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBott
     <ClientOnly>
       <ReadingRecitationPlayerBar v-if="bottomNav" variant="mini" />
       <PwaInstallModal />
+      <LazySearchOverlay v-if="searchMounted" />
     </ClientOnly>
   </div>
 </template>
