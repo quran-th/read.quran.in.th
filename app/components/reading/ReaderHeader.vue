@@ -30,7 +30,6 @@ const emit = defineEmits<{
   "toggle-index": [];
   hifz: [];
   library: [];
-  bookmarks: [];
   goto: [];
 }>();
 
@@ -230,12 +229,12 @@ onBeforeUnmount(() => {
           data-tour="index"
           aria-label="ซูเราะห์"
           :aria-pressed="indexOpen"
-          class="hidden size-11 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:inline-flex spread:w-auto spread:px-3"
+          class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:w-11 md:px-0 spread:w-auto spread:px-3"
           :class="indexOpen && 'bg-surface-2'"
           @click="emit('toggle-index')"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          <span class="hidden spread:inline" aria-hidden="true">ซูเราะห์</span>
+          <span class="md:hidden spread:inline" aria-hidden="true">ซูเราะห์</span>
         </button>
         <button
           type="button"
@@ -245,7 +244,7 @@ onBeforeUnmount(() => {
           class="hidden size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:inline-flex"
           @click="emit('library')"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+          <UiLibraryIcon class="text-[19px]" />
         </button>
       </div>
     </div>
@@ -284,25 +283,6 @@ onBeforeUnmount(() => {
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
         </button>
-        <!-- Phones have no room for page tabs; the bookmarks open as a list, nearest page first -->
-        <button
-          type="button"
-          aria-label="ที่คั่นหน้า"
-          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
-          @click="emit('bookmarks')"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
-        </button>
-        <button
-          type="button"
-          data-tour="index"
-          aria-label="ซูเราะห์"
-          :aria-pressed="indexOpen"
-          class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
-          @click="emit('toggle-index')"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        </button>
         <button
           type="button"
           data-tour="library"
@@ -310,7 +290,7 @@ onBeforeUnmount(() => {
           class="flex size-11 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent"
           @click="emit('library')"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+          <UiLibraryIcon class="text-[21px]" />
         </button>
         <button
           ref="menuTrigger"

@@ -193,13 +193,12 @@ watch(
 watch(tourSteps, (steps) => {
   if (steps) feature("tour");
 });
-const bookmarksOpen = ref(false);
 const gotoOpen = ref(false);
 const gotoMounted = ref(false);
 watch(gotoOpen, (open) => {
   if (open) gotoMounted.value = true;
 });
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || bookmarksOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -621,7 +620,6 @@ useSeoMeta({
       @toggle-index="indexOpen = !indexOpen"
       @hifz="openHifz"
       @library="libraryOpen = true"
-      @bookmarks="bookmarksOpen = true"
       @goto="gotoOpen = true"
     />
 
@@ -692,7 +690,6 @@ useSeoMeta({
     />
     <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
     <ReadingLibraryPanel :open="libraryOpen" @close="libraryOpen = false" />
-    <ReadingBookmarkSheet :open="bookmarksOpen" :page="currentPage" :mode="mode" @close="bookmarksOpen = false" />
     <ClientOnly>
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
     </ClientOnly>
