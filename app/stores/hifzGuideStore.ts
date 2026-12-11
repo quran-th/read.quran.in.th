@@ -58,6 +58,10 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     recitation.loopMode = 'off'
     recitation.loopRange = null
     recitation.repeatCount = 1
+    recitation.rangeRound = 1
+    // Paused at the old range end: a later play would continue past it
+    if (recitation.rangeEnded) recitation.stop()
+    recitation.rangeEnded = false
   }
 
   // A choice the reader made in the player meanwhile wins over the snapshot
@@ -68,6 +72,8 @@ export const useHifzGuideStore = defineStore('hifzGuide', () => {
     recitation.loopMode = before.loopMode
     recitation.loopRange = before.loopRange
     recitation.repeatCount = before.repeatCount
+    recitation.rangeRound = 1
+    recitation.rangeEnded = false
   }
 
   const current = computed(() => blocks.value[index.value] ?? null)

@@ -2,6 +2,7 @@
 import { storeToRefs } from "pinia";
 import { useRecitationStore, type LoopRange } from "~/stores/recitationStore";
 import { useHifzGuideStore } from "~/stores/hifzGuideStore";
+import { useHifzListenStore } from "~/stores/hifzListenStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
 import { getReciterShortNameTh } from "~/data/reciter-names-th";
@@ -33,10 +34,15 @@ const {
   translationAudioIssue,
   ayahElapsedMs,
   ayahDurationMs,
+  loopMode,
+  rangeCount,
+  rangeRound,
+  rangeEnded,
 } = storeToRefs(recitation);
 const { t } = useI18n();
 const quran = useQuranStore();
 const hifzGuide = useHifzGuideStore();
+const hifzListen = useHifzListenStore();
 const readerSettings = useReaderSettingsStore();
 const { selectedSourceId, mukhtasarSourceId } = storeToRefs(readerSettings);
 
@@ -53,8 +59,13 @@ const reciterName = computed(() => {
 
 const verse = computed(() => activeVerseKey.value?.split(":")[1]);
 const lead = computed(() => {
+  if (rangeEnded.value) return rangeRound.value === 1 ? "ฟังจบช่วงแล้ว" : `ฟังครบ ${rangeRound.value} รอบ`;
   if (phase.value === "translation") return verse.value ? `คำอธิบาย · อายะห์ ${verse.value}` : "คำอธิบาย";
-  if (verse.value) return `อายะห์ ${verse.value}`;
+  if (verse.value) {
+    const ayah = `อายะห์ ${verse.value}`;
+    if (loopMode.value !== "range" || rangeCount.value === 1) return ayah;
+    return rangeCount.value === 0 ? `รอบ ${rangeRound.value} · ${ayah}` : `รอบ ${rangeRound.value}/${rangeCount.value} · ${ayah}`;
+  }
   // Paused without an active verse = play() was blocked by autoplay policy
   return status.value === "loading" ? "กำลังโหลด…" : "แตะเพื่อเริ่มฟัง";
 });
@@ -85,8 +96,9 @@ const promoWanted = computed(
     currentChapterHasTranslation.value &&
     !promoDismissed.value &&
     !settingsOpen.value &&
-    // One floating card at a time: the hifz guide panel goes first
-    !hifzGuide.active,
+    // One floating card at a time: the hifz guide and listen panels go first
+    !hifzGuide.active &&
+    !hifzListen.active,
 );
 const promoRef = ref<{ $el: HTMLElement } | null>(null);
 const promoEl = computed(() => promoRef.value?.$el ?? null);
@@ -151,15 +163,19 @@ watch(status, (s, prev) => {
   if (s === "idle") peekOpen.value = false;
   else if (prev === "idle") peekOpen.value = true;
 });
+// A finished range waits for a replay, so the button has to be in view
+watch(rangeEnded, (ended) => {
+  if (ended && inHeader.value && status.value !== "idle") peekOpen.value = true;
+});
 watch(peekOpen, (open) => {
   if (!open) touched = false;
 });
 
 watch(
-  () => [peekOpen.value, pointerInside.value, focusInside.value, settingsOpen.value, showPromo.value, showTranslationIssue.value],
+  () => [peekOpen.value, pointerInside.value, focusInside.value, settingsOpen.value, showPromo.value, showTranslationIssue.value, rangeEnded.value],
   () => {
     clearTimeout(peekTimer);
-    const held = pointerInside.value || focusInside.value || settingsOpen.value || showPromo.value || showTranslationIssue.value;
+    const held = rangeEnded.value || pointerInside.value || focusInside.value || settingsOpen.value || showPromo.value || showTranslationIssue.value;
     if (held) touched = true;
     if (inHeader.value && peekOpen.value && !held) peekTimer = setTimeout(() => (peekOpen.value = false), touched ? LINGER_MS : PEEK_MS);
   },
@@ -355,7 +371,8 @@ onBeforeUnmount(() => {
           :surah-name="surah?.name_thai ?? ''"
           :surah-meaning="surah?.name_meaning_thai ?? ''"
           :lead="lead"
-          :lead-muted="!verse"
+          :lead-muted="!verse || rangeEnded"
+          :ended="rangeEnded"
           :reciter="reciterName"
           :elapsed-ms="ayahElapsedMs"
           :duration-ms="ayahDurationMs"

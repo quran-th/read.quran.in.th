@@ -399,13 +399,10 @@ function handleVisibilityChange() {
   if (!document.hidden && recitation.followAlong) followRecitation(false);
 }
 
-// The page's ayahs in the playing surah (a page can hold the end of one surah and the start of the next)
+// First to last ayah on the page; a page can run across surahs
 const pageLoopRange = computed(() => {
-  const verses = mushafStore.currentPageVerseKeys.map(parseVerseKey).filter((v): v is VersePosition => !!v);
-  const chapterId = recitation.chapter ?? verses[0]?.surah;
-  const inChapter = verses.filter((v) => v.surah === chapterId).map((v) => v.verse);
-  if (!chapterId || !inChapter.length) return null;
-  return { chapter: chapterId, from: Math.min(...inChapter), to: Math.max(...inChapter) };
+  const keys = mushafStore.currentPageVerseKeys;
+  return keys.length ? { start: keys[0]!, end: keys[keys.length - 1]! } : null;
 });
 
 // The player bar only lives on the readers and the browse pages; anywhere else the recitation stops
@@ -692,6 +689,7 @@ useSeoMeta({
     <ReadingLibraryPanel :open="libraryOpen" @close="libraryOpen = false" />
     <ClientOnly>
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
+      <MushafHifzListenPanel v-if="mode === 'mushaf'" />
     </ClientOnly>
 
     <LazyGotoGoToSheet

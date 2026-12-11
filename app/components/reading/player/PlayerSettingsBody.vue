@@ -6,6 +6,7 @@ import {
   PLAYBACK_SPEEDS,
   REPEAT_OPTIONS,
   MAX_PAUSE_SECONDS,
+  RANGE_COUNTS,
   type LoopMode,
   type LoopRange,
 } from "~/stores/recitationStore";
@@ -13,7 +14,7 @@ import { useHifzGuideStore } from "~/stores/hifzGuideStore";
 import { getReciterShortNameTh } from "~/data/reciter-names-th";
 import ReciterPicker from "~/components/reading/player/ReciterPicker.vue";
 
-/** The mushaf page the reader is on, offered as "ช่วง from–to" */
+/** The mushaf page the reader is on, offered as a play range */
 const props = defineProps<{ pageRange?: LoopRange | null }>();
 const emit = defineEmits<{ toggleThai: []; close: [] }>();
 
@@ -27,6 +28,7 @@ const {
   pauseSeconds,
   loopMode,
   loopRange,
+  rangeCount,
   followAlong,
   translationAudio,
 } = storeToRefs(recitation);
@@ -57,24 +59,21 @@ const pauseOptions = Array.from({ length: MAX_PAUSE_SECONDS + 1 }, (_, i) => ({
   label: i === 0 ? "ไม่เว้น" : `${i} วิ`,
 }));
 
-// The locked range while it loops; otherwise the page being read, when it is in the playing surah
-const offeredRange = computed<LoopRange | null>(() => {
-  if (loopMode.value === "range" && loopRange.value) return loopRange.value;
-  const r = props.pageRange;
-  return r && (chapter.value === null || r.chapter === chapter.value) ? r : null;
-});
+// The locked range while it plays; otherwise the page being read
+const offeredRange = computed<LoopRange | null>(() => (loopMode.value === "range" && loopRange.value) || props.pageRange || null);
 const loopOptions = computed(() => [
-  { value: "off", label: "ไม่วน" },
-  ...(offeredRange.value
-    ? [{ value: "range", label: offeredRange.value.from === offeredRange.value.to ? `อายะห์ ${offeredRange.value.from}` : `ช่วง ${offeredRange.value.from}–${offeredRange.value.to}` }]
-    : []),
-  { value: "surah", label: "ทั้งซูเราะห์" },
+  { value: "off", label: "ต่อเนื่อง" },
+  ...(offeredRange.value ? [{ value: "range", label: ayahRangeLabel(offeredRange.value.start, offeredRange.value.end, Number(offeredRange.value.start.split(":")[0]) !== chapter.value) }] : []),
+  { value: "surah", label: "วนทั้งซูเราะห์" },
 ]);
+const countOptions = RANGE_COUNTS.map((v) => ({ value: v as number, label: v === 0 ? "ไม่หยุด" : `${v} รอบ` }));
 
 function setLoop(value: string | number) {
   const mode = value as LoopMode;
-  // Only the range offered for the playing surah, never a page of another surah on screen
-  if (mode === "range") recitation.setLoopMode("range", offeredRange.value ?? undefined);
+  // Plays from the range start in this tap: leaving the playing position out of it would count a round never played
+  if (mode === "range") {
+    if (offeredRange.value) recitation.playRange(offeredRange.value);
+  }
   else recitation.setLoopMode(mode);
 }
 
@@ -156,16 +155,28 @@ const switches = computed(() => [
 
       <div class="flex flex-col gap-2 border-b border-white/10 py-3" :class="hifzGuide.looping && 'opacity-50'" :inert="hifzGuide.looping">
         <span class="flex flex-col leading-[1.45]">
-          <span class="text-sm">เล่นวน</span>
+          <span class="text-sm">ช่วงที่ฟัง</span>
           <span v-if="hifzGuide.looping" class="text-xs text-on-dark-muted">ปิดไว้ระหว่างฝึกท่องจำ</span>
         </span>
         <UiSegmented
           dark
           kind="radio"
-          aria-label="เล่นวน"
+          aria-label="ช่วงที่ฟัง"
           :options="loopOptions"
           :model-value="loopMode"
           @update:model-value="setLoop"
+        />
+      </div>
+
+      <div v-if="loopMode === 'range'" class="flex flex-col gap-2 border-b border-white/10 py-3" :class="hifzGuide.looping && 'opacity-50'" :inert="hifzGuide.looping">
+        <span class="text-sm">จำนวนรอบ</span>
+        <UiSegmented
+          dark
+          kind="radio"
+          aria-label="จำนวนรอบ"
+          :options="countOptions"
+          :model-value="rangeCount"
+          @update:model-value="recitation.setRangeCount(Number($event))"
         />
       </div>
 

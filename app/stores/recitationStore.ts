@@ -65,11 +65,23 @@ const LAST_CHAPTER = 114
 export type TranslationAudioSetting = 'off' | 'mukhtasar'
 export type PlaybackPhase = 'arabic' | 'translation'
 export type LoopMode = 'off' | 'range' | 'surah'
-/** Ayahs `from`..`to` of `chapter`, e.g. the mushaf page being read */
+/** Verse keys 'surah:ayah', start <= end in mushaf order; may span several surahs */
 export interface LoopRange {
-  chapter: number
-  from: number
-  to: number
+  start: string
+  end: string
+}
+/** Times a range plays before it stops; 0 = endless */
+export const RANGE_COUNTS = [1, 3, 7, 0] as const
+
+type AyahRef = [surah: number, ayah: number]
+
+function parseKey(key: string): AyahRef | null {
+  const [s, a] = key.split(':').map(Number)
+  return Number.isInteger(s) && Number.isInteger(a) && s! > 0 && a! > 0 ? [s!, a!] : null
+}
+
+function compareAyahs(a: AyahRef, b: AyahRef): number {
+  return a[0] - b[0] || a[1] - b[1]
 }
 
 function clampInt(value: unknown, min: number, max: number): number {
@@ -164,6 +176,7 @@ export const useRecitationStore = defineStore('recitation', () => {
     ...cookieOpts,
   })
   const loopCookie = useCookie<LoopMode>('recitation-loop', { default: () => 'off', ...cookieOpts })
+  const rangeCountCookie = useCookie<number>('recitation-range-count', { default: () => 1, ...cookieOpts })
   const followCookie = useCookie<boolean>('recitation-follow', { default: () => true, ...cookieOpts })
   const translationAudioEnabled = !!useRuntimeConfig().public.translationAudio
 
@@ -184,6 +197,14 @@ export const useRecitationStore = defineStore('recitation', () => {
   /** 'range' needs a live page range, so only 'surah' survives a reload */
   const loopMode = ref<LoopMode>(loopCookie.value === 'surah' ? 'surah' : 'off')
   const loopRange = ref<LoopRange | null>(null)
+  /** Times a range plays before it stops (0 = endless) */
+  const rangeCount = ref<number>(
+    (RANGE_COUNTS as readonly number[]).includes(Number(rangeCountCookie.value)) ? Number(rangeCountCookie.value) : 1,
+  )
+  /** Round of the range playing now, from 1 */
+  const rangeRound = ref(1)
+  /** The range played its last round: paused at its end, the player stays open */
+  const rangeEnded = ref(false)
   /** The reading page keeps the playing ayah on screen */
   const followAlong = ref<boolean>(followCookie.value !== false)
   /** Position inside the current ayah (or, in the Thai phase, the current Thai clip); media time, not wall time */
@@ -745,23 +766,39 @@ export const useRecitationStore = defineStore('recitation', () => {
     const finished = chapter.value
     if (finished === null) return
     // Looping never completes, so the page's auto-next never starts
-    const loopStart = loopStartIdx()
-    if (loopStart !== null) {
-      restartLoop(loopStart)
+    if (loopMode.value === 'surah' && verseStarts.length > 0) {
+      restartLoop(0)
+      return
+    }
+    const r = rangeBounds()
+    if (r && finished >= r.start[0] && finished <= r.end[0]) {
+      // The range goes on into the next surah: straight there, visible or not
+      if (finished < r.end[0]) handOff(finished + 1, 1)
+      else if (!rangeDone()) {
+        const start = loopStartIdx()
+        if (start !== null) restartLoop(start)
+        else handOff(...r.start)
+      }
       return
     }
     if (finished < LAST_CHAPTER && document.hidden) {
-      clearPlayback()
-      const next = finished + 1
-      const t = resolvedTimings.get(`${reciterId.value}:${next}`)
-      // Not prefetched: the start after the fetch may be refused by the OS and is then shown as
-      // paused and retried when the page is visible again (see playElement)
-      if (t) startFrom(t, 1)
-      else playVerse(next, 1)
+      handOff(finished + 1, 1)
       return
     }
     stop()
     completedChapter.value = finished
+  }
+
+  /**
+   * Starts another surah in the same task when its timings are cached (see completeChapter). Not
+   * prefetched: the start after the fetch may be refused by the OS and is then shown as paused and
+   * retried when the page is visible again (see playElement).
+   */
+  function handOff(chapterId: number, verseNumber: number) {
+    clearPlayback()
+    const t = resolvedTimings.get(`${reciterId.value}:${chapterId}`)
+    if (t) startFrom(t, verseNumber)
+    else playVerse(chapterId, verseNumber)
   }
 
   function finishTranslation() {
@@ -770,12 +807,8 @@ export const useRecitationStore = defineStore('recitation', () => {
     thaiQueue = []
     thaiHeld = null
     phase.value = 'arabic'
-    const wrapTo = loopWrapIdx()
-    if (wrapTo !== null) {
-      verseIdx = wrapTo
-      runStart = verseIdx
-      repeatsLeft = repeatCount.value - 1
-      resumeArabic(verseStarts[verseIdx]!, true)
+    if (atLoopEnd()) {
+      wrapLoop(true)
       thaiAudio?.pause()
       return
     }
@@ -791,31 +824,99 @@ export const useRecitationStore = defineStore('recitation', () => {
     thaiAudio?.pause()
   }
 
-  /** Index of the loop's first ayah in the playing surah, or null when not looping (or the range is not in it). */
+  /** The looped range as ayahs, or null when not looping a range. */
+  function rangeBounds(): { start: AyahRef; end: AyahRef } | null {
+    const r = loopRange.value
+    if (loopMode.value !== 'range' || !r) return null
+    const start = parseKey(r.start)
+    const end = parseKey(r.end)
+    return start && end ? { start, end } : null
+  }
+
+  function inRange(surah: number, ayah: number): boolean {
+    const r = rangeBounds()
+    return !!r && compareAyahs(r.start, [surah, ayah]) <= 0 && compareAyahs([surah, ayah], r.end) <= 0
+  }
+
+  /** Index of the loop's first ayah in the playing surah, or null when not looping (or it is in another surah). */
   function loopStartIdx(): number | null {
     if (loopMode.value === 'surah') return verseStarts.length > 0 ? 0 : null
-    const r = loopRange.value
-    if (loopMode.value !== 'range' || !r || r.chapter !== chapter.value) return null
-    const i = verseKeys.indexOf(`${r.chapter}:${r.from}`)
+    const r = loopMode.value === 'range' ? loopRange.value : null
+    const i = r ? verseKeys.indexOf(r.start) : -1
     return i >= 0 ? i : null
   }
 
   function loopEndIdx(): number | null {
     if (loopMode.value === 'surah') return verseStarts.length > 0 ? verseStarts.length - 1 : null
-    const r = loopRange.value
-    if (loopMode.value !== 'range' || !r || r.chapter !== chapter.value) return null
-    const i = verseKeys.indexOf(`${r.chapter}:${r.to}`)
+    const r = loopMode.value === 'range' ? loopRange.value : null
+    const i = r ? verseKeys.indexOf(r.end) : -1
     return i >= 0 ? i : null
   }
 
   /**
-   * Where a run that ends at a loop end inside the surah jumps back to, else null. A loop ending on
-   * the surah's last ayah wraps in completeChapter instead: that ayah plays out to the file end.
+   * A run has reached a loop end inside the surah. A loop ending on the surah's last ayah wraps in
+   * completeChapter instead: that ayah plays out to the file end.
    */
-  function loopWrapIdx(): number | null {
+  function atLoopEnd(): boolean {
     const end = loopEndIdx()
-    if (end === null || end >= verseStarts.length - 1 || verseIdx < end) return null
-    return loopStartIdx()
+    return end !== null && end < verseStarts.length - 1 && verseIdx >= end
+  }
+
+  /** The playing ayah has been inside the range since the last wrap; set by noteRangeEntry, cleared with each wrap and stop */
+  let rangeEntered = false
+
+  function noteRangeEntry(key: string | null) {
+    if (rangeEntered || !key) return
+    const k = parseKey(key)
+    if (k && inRange(...k)) rangeEntered = true
+  }
+
+  /**
+   * At the range end, once its repeats and Thai clips are done: true when that was the last round
+   * (the range has ended), else the next round is counted. Every wrap site calls it exactly once.
+   */
+  function rangeDone(): boolean {
+    if (loopMode.value !== 'range') return false
+    // Playback never reached the range this round (it began past it): back to the start, no round counted
+    if (!rangeEntered) return false
+    rangeEntered = false
+    if (rangeCount.value > 0 && rangeRound.value >= rangeCount.value) {
+      endRange()
+      return true
+    }
+    rangeRound.value++
+    return false
+  }
+
+  /**
+   * Paused at the range end, not stopped: an idle player would close, and completedChapter would
+   * start the page's auto-next. Play again replays the range (see resume).
+   */
+  function endRange() {
+    clearBoundary()
+    cancelGap()
+    clearStartTimer()
+    stopTicking()
+    cancelTranslation()
+    resumeOnVisible = false
+    rangeEnded.value = true
+    audio?.pause()
+    status.value = 'paused'
+  }
+
+  /** From a loop end inside the surah: ends the range, or goes back to its start (maybe in an earlier surah). */
+  function wrapLoop(arabicPaused: boolean) {
+    if (rangeDone()) return
+    const start = loopStartIdx()
+    if (start === null) {
+      const r = rangeBounds()
+      if (r) handOff(...r.start)
+      return
+    }
+    verseIdx = start
+    runStart = start
+    repeatsLeft = repeatCount.value - 1
+    resumeArabic(verseStarts[start]!, arabicPaused)
   }
 
   /**
@@ -846,6 +947,7 @@ export const useRecitationStore = defineStore('recitation', () => {
     // Keep the finished ayah highlighted during the gap
     const enterVerse = () => {
       activeVerseKey.value = verseKeys[verseIdx] ?? null
+      noteRangeEntry(activeVerseKey.value)
       primeTranslation()
     }
 
@@ -989,6 +1091,12 @@ export const useRecitationStore = defineStore('recitation', () => {
       loadTimings(t.chapter + 1)
       loadTranslation(t.chapter + 1)
     }
+    // Likewise the start of a range that began in an earlier surah, for the wrap back to it
+    const rangeStart = rangeBounds()?.start[0]
+    if (rangeStart !== undefined && rangeStart !== t.chapter) {
+      loadTimings(rangeStart)
+      loadTranslation(rangeStart)
+    }
   }
 
   async function playVerse(chapterId: number, verseNumber: number) {
@@ -996,8 +1104,9 @@ export const useRecitationStore = defineStore('recitation', () => {
     completedChapter.value = null
     writeProgress(0, 0, true)
     // Playing an ayah outside the looped range means the reader has moved on from it
-    const r = loopRange.value
-    if (loopMode.value === 'range' && r && (r.chapter !== chapterId || verseNumber < r.from || verseNumber > r.to)) setLoopMode('off')
+    if (loopMode.value === 'range' && !inRange(chapterId, verseNumber)) setLoopMode('off')
+    // Inside it, after the end: the round stays the last one, so the range stops at its end again
+    rangeEnded.value = false
     cancelTranslation()
     const reciter = reciterId.value
     const cached = resolvedTimings.get(`${reciter}:${chapterId}`)
@@ -1071,6 +1180,10 @@ export const useRecitationStore = defineStore('recitation', () => {
   }
 
   function resume() {
+    if (rangeEnded.value) {
+      replayRange()
+      return
+    }
     const el = activeElement()
     if (!el || status.value === 'idle') return
     resumeOnVisible = false
@@ -1097,6 +1210,7 @@ export const useRecitationStore = defineStore('recitation', () => {
 
   function togglePause() {
     if (!audio) return
+    // resume() replays an ended range
     if (status.value === 'paused') resume()
     else pause()
   }
@@ -1126,12 +1240,14 @@ export const useRecitationStore = defineStore('recitation', () => {
     activeIndex = -1
     verseIdx = -1
     runStart = -1
+    rangeEntered = false
     writeProgress(0, 0, true)
   }
 
   function stop() {
     clearPlayback()
     cancelTranslation()
+    rangeEnded.value = false
     audio?.pause()
     status.value = 'idle'
     chapter.value = null
@@ -1204,12 +1320,8 @@ export const useRecitationStore = defineStore('recitation', () => {
         return true
       }
     }
-    const wrapTo = repeating ? null : loopWrapIdx()
-    if (wrapTo !== null) {
-      verseIdx = wrapTo
-      runStart = verseIdx
-      repeatsLeft = repeatCount.value - 1
-      resumeArabic(verseStarts[verseIdx]!, false)
+    if (!repeating && atLoopEnd()) {
+      wrapLoop(false)
       return true
     }
     if (!repeating && isLast) return false
@@ -1253,6 +1365,7 @@ export const useRecitationStore = defineStore('recitation', () => {
         // Read in one breath with the next ayah: move the highlight on, keep the run open
         verseIdx++
         activeVerseKey.value = verseKeys[verseIdx] ?? null
+        noteRangeEntry(activeVerseKey.value)
         armBoundary()
       }
       else if (applyVerseEnd()) {
@@ -1269,6 +1382,7 @@ export const useRecitationStore = defineStore('recitation', () => {
       runStart = idx
       repeatsLeft = repeatCount.value - 1
       activeVerseKey.value = idx >= 0 ? verseKeys[idx]! : null
+      noteRangeEntry(activeVerseKey.value)
       armBoundary()
       primeTranslation()
     }
@@ -1292,15 +1406,28 @@ export const useRecitationStore = defineStore('recitation', () => {
   function jumpVerse(delta: number) {
     if (!audio || verseStarts.length === 0) return
     cancelTranslation()
+    rangeEnded.value = false
     const from = verseIdx >= 0 ? verseIdx : 0
     let lo = 0
     let hi = verseStarts.length - 1
-    // Inside a looped range, stepping stays in it
-    const loopStart = loopMode.value === 'range' ? loopStartIdx() : null
-    const loopEnd = loopMode.value === 'range' ? loopEndIdx() : null
-    if (loopStart !== null && loopEnd !== null && from >= loopStart && from <= loopEnd) {
-      lo = loopStart
-      hi = loopEnd
+    // Inside a looped range, stepping stays in it, crossing into its other surahs at their edges
+    const r = rangeBounds()
+    const c = chapter.value
+    const fromKey = parseKey(verseKeys[from] ?? '')
+    if (r && c !== null && fromKey && inRange(...fromKey)) {
+      lo = loopStartIdx() ?? 0
+      hi = loopEndIdx() ?? hi
+      // Only from a known ayah: right after a jump verseIdx is unset until sync() catches up
+      const known = verseIdx >= 0
+      if (known && from + delta > hi && c < r.end[0]) {
+        handOff(c + 1, 1)
+        return
+      }
+      const prevLast = known && c > r.start[0] && from + delta < lo ? lastAyah(c - 1) : null
+      if (prevLast) {
+        handOff(c - 1, prevLast)
+        return
+      }
     }
     const target = Math.min(hi, Math.max(lo, from + delta))
     cancelGap()
@@ -1309,6 +1436,12 @@ export const useRecitationStore = defineStore('recitation', () => {
     activeVerseKey.value = verseKeys[target] ?? null
     writeProgress(0, verseEnds[target]! - verseStarts[target]!, true)
     if (audio.paused) playElement(audio)
+  }
+
+  function lastAyah(chapterId: number): number | null {
+    const t = resolvedTimings.get(`${reciterId.value}:${chapterId}`)
+    const key = t?.verses.at(-1)?.verseKey
+    return (key ? parseKey(key)?.[1] : null) ?? useQuranStore().surahs.find(s => s.id === chapterId)?.verses_count ?? null
   }
 
   function prevVerse() {
@@ -1382,14 +1515,51 @@ export const useRecitationStore = defineStore('recitation', () => {
   /** 'range' needs the range (snapshotted: it does not follow the reader's scrolling afterwards). */
   function setLoopMode(mode: LoopMode, range?: LoopRange) {
     if (mode === 'range') {
-      if (!range || range.from > range.to) return
-      loopRange.value = { chapter: range.chapter, from: range.from, to: range.to }
+      const start = range && parseKey(range.start)
+      const end = range && parseKey(range.end)
+      if (!start || !end || compareAyahs(start, end) > 0) return
+      loopRange.value = { start: `${start[0]}:${start[1]}`, end: `${end[0]}:${end[1]}` }
+      // Cached for the wrap back to a start in an earlier surah, which a locked screen cannot await
+      if (import.meta.client) {
+        loadTimings(start[0])
+        loadTranslation(start[0])
+      }
     }
     else {
       loopRange.value = null
     }
     loopMode.value = mode
     loopCookie.value = mode
+    rangeRound.value = 1
+    rangeEnded.value = false
+    rangeEntered = false
+  }
+
+  function setRangeCount(n: number) {
+    if (!(RANGE_COUNTS as readonly number[]).includes(n)) return
+    rangeCount.value = n
+    rangeCountCookie.value = n
+    // Already played that many: the round playing now is the last
+    if (n > 0 && rangeRound.value > n) rangeRound.value = n
+  }
+
+  /** From a click: the audio starts synchronously when the start's timings are cached (iOS). */
+  function playRange(range: LoopRange, count?: number) {
+    if (count !== undefined) setRangeCount(count)
+    const before = loopRange.value
+    setLoopMode('range', range)
+    // Not a valid range: left as it was
+    if (loopRange.value === before) return
+    replayRange()
+  }
+
+  function replayRange() {
+    const r = rangeBounds()
+    if (!r) return
+    rangeRound.value = 1
+    rangeEnded.value = false
+    rangeEntered = false
+    playVerse(...r.start)
   }
 
   function setFollowAlong(on: boolean) {
@@ -1429,7 +1599,8 @@ export const useRecitationStore = defineStore('recitation', () => {
   watch(chapter, (id) => {
     // Not a notice the new chapter already reported in the same tick
     if (issueChapter !== id) resetTranslationIssue()
-    if (loopMode.value === 'range' && loopRange.value?.chapter !== id) setLoopMode('off')
+    const r = rangeBounds()
+    if (r && (id === null || id < r.start[0] || id > r.end[0])) setLoopMode('off')
     if (id !== null && translationAudio.value === 'off') fetchTranslation(id)
   })
 
@@ -1452,6 +1623,9 @@ export const useRecitationStore = defineStore('recitation', () => {
     completedChapter,
     loopMode,
     loopRange,
+    rangeCount,
+    rangeRound,
+    rangeEnded,
     followAlong,
     ayahElapsedMs,
     ayahDurationMs,
@@ -1469,6 +1643,9 @@ export const useRecitationStore = defineStore('recitation', () => {
     setPauseSeconds,
     setTranslationAudio,
     setLoopMode,
+    setRangeCount,
+    playRange,
+    replayRange,
     setFollowAlong,
   }
 })

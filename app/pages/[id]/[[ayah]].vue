@@ -697,7 +697,7 @@ function handleVisibilityChange() {
 
 const pageLoopRange = computed(() =>
   currentPageInfo.value
-    ? { chapter: surahId, from: currentPageInfo.value.verseFrom, to: currentPageInfo.value.verseTo }
+    ? { start: `${surahId}:${currentPageInfo.value.verseFrom}`, end: `${surahId}:${currentPageInfo.value.verseTo}` }
     : null,
 );
 

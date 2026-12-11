@@ -17,8 +17,10 @@ const props = withDefaults(
     settingsOpen?: boolean;
     /** Inside a card that draws the surface and shadow */
     flat?: boolean;
+    /** A play range finished: the play button replays it */
+    ended?: boolean;
   }>(),
-  { variant: "full", loading: false, surahMeaning: "", leadMuted: false, settingsOpen: false, flat: false },
+  { variant: "full", loading: false, surahMeaning: "", leadMuted: false, settingsOpen: false, flat: false, ended: false },
 );
 
 defineEmits<{ toggle: []; prev: []; next: []; settings: []; locate: [] }>();
@@ -34,7 +36,7 @@ const percent = computed(() =>
   props.durationMs > 0 ? Math.min(100, (props.elapsedMs / props.durationMs) * 100) : 0,
 );
 const progressLabel = computed(() => `เล่นไปแล้ว ${elapsed.value} จาก ${duration.value}`);
-const playLabel = computed(() => (props.loading ? "กำลังโหลด" : props.playing ? "หยุดชั่วคราว" : "เล่นต่อ"));
+const playLabel = computed(() => (props.loading ? "กำลังโหลด" : props.ended ? "ฟังอีกครั้ง" : props.playing ? "หยุดชั่วคราว" : "เล่นต่อ"));
 const leadClass = computed(() =>
   props.leadMuted ? "font-normal text-on-dark-muted" : props.playing ? "font-semibold text-neon" : "font-semibold text-on-dark-muted",
 );
@@ -85,6 +87,7 @@ const iconButton =
         @click="$emit('toggle')"
       >
         <svg v-if="loading" class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+        <svg v-else-if="ended" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
         <svg v-else-if="playing" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
         <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
       </button>
@@ -125,6 +128,7 @@ const iconButton =
           @click="$emit('toggle')"
         >
           <svg v-if="loading" class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+          <svg v-else-if="ended" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
           <svg v-else-if="playing" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
           <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
         </button>
