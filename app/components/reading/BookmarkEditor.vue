@@ -45,8 +45,8 @@ defineExpose({ saveNote })
   <div v-if="variant === 'paper'">
     <template v-if="pageAyahs?.length">
       <p class="px-1 text-[11px] font-semibold text-ink">เลือกอายะห์</p>
-      <p class="max-w-56 px-1 pb-1 text-[11px] leading-relaxed text-ink-muted">เลือกอายะห์ที่ต้องการคั่นไว้ หรือไม่เลือกเพื่อคั่นทั้งหน้า</p>
-      <div class="mb-2 flex max-w-56 gap-1 overflow-x-auto pb-1">
+      <p class="max-w-56 px-1 pb-1 text-[11px] leading-relaxed text-pretty text-ink-muted">เลือกอายะห์ที่ต้องการคั่นไว้ หรือไม่เลือกเพื่อคั่นทั้งหน้า</p>
+      <div class="mb-2 flex max-w-56 gap-1 overflow-x-auto [scrollbar-width:none]">
         <button
           v-for="a in pageAyahs"
           :key="`${a.surah}:${a.ayah}`"
@@ -54,7 +54,8 @@ defineExpose({ saveNote })
           :aria-pressed="isPicked(a)"
           :aria-label="`อายะห์ ${a.surah}:${a.ayah}`"
           class="flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[13px] tabular-nums transition-colors"
-          :class="isPicked(a) ? 'bg-paper-tint font-semibold text-ink' : 'bg-paper-tint/50 text-ink-muted hover:bg-paper-tint'"
+          :class="isPicked(a) ? 'font-semibold text-[rgb(40_30_20/0.85)]' : 'bg-paper-tint text-ink-muted hover:text-ink'"
+          :style="isPicked(a) && bookmark ? { backgroundColor: bookmarkHex(bookmarkColor(bookmark)) } : undefined"
           @click="pickAyah(a)"
         >
           {{ spansSurahs ? `${a.surah}:${a.ayah}` : a.ayah }}
