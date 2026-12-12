@@ -15,6 +15,19 @@
   }
 }
 @custom-variant wide (@media (min-width: 1440px));
+/* The Mushaf reader's top bar with its tools: from tablet width, and on a phone on its side (short landscape, must match
+   useShortLandscape in composables/useSpreadMode.ts), where a bottom toolbar would eat a third of the height.
+   phonebar is its exact inverse: the phone header with the tools in a bottom toolbar */
+@custom-variant topbar {
+  @media (width >= 768px), (orientation: landscape) and (height <= 500px) {
+    @slot;
+  }
+}
+@custom-variant phonebar {
+  @media (width < 768px) and (orientation: portrait), (width < 768px) and (height > 500px) {
+    @slot;
+  }
+}
 /* Dark follows the reader's choice (data-theme on <html>, set by plugins/theme.ts) or, for "ตามระบบ", the OS.
    The mushaf page (/page, html.reader-page) is paper-and-ink only and always stays light */
 @custom-variant dark {
@@ -334,6 +347,12 @@ html[data-flip="prev"]::view-transition-new(book-spread) {
 @layer base {
   html {
     touch-action: manipulation;
+    /* With viewport-fit=cover the page runs under the notch and the home indicator; whatever the app's own
+       surfaces leave uncovered there (and the overscroll bounce) shows the canvas, never white */
+    background-color: var(--color-canvas);
+  }
+  html.reader-page {
+    background-color: var(--color-paper-surround);
   }
 }
 

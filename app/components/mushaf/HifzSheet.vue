@@ -145,7 +145,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
         role="dialog"
         aria-modal="true"
         aria-label="โหมดท่องจำ"
-        class="absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-[20px] bg-paper-pill shadow-[0_-8px_24px_rgba(60,45,25,0.12)] md:inset-x-auto md:top-[calc(var(--reader-top,64px)_+_8px)] md:right-3 md:bottom-auto md:w-[360px] md:rounded-[16px] md:shadow-menu"
+        class="absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-[20px] bg-paper-pill shadow-[0_-8px_24px_rgba(60,45,25,0.12)] md:inset-x-auto md:top-[calc(var(--reader-top,64px)_+_8px)] md:right-[calc(0.75rem+env(safe-area-inset-right))] md:bottom-auto md:w-[360px] md:rounded-[16px] md:shadow-menu"
       >
         <div class="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-[#cdc6b8] md:hidden" aria-hidden="true" />
         <div class="flex shrink-0 items-center gap-1 pt-2 pr-2 md:pt-3" :class="view === 'root' ? 'pl-5' : 'pl-2'">

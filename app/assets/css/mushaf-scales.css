@@ -11,23 +11,24 @@
  *
  * Mobile uses vw units, tablet+ uses cqh (container query height). A phone on its side keeps the vw
  * sizes (short landscape, see useShortLandscape) so its page fills the width and scrolls. On phones the default sizes
- * (1-3) are capped by --phone-fit-font so the page fits the screen height (MushafReader).
+ * (1-3) are capped by --phone-fit-font so the page fits the screen height (MushafReader). On its side they follow
+ * --safe-vw, the width between the notch insets, as the page there keeps clear of the notch (MushafReader).
  * On mobile, line-height is "normal" (font intrinsic).
  */
 
 /* ── code_v2 / tajweed_v4 (King Fahd V2, Tajweed) ── */
 
 .qcf-v2-scale-1 {
-  --mushaf-font-size: min(4vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(4 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v2-scale-2 {
-  --mushaf-font-size: min(5vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(5 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v2-scale-3 {
   /* A page's widest line is ~16 glyph sizes: 6.2vw spans at most ~99% of a phone's width */
-  --mushaf-font-size: min(6.2vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(6.2 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v2-scale-4 {
@@ -115,15 +116,15 @@
 /* ── code_v1 (King Fahd V1) ── */
 
 .qcf-v1-scale-1 {
-  --mushaf-font-size: min(4vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(4 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v1-scale-2 {
-  --mushaf-font-size: min(5vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(5 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v1-scale-3 {
-  --mushaf-font-size: min(5.9vw, var(--phone-fit-font, 100vw));
+  --mushaf-font-size: min(calc(5.9 * var(--safe-vw, 1vw)), var(--phone-fit-font, 100vw));
   --mushaf-line-height: normal;
 }
 .qcf-v1-scale-4 {

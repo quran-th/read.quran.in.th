@@ -199,7 +199,10 @@ function locate() {
 // On the Mushaf page the player opens from the listen chip (under it in the top header, above it in the phone
 // toolbar), stays a moment, then folds back into it
 const inHeader = computed(() => props.variant === "header");
-const wide = usePaneMode();
+// A phone on its side has the top bar too (the topbar variant in main.css), so the player hangs from its chip there
+const paneWidth = usePaneMode();
+const shortLandscape = useShortLandscape();
+const wide = computed(() => paneWidth.value || shortLandscape.value);
 // The phone's listen button sits in the bottom toolbar, so there the player rises above it
 const fromTop = computed(() => inHeader.value && wide.value);
 const PEEK_MS = 4000;

@@ -72,7 +72,7 @@ const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBott
 
 <template>
   <div
-    class="min-h-screen font-sans"
+    class="min-h-screen pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans"
     :class="[
       bottomNav || readerHeader ? 'bg-canvas text-fg' : 'bg-slate-50 text-slate-900 dark:bg-canvas dark:text-fg',
       bottomNav && 'max-md:[--reader-nav:calc(76px_+_env(safe-area-inset-bottom))] md:[--reader-nav:env(safe-area-inset-bottom)]',

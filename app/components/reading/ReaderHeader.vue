@@ -111,12 +111,12 @@ onBeforeUnmount(() => {
   <header class="contents font-sans text-fg" @mousedown="keepFocusOffButtons">
     <!-- Same 64px bar as the verse reader's ReaderTopBar from tablet up, but with no fill: the Mushaf page is a full-screen
          reading mode and its paper surround runs up behind the bar. Nothing scrolls under it, the bar is its own row -->
-    <div class="relative z-30 shrink-0 md:h-16">
-      <div class="flex items-center gap-1 p-2 md:h-full md:gap-2 md:px-4 md:py-0 desk:gap-3 desk:px-6">
+    <div class="relative z-30 shrink-0 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] topbar:h-16">
+      <div class="flex items-center gap-1 p-2 topbar:h-full topbar:gap-2 topbar:px-4 topbar:py-0 desk:gap-3 desk:px-6">
         <a
           href="/"
           aria-label="กลับ"
-          class="flex size-11 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent md:hidden"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:hidden"
           @click.prevent="goBack"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
@@ -124,13 +124,13 @@ onBeforeUnmount(() => {
         <NuxtLink
           to="/"
           aria-label="หน้าแรก"
-          class="-ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 text-fg focus-visible:outline-2 focus-visible:outline-accent md:flex"
+          class="-ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:flex"
         >
           <UiLogo :size="26" />
         </NuxtLink>
         <button
           type="button"
-          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent md:-ml-2 md:max-w-[480px] md:flex-initial md:rounded-xl md:px-3 desk:-ml-3 md:transition-colors md:hover:bg-surface-2"
+          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent topbar:-ml-2 topbar:max-w-[480px] topbar:flex-initial topbar:rounded-xl topbar:px-3 desk:-ml-3 topbar:transition-colors topbar:hover:bg-surface-2"
           aria-label="ไปที่หน้า ซูเราะห์ หรืออายะห์"
           @click="emit('goto')"
         >
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
           </span>
         </button>
 
-        <div class="hidden min-w-0 flex-1 justify-center md:flex">
+        <div class="hidden min-w-0 flex-1 justify-center topbar:flex">
           <a
             href="/search"
             aria-haspopup="dialog"
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
           data-tour="translation"
           aria-label="คำแปล"
           :aria-pressed="translationOn"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent md:flex spread:hidden desk:flex-row desk:gap-1.5 desk:px-3"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent topbar:flex spread:hidden desk:flex-row desk:gap-1.5 desk:px-3"
           :class="translationOn ? 'bg-accent-tint text-accent' : 'text-fg hover:bg-surface-2'"
           @click="emit('toggle-translation')"
         >
@@ -193,14 +193,14 @@ onBeforeUnmount(() => {
           data-tour="hifz"
           aria-label="โหมดท่องจำ"
           :aria-pressed="hifzOn"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
           @click="emit('hifz')"
         >
           <UiHifzIcon :colored="hifzOn" :size="20" />
           <span class="text-[10.5px] leading-none font-medium desk:text-sm" aria-hidden="true">ท่องจำ</span>
         </button>
         <!-- The player folds into this button while it plays: headphones beside a moving wave -->
-        <div class="relative hidden shrink-0 md:block" @pointerenter="hoverPlayer($event, true)" @pointerleave="hoverPlayer($event, false)">
+        <div class="relative hidden shrink-0 topbar:block" @pointerenter="hoverPlayer($event, true)" @pointerleave="hoverPlayer($event, false)">
           <button
             v-if="playerActive"
             type="button"
@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
           type="button"
           data-tour="settings"
           aria-label="ตั้งค่าการอ่าน"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
           @click="emit('settings')"
         >
           <UiSettingsIcon class="text-[19px]" />
@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
           data-tour="index"
           aria-label="ซูเราะห์"
           :aria-pressed="indexOpen"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent md:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
           :class="indexOpen && 'bg-surface-2'"
           @click="emit('toggle-index')"
         >
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
 
     <!-- Phone toolbar: the Mushaf tools stay at the bottom, in thumb reach, each named under its icon. The labels may sit
          over the top of the home-indicator inset, as iOS's own tab bars do, so the page above keeps those pixels -->
-    <div v-show="!pickingBlocks" ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pb-[max(0px,calc(env(safe-area-inset-bottom)-14px))] max-md:order-last md:hidden">
+    <div v-show="!pickingBlocks" ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pr-[env(safe-area-inset-right)] pb-[max(0px,calc(env(safe-area-inset-bottom)-14px))] pl-[env(safe-area-inset-left)] phonebar:order-last topbar:hidden">
       <div class="relative flex h-[50px] items-center justify-around px-1.5">
         <!-- The player rises out of the listen button above this toolbar -->
         <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-full z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />

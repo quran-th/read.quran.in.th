@@ -1,4 +1,4 @@
-import { THEME_COOKIE, useReaderSettingsStore } from "~/stores/readerSettingsStore";
+import { THEME_COOKIE, useReaderSettingsStore, type ThemePreference } from "~/stores/readerSettingsStore";
 
 const LIGHT_BAR = "#3d3d3d";
 const DARK_BAR = "#1e2127";
@@ -13,11 +13,16 @@ export default defineNuxtPlugin(() => {
   const readerSettings = useReaderSettingsStore();
   const route = useRoute();
 
+  // The store only reads the cookie once Nuxt is ready, so until then the bar follows the data-theme the head
+  // script applied; otherwise hydration would set the bar back to the system colour and flash it
+  const appliedTheme = import.meta.client ? document.documentElement.getAttribute("data-theme") : null;
+  const preference = ref<ThemePreference>(appliedTheme === "light" || appliedTheme === "dark" ? appliedTheme : "system");
+
   // The mushaf page is always light, so its browser bar is too
   const barColors = computed(() => {
     if (route.path.startsWith("/page/")) return { light: LIGHT_BAR, dark: LIGHT_BAR };
-    if (readerSettings.themePreference === "light") return { light: LIGHT_BAR, dark: LIGHT_BAR };
-    if (readerSettings.themePreference === "dark") return { light: DARK_BAR, dark: DARK_BAR };
+    if (preference.value === "light") return { light: LIGHT_BAR, dark: LIGHT_BAR };
+    if (preference.value === "dark") return { light: DARK_BAR, dark: DARK_BAR };
     return { light: LIGHT_BAR, dark: DARK_BAR };
   });
 
@@ -37,6 +42,7 @@ export default defineNuxtPlugin(() => {
   watch(
     () => readerSettings.themePreference,
     (pref) => {
+      preference.value = pref;
       if (pref === "system") document.documentElement.removeAttribute("data-theme");
       else document.documentElement.setAttribute("data-theme", pref);
     },
