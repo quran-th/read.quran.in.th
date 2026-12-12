@@ -96,6 +96,19 @@ function readLastProvider(): Provider | null {
   }
 }
 
+const LINK_KEY = 'account:linking'
+
+function consumeLinkMarker() {
+  try {
+    const marked = window.sessionStorage.getItem(LINK_KEY) !== null
+    window.sessionStorage.removeItem(LINK_KEY)
+    return marked
+  }
+  catch {
+    return false
+  }
+}
+
 function readUser() {
   try {
     return window.localStorage.getItem(USER_KEY)
@@ -252,7 +265,10 @@ export const useAccountStore = defineStore('account', () => {
     const url = new URL(window.location.href)
     const result = url.searchParams.get('auth')
     if (result) {
-      failed.value = result === 'failed'
+      // A failure after link() is about connecting, not signing in
+      const linking = result === 'failed' && consumeLinkMarker()
+      failed.value = result === 'failed' && !linking
+      if (linking) linkResult.value = 'link_failed'
       if (result === 'linked' || result === 'link_taken') linkResult.value = result
       url.searchParams.delete('auth')
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
@@ -261,6 +277,7 @@ export const useAccountStore = defineStore('account', () => {
     lastProvider.value = readLastProvider()
     // Coming back from the provider with a session: a completed sign-in (linking is not one)
     const returned = !!result && result !== 'failed' && !linkResult.value
+    if (result) consumeLinkMarker()
     void refresh().then(() => {
       // A sign-in started from this home-screen app may be waiting for approval in Safari
       if (readClaim()) startClaiming()
@@ -293,10 +310,17 @@ export const useAccountStore = defineStore('account', () => {
   /** Attaches a second provider to the signed-in account; the provider sends the reader back with ?auth=linked or link_taken */
   async function link(provider: Provider) {
     try {
+      try {
+        window.sessionStorage.setItem(LINK_KEY, '1')
+      }
+      catch {
+        // Without the marker a failure reads as a sign-in failure
+      }
       const res = await $fetch<{ url: string }>('/api/account/link', { method: 'POST', body: { provider, return: shareableUrl() }, retry: 0 })
       window.location.assign(res.url)
     }
     catch {
+      consumeLinkMarker()
       linkResult.value = 'link_failed'
     }
   }
