@@ -129,6 +129,13 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
   watch(() => [recitation.loopMode, recitation.loopRange] as const, ([mode, loop]) => {
     if (following && (mode !== 'range' || loop?.start !== following.start || loop.end !== following.end)) stopFollowing()
   })
+  // A range played to its last round frees the page: the dim goes, and the next pick starts
+  // empty so one tap moves on to new blocks and two taps grow the set
+  watch(() => recitation.rangeEnded, (ended) => {
+    if (!ended || !following) return
+    lastPick = null
+    stopFollowing()
+  })
   watch(() => guide.active, (on) => {
     if (on) cancel()
   })
