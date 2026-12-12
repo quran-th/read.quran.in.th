@@ -453,7 +453,7 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /** Bookmarks the place in this colour and mood, or changes them if it is already bookmarked */
-  function setBookmark(entry: Omit<Bookmark, 'at' | 'color' | 'icon' | 'note'>, style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string }) {
+  function setBookmark(entry: Omit<Bookmark, 'at' | 'color' | 'icon' | 'note'>, style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number }) {
     load()
     const existing = bookmarks.value.find(b => b.key === entry.key)
     const bookmark = existing ? Object.assign(existing, style) : { ...entry, ...style, at: Date.now() }
