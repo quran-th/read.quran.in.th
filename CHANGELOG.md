@@ -1,3 +1,15 @@
+# [1.56.0](https://github.com/quran-th/read.quran.in.th/compare/v1.55.6...v1.56.0) (2026-12-12)
+
+### Bug Fixes
+
+* **index:** the side panel beside the spread is clipped, so jumping to the current surah can no longer scroll the switch out of sight ([37993ed](https://github.com/quran-th/read.quran.in.th/commit/37993ed6db63fc3035ae54316af1600e6b716019))
+* **library:** the account card stacks name, link hint and buttons so it fits the narrow side panel ([8013382](https://github.com/quran-th/read.quran.in.th/commit/80133825ad89fc33d774ee4cfa883871b60dcb8d))
+
+### Features
+
+* **index:** taller full-width surah/library switch with icons and no close button; the toolbar's surah button stays dark while the list is open ([3715a9a](https://github.com/quran-th/read.quran.in.th/commit/3715a9acae841c8f238c15bdfb20191807b62cd5))
+* **mushaf:** a surah starting on the page gets its name, meaning and ayah count above its first ayah in the translation column ([3c1320f](https://github.com/quran-th/read.quran.in.th/commit/3c1320f609b04bf238a74c5d7687dd008c4f5eb4))
+
 ## [1.55.6](https://github.com/quran-th/read.quran.in.th/compare/v1.55.5...v1.55.6) (2026-12-12)
 
 ### Bug Fixes
