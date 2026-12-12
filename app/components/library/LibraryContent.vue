@@ -197,7 +197,7 @@ onMounted(() => {
     <div class="shrink-0 px-5 pt-1 pb-4">
       <div v-if="!account.loading" class="mb-2 rounded-2xl bg-surface px-4 py-3">
         <template v-if="account.signedIn">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div class="flex items-center gap-3">
             <img
               v-if="account.profile?.picture && !pictureFailed"
               :src="account.profile.picture"
@@ -210,7 +210,7 @@ onMounted(() => {
               <template v-if="account.profile">{{ [...account.profile.name][0] }}</template>
               <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
             </span>
-            <div class="min-w-0 flex-1 basis-36">
+            <div class="min-w-0 flex-1">
               <p class="line-clamp-2 text-sm leading-snug font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
               <p v-if="signInProviders.length" class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs leading-snug text-fg-muted">
                 <span class="whitespace-nowrap">เข้าสู่ระบบด้วย</span>
@@ -222,23 +222,24 @@ onMounted(() => {
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              :disabled="signingOut"
-              class="ml-auto min-h-11 shrink-0 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent"
-              @click="signOut"
-            >
-              ออกจากระบบ
-            </button>
           </div>
-          <div v-if="missing && !standalone" class="mt-2 flex items-center justify-between gap-3">
-            <p class="min-w-0 text-xs leading-relaxed text-pretty text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
+          <p v-if="missing && !standalone" class="mt-3 text-xs leading-relaxed text-pretty text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
+          <div class="mt-3 flex flex-wrap gap-2">
             <button
+              v-if="missing && !standalone"
               type="button"
-              class="min-h-11 shrink-0 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg focus-visible:outline-2 focus-visible:outline-accent"
+              class="min-h-11 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg focus-visible:outline-2 focus-visible:outline-accent"
               @click="account.link(missing)"
             >
               เชื่อม {{ providerName(missing) }}
+            </button>
+            <button
+              type="button"
+              :disabled="signingOut"
+              class="min-h-11 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent"
+              @click="signOut"
+            >
+              ออกจากระบบ
             </button>
           </div>
         </template>
