@@ -37,6 +37,7 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+const { openSearch } = useSearchOverlay();
 
 // RecitationPlayerBar opens and folds the player; the listen button shows it while audio is on
 const { status: recitationStatus } = storeToRefs(useRecitationStore());
@@ -119,7 +120,11 @@ function keepFocusOffButtons(e: MouseEvent) {
   if ((e.target as HTMLElement).closest("button")) e.preventDefault();
 }
 
+const showBrand = ref(true);
+let brandTimer: ReturnType<typeof setTimeout> | undefined;
+
 onMounted(() => {
+  brandTimer = setTimeout(() => (showBrand.value = false), 2500);
   if (toolbar.value) {
     // Hidden from tablet up, where offsetHeight reads 0
     toolbarObserver = new ResizeObserver(() => {
@@ -132,6 +137,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearTimeout(brandTimer);
   toolbarObserver?.disconnect();
   navClearance.value = 0;
   menuOpen.value = false;
@@ -158,42 +164,60 @@ onBeforeUnmount(() => {
         <NuxtLink
           to="/"
           aria-label="หน้าแรก"
-          class="-mx-1.5 hidden h-11 shrink-0 items-center gap-2.5 rounded-xl px-2.5 text-[17px] font-bold text-fg focus-visible:outline-2 focus-visible:outline-accent md:flex"
+          class="-ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 text-fg focus-visible:outline-2 focus-visible:outline-accent md:flex"
         >
           <UiLogo :size="26" />
-          <span class="hidden whitespace-nowrap desk:inline" aria-hidden="true">อัลกุรอานแปลไทย</span>
         </NuxtLink>
         <button
           type="button"
-          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent md:max-w-[480px] md:flex-initial md:rounded-xl md:px-3 md:transition-colors md:hover:bg-surface-2"
+          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent md:-ml-2 md:max-w-[480px] md:flex-initial md:rounded-xl md:px-3 desk:-ml-3 md:transition-colors md:hover:bg-surface-2"
           aria-label="ไปที่หน้า ซูเราะห์ หรืออายะห์"
           @click="emit('goto')"
         >
-          <span class="flex max-w-full items-center gap-1 text-base font-bold">
-            <span class="truncate">หน้า {{ page }}<template v-if="pageEnd">–{{ pageEnd }}</template><template v-if="surahName"> · {{ surahName }}</template></span>
-            <svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <!-- Opens on the site name, then slides once to the page and stays; both stay laid out so the bar never shifts -->
+          <span class="grid max-w-full overflow-hidden">
+            <span
+              class="flex min-w-0 items-center text-[17px] font-bold transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0.2,1)] [grid-area:1/1]"
+              :class="showBrand ? '' : '-translate-y-full opacity-0 motion-reduce:translate-y-0'"
+              aria-hidden="true"
+            >
+              <span class="truncate">อัลกุรอานแปลไทย</span>
+            </span>
+            <span
+              class="flex min-w-0 flex-col items-start transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0.2,1)] [grid-area:1/1]"
+              :class="showBrand && 'translate-y-full opacity-0 motion-reduce:translate-y-0'"
+            >
+              <span class="flex max-w-full items-center gap-1 text-base font-bold">
+                <span class="truncate">หน้า {{ page }}<template v-if="pageEnd">–{{ pageEnd }}</template><template v-if="surahName"> · {{ surahName }}</template></span>
+                <svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </span>
+              <span v-if="juz" class="max-w-full truncate text-xs text-fg-2">ญุซ {{ juz }}</span>
+            </span>
           </span>
-          <span v-if="juz" class="max-w-full truncate text-xs text-fg-2">ญุซ {{ juz }}</span>
         </button>
 
         <div class="hidden min-w-0 flex-1 justify-center md:flex">
-          <NuxtLink
-            to="/search"
+          <a
+            href="/search"
+            aria-haspopup="dialog"
             class="hidden h-[42px] w-full max-w-[440px] items-center gap-2.5 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent desk:flex"
+            @click="openSearch"
           >
             <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span class="truncate">ค้นหาซูเราะห์ อายะห์ หัวข้อ หรือคำ</span>
-          </NuxtLink>
+          </a>
         </div>
-        <NuxtLink
-          to="/search"
+        <a
+          href="/search"
+          aria-haspopup="dialog"
           class="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent spread:flex desk:hidden"
+          @click="openSearch"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           ค้นหา
-        </NuxtLink>
+        </a>
         <!-- A portrait tablet has no room for the search pill beside the Mushaf tools -->
-        <UiIconButton to="/search" aria-label="ค้นหา" class="shrink-0 text-fg spread:hidden desk:hidden">
+        <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="shrink-0 text-fg spread:hidden desk:hidden" @click="openSearch()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </UiIconButton>
 
