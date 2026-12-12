@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useMushafStore } from '~/stores/mushafStore'
-import { bookmarkColor, bookmarkHex, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
+import { bookmarkColor, bookmarkHex, DEFAULT_BOOKMARK_COLOR, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
 
 const props = defineProps<{
   /** Mushaf page number; no control while it is unknown */
@@ -147,7 +147,7 @@ const tabs = computed<Tab[]>(() => {
     icon: b.icon ?? 'heart',
     note: b.note,
     label: b.kind === 'ayah' && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : undefined,
-    position: b.surah && b.ayah ? `${b.surah}:${b.ayah}` : mushaf.getPageVerseKeys(b.page)[0],
+    position: (b.kind === 'ayah' || b.mode === 'book' || b.pinned) && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : mushaf.getPageVerseKeys(b.page)[0],
     to: linkTo(b),
     depth: Math.min(1, Math.abs(b.page - page) / 40),
   }))
@@ -180,21 +180,31 @@ function firstAyah(): { surah?: number; ayah?: number } {
   return surah && ayah ? { surah, ayah } : {}
 }
 
-function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string }) {
+/** Ayahs on the Mushaf page the reader may pin the bookmark to; the book keeps its own spread's ayah there */
+const pageAyahs = computed(() => {
+  if (!props.page || props.mode !== 'mushaf') return []
+  return mushaf.getPageVerseKeys(props.page).map((k) => {
+    const [surah, ayah] = k.split(':').map(Number)
+    return { surah: surah!, ayah: ayah! }
+  })
+})
+
+function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number; pinned?: true }) {
   if (!props.page) return
   library.setBookmark({
     key: key.value,
     kind: 'page',
     page: props.page,
     mode: props.mode,
-    ...firstAyah(),
+    // A Mushaf page bookmark has no ayah until the reader picks one
+    ...(props.mode === 'book' ? firstAyah() : {}),
   }, style)
 }
 
 /** One tap bookmarks the page as a heart; the picker that opens lets the reader change its mood (which brings its own colour) and colour */
 function toggleOpen() {
   if (pickerOpen.value) return closePicker()
-  if (!current.value) save({ icon: 'heart', color: 'rose' })
+  if (!current.value) save({ icon: 'heart', color: DEFAULT_BOOKMARK_COLOR })
   pickerOpen.value = true
 }
 
@@ -245,7 +255,7 @@ function remove() {
         :class="side === 'left' ? 'left-0' : 'right-0'"
         @keydown.esc="closePicker"
       >
-        <ReadingBookmarkEditor ref="editor" variant="paper" :bookmark="current" @save="save" @remove="remove" />
+        <ReadingBookmarkEditor ref="editor" variant="paper" :bookmark="current" :page-ayahs="pageAyahs" @save="save" @remove="remove" />
       </div>
     </template>
 

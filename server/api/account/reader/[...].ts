@@ -49,9 +49,10 @@ function bookmark(v: unknown): Item | null {
   if ((v.kind !== 'ayah' && v.kind !== 'page') || !int(v.page, 1, PAGES) || !time(v.at)) return null
   if (!opt(v.mode, mode) || !opt(v.surah, x => int(x, 1, 114)) || !opt(v.ayah, x => int(x, 1, 286))) return null
   if (!opt(v.icon, x => ICONS.has(x as string)) || !opt(v.color, x => COLORS.has(x as string))) return null
+  if (!opt(v.pinned, x => x === true)) return null
   if (!opt(v.note, x => typeof x === 'string' && [...x].length <= NOTE_MAX)) return null
-  const { key, kind, surah, ayah, page, mode: m, icon, color, note, at } = v
-  const item = { key, kind, surah, ayah, page, mode: m, icon, color, note: note || undefined, at }
+  const { key, kind, surah, ayah, pinned, page, mode: m, icon, color, note, at } = v
+  const item = { key, kind, surah, ayah, pinned, page, mode: m, icon, color, note: note || undefined, at }
   return small(item) ? item : null
 }
 

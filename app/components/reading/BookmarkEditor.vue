@@ -3,18 +3,31 @@
  * The bookmark's mood, colour and note, and its remove button. Shared by the Mushaf page's ribbon (`paper`)
  * and the verse reader's ayah bookmark (`app`); every pick saves at once, the note when it loses focus.
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { BOOKMARK_COLORS, BOOKMARK_ICONS, BOOKMARK_NOTE_MAX, bookmarkColor, bookmarkHex, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
 
 const props = defineProps<{
   bookmark?: Bookmark
   variant: 'paper' | 'app'
+  /** The ayahs on the page being bookmarked; a page bookmark offers them as an optional pick */
+  pageAyahs?: { surah: number; ayah: number }[]
 }>()
 
 const emit = defineEmits<{
-  save: [style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string }]
+  save: [style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number; pinned?: true }]
   remove: []
 }>()
+
+const spansSurahs = computed(() => new Set(props.pageAyahs?.map(a => a.surah)).size > 1)
+
+function isPicked(a: { surah: number; ayah: number }) {
+  return !!props.bookmark?.pinned && props.bookmark.surah === a.surah && props.bookmark?.ayah === a.ayah
+}
+
+/** Tapping the picked ayah again clears it, which makes the bookmark a whole-page one */
+function pickAyah(a: { surah: number; ayah: number }) {
+  emit('save', isPicked(a) ? { surah: undefined, ayah: undefined, pinned: undefined } : { surah: a.surah, ayah: a.ayah, pinned: true })
+}
 
 const noteField = ref<HTMLTextAreaElement | null>(null)
 
@@ -30,6 +43,25 @@ defineExpose({ saveNote })
 
 <template>
   <div v-if="variant === 'paper'">
+    <template v-if="pageAyahs?.length">
+      <p class="px-1 text-[11px] font-semibold text-ink">เลือกอายะห์</p>
+      <p class="max-w-56 px-1 pb-1 text-[11px] leading-relaxed text-pretty text-ink-muted">เลือกอายะห์ที่ต้องการคั่นไว้ หรือไม่เลือกเพื่อคั่นทั้งหน้า</p>
+      <div class="mb-2 flex max-w-56 gap-1 overflow-x-auto [scrollbar-width:none]">
+        <button
+          v-for="a in pageAyahs"
+          :key="`${a.surah}:${a.ayah}`"
+          type="button"
+          :aria-pressed="isPicked(a)"
+          :aria-label="`อายะห์ ${a.surah}:${a.ayah}`"
+          class="flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[13px] tabular-nums transition-colors"
+          :class="isPicked(a) ? 'font-semibold text-[rgb(40_30_20/0.85)]' : 'bg-paper-tint text-ink-muted hover:text-ink'"
+          :style="isPicked(a) && bookmark ? { backgroundColor: bookmarkHex(bookmarkColor(bookmark)) } : undefined"
+          @click="pickAyah(a)"
+        >
+          {{ spansSurahs ? `${a.surah}:${a.ayah}` : a.ayah }}
+        </button>
+      </div>
+    </template>
     <p class="px-1 pb-1 text-[11px] text-ink-muted">เลือกสัญลักษณ์ และสีที่คั่น</p>
     <div class="grid grid-cols-4 gap-0.5">
       <button

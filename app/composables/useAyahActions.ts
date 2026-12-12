@@ -2,7 +2,7 @@ import { computed, ref } from "vue";
 import type { QuranWord } from "~/types/quran";
 import { useRecitationStore, DEFAULT_RECITER_ID } from "~/stores/recitationStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
-import { bookmarkColor, bookmarkHex, useLibraryStore, type BookmarkColor, type BookmarkIcon } from "~/stores/libraryStore";
+import { bookmarkColor, bookmarkHex, DEFAULT_BOOKMARK_COLOR, useLibraryStore, type BookmarkColor, type BookmarkIcon } from "~/stores/libraryStore";
 
 export interface AyahFootnote {
   number: number;
@@ -196,7 +196,7 @@ export function useAyahActions(o: AyahActionsOptions) {
 
   /** As on the Mushaf page: the first tap bookmarks the ayah as a heart, then the editor opens to change it */
   function openBookmark() {
-    if (!bookmark.value) saveBookmark({ icon: "heart", color: "rose" });
+    if (!bookmark.value) saveBookmark({ icon: "heart", color: DEFAULT_BOOKMARK_COLOR });
     hasOpenedBookmark.value = true;
     showBookmarkEditor.value = true;
   }
