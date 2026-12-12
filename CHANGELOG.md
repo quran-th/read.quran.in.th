@@ -1,3 +1,9 @@
+## [1.55.4](https://github.com/quran-th/read.quran.in.th/compare/v1.55.3...v1.55.4) (2026-12-12)
+
+### Bug Fixes
+
+* **seo:** the sitemap is noindex, so Google reads it as a sitemap but leaves it out of search results ([188ce4c](https://github.com/quran-th/read.quran.in.th/commit/188ce4cd9908072a2cc69eaef79d769e19dab15a))
+
 ## [1.55.3](https://github.com/quran-th/read.quran.in.th/compare/v1.55.2...v1.55.3) (2026-12-12)
 
 ### Bug Fixes
