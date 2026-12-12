@@ -10,6 +10,10 @@ import { useLibraryStore } from '~/stores/libraryStore'
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'เข้าสู่ระบบเรียบร้อยแล้ว', robots: 'noindex, nofollow' })
 
+// The home-screen icon and name as iOS shows them (apple-touch-icon, apple-mobile-web-app-title in nuxt.config.ts)
+const APP_ICON = '/apple-touch-icon.png'
+const APP_NAME = 'อัลกุรอาน'
+
 const account = useAccountStore()
 const library = useLibraryStore()
 const phase = ref<'loading' | 'ask' | 'sending' | 'done' | 'expired' | 'wrong' | 'error'>('loading')
@@ -67,18 +71,38 @@ async function notMine() {
 <template>
   <main class="flex min-h-dvh items-center justify-center bg-canvas px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-fg">
     <div v-if="phase !== 'loading'" class="flex w-full max-w-sm flex-col items-center text-center">
-      <span class="flex size-16 items-center justify-center rounded-full bg-accent-tint text-accent" aria-hidden="true">
-        <svg v-if="phase === 'done'" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-        <svg v-else width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>
+      <span class="relative" aria-hidden="true">
+        <img :src="APP_ICON" alt="" width="64" height="64" class="size-16 rounded-[22%] shadow-menu">
+        <span v-if="phase === 'done'" class="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full bg-accent text-on-accent">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+        </span>
       </span>
       <h1 class="mt-5 text-xl font-semibold">
-        {{ phase === 'done' ? 'เข้าสู่ระบบเรียบร้อยแล้ว' : phase === 'expired' ? 'คำขอนี้ใช้ไม่ได้แล้ว' : 'ยืนยันเพื่อใช้บัญชีนี้ในแอป' }}
+        {{ phase === 'done' ? 'เข้าสู่ระบบเรียบร้อยแล้ว' : phase === 'expired' ? 'คำขอนี้ใช้ไม่ได้แล้ว' : 'กรอกรหัสจากแอป' }}
       </h1>
+
+      <div v-if="phase !== 'expired'" class="w-full">
+        <div class="mx-auto mt-5 flex max-w-full items-center gap-3 rounded-2xl bg-surface py-2.5 pr-5 pl-2.5 text-left">
+          <img
+            v-if="profile?.picture && !pictureFailed"
+            :src="profile.picture"
+            alt=""
+            referrerpolicy="no-referrer"
+            class="size-10 shrink-0 rounded-full bg-accent-tint object-cover"
+            @error="pictureFailed = true"
+          >
+          <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-base font-semibold text-accent" aria-hidden="true">{{ profile ? [...profile.name][0] : '' }}</span>
+          <span class="flex min-w-0 flex-col leading-snug">
+            <span class="truncate text-sm font-medium">{{ profile?.name ?? 'บัญชีที่เพิ่งเข้าสู่ระบบ' }}</span>
+            <span v-if="profile?.provider" class="text-xs text-fg-muted">ผ่าน {{ profile.provider === 'google' ? 'Google' : 'LINE' }}</span>
+          </span>
+        </div>
+      </div>
 
       <div class="mt-2 w-full" aria-live="polite">
         <template v-if="phase === 'done'">
-          <p class="text-base text-fg-2">
-            เรียบร้อย เปิดแอปอัลกุรอานจากหน้าจอโฮมได้เลย
+          <p class="mt-3 text-base text-pretty text-fg-2">
+            กลับไปที่แอป <span class="whitespace-nowrap"><img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> ได้เลย บัญชีนี้พร้อมใช้งานในแอปแล้ว
           </p>
           <NuxtLink to="/" class="mt-8 inline-flex min-h-11 items-center px-3 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline">
             อ่านต่อในเบราว์เซอร์นี้
@@ -87,7 +111,7 @@ async function notMine() {
 
         <template v-else-if="phase === 'expired'">
           <p class="text-base text-pretty text-fg-2">
-            คำขอนี้หมดอายุหรือกรอกรหัสผิดหลายครั้งเกินไป ลองเข้าสู่ระบบจากแอปบนหน้าจอโฮมอีกครั้ง
+            คำขอนี้หมดอายุหรือกรอกรหัสผิดหลายครั้งเกินไป ลองเข้าสู่ระบบจากแอปจากหน้าโฮมอีกครั้ง
           </p>
           <NuxtLink to="/" class="mt-8 inline-flex min-h-11 items-center px-3 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline">
             อ่านต่อในเบราว์เซอร์นี้
@@ -95,23 +119,8 @@ async function notMine() {
         </template>
 
         <template v-else>
-          <div class="mx-auto flex max-w-full items-center gap-3 rounded-2xl bg-surface py-2.5 pr-5 pl-2.5 text-left">
-            <img
-              v-if="profile?.picture && !pictureFailed"
-              :src="profile.picture"
-              alt=""
-              referrerpolicy="no-referrer"
-              class="size-10 shrink-0 rounded-full bg-accent-tint object-cover"
-              @error="pictureFailed = true"
-            >
-            <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-base font-semibold text-accent" aria-hidden="true">{{ profile ? [...profile.name][0] : '' }}</span>
-            <span class="flex min-w-0 flex-col leading-snug">
-              <span class="truncate text-sm font-medium">{{ profile?.name ?? 'บัญชีที่เพิ่งเข้าสู่ระบบ' }}</span>
-              <span v-if="profile?.provider" class="text-xs text-fg-muted">ผ่าน {{ profile.provider === 'google' ? 'Google' : 'LINE' }}</span>
-            </span>
-          </div>
           <p class="mt-5 text-base text-pretty text-fg-2">
-            กรอกรหัส 4 หลักที่แสดงอยู่ในแอปอัลกุรอานบนหน้าจอโฮมของเครื่องนี้ เพื่อใช้บัญชีนี้ในแอป
+            หน้านี้เปิดในเบราว์เซอร์เพื่อเข้าสู่ระบบให้แอป <span class="whitespace-nowrap"><img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> จากหน้าโฮม เปิดแอปดูรหัส 4 หลัก แล้วกรอกที่นี่
           </p>
           <label for="handoff-code" class="mt-5 block text-sm font-medium">รหัส 4 หลักจากแอป</label>
           <div class="relative mt-2 flex justify-center gap-2">
