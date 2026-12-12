@@ -41,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   >
     <span class="text-xs font-medium text-fg-muted">กรอกรหัสนี้ในเบราว์เซอร์</span>
     <span class="text-3xl font-semibold tracking-[0.3em] text-accent">{{ account.claimCode }}</span>
-    <span class="text-xs leading-snug text-pretty text-fg-muted">เราเปิดเบราว์เซอร์ให้เข้าสู่ระบบแล้ว เมื่อเข้าสู่ระบบเสร็จ ให้พิมพ์รหัส 4 หลักนี้ในหน้าเบราว์เซอร์ เพื่อส่งบัญชีกลับมาที่แอปนี้</span>
+    <span class="text-xs leading-snug text-pretty text-fg-muted">เมื่อเข้าสู่ระบบในเบราว์เซอร์เสร็จแล้ว ให้กรอกรหัสนี้ที่หน้านั้น เพื่อส่งบัญชีกลับมาที่แอปนี้</span>
   </div>
   <Transition
     enter-from-class="-translate-y-3 opacity-0"
