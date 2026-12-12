@@ -31,7 +31,7 @@ useFocusTrap(panel, open);
           class="scrollbar-dot scrollbar-ui sheet-panel relative max-h-[85dvh] w-full max-w-[560px] overflow-y-auto pt-2"
           :class="dark
             ? 'rounded-t-[18px] bg-night px-4 pb-[max(8px,env(safe-area-inset-bottom))] text-white'
-            : 'rounded-t-[20px] bg-canvas dark:bg-surface-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))]'"
+            : 'rounded-t-[20px] bg-canvas dark:bg-surface-2 dark:**:[.bg-surface]:bg-raised px-5 pb-[max(20px,env(safe-area-inset-bottom))]'"
         >
           <div
             class="mx-auto rounded-full"

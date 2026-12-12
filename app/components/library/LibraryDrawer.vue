@@ -38,7 +38,7 @@ const subtitle = computed(() => (account.signedIn ? "ซิงก์กับบ
           role="dialog"
           aria-modal="true"
           aria-labelledby="library-drawer-title"
-          class="library-drawer-panel absolute inset-y-0 right-0 flex w-[min(440px,100vw)] flex-col rounded-l-[20px] bg-canvas text-fg dark:bg-surface-2 shadow-[-12px_0_40px_rgba(17,20,24,0.16)]"
+          class="library-drawer-panel absolute inset-y-0 right-0 flex w-[min(440px,100vw)] flex-col rounded-l-[20px] bg-canvas text-fg dark:bg-surface-2 dark:**:[.bg-surface]:bg-raised shadow-[-12px_0_40px_rgba(17,20,24,0.16)]"
         >
           <div class="flex shrink-0 items-start gap-3 pt-5 pr-3 pl-5">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">
