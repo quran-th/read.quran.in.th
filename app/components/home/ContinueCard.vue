@@ -62,11 +62,12 @@ const view = computed(() => {
 });
 
 const card = computed(() => view.value ?? {
-  eyebrow: "เริ่มอ่าน",
+  eyebrow: "เริ่มต้นที่นี่",
   action: "เริ่มอ่าน",
   title: quran.surahs.find((s) => s.id === 1)?.name_thai ?? "อัล-ฟาติฮะฮ์",
-  meta: "ซูเราะห์แรกของอัลกุรอาน",
-  progress: 0,
+  meta: "ปฐมบท ซูเราะห์ลำดับที่ 1",
+  hint: "หรือเลือกจากรายการด้านล่าง",
+  progress: null,
   caption: "7 อายะห์",
   label: "",
   to: { path: "/1", query: undefined },
@@ -77,18 +78,21 @@ const card = computed(() => view.value ?? {
 <template>
   <section aria-label="อ่านต่อ" class="px-5 pt-4 lg:px-0 lg:pt-0">
     <ClientOnly>
-      <div class="flex h-[188px] flex-col rounded-[20px] bg-surface p-[18px]">
+      <div class="relative isolate flex h-[188px] flex-col overflow-hidden rounded-[20px] bg-surface p-[18px]">
+        <HomeQuranMark class="pointer-events-none absolute -right-6 -top-5 -z-10 size-[190px] text-fg opacity-[0.06]" />
         <div class="text-[13px] text-fg-muted">{{ card.eyebrow }}</div>
         <div class="mt-0.5 text-[26px] font-bold leading-[1.35] tracking-[-0.02em] text-fg">{{ card.title }}</div>
         <div class="text-sm text-fg-muted">{{ card.meta }}</div>
+        <div v-if="'hint' in card" class="text-sm text-fg-muted">{{ card.hint }}</div>
         <div
+          v-if="card.progress !== null"
           class="mt-auto h-1 rounded-sm bg-line"
           role="img"
           :aria-label="card.label || 'ความคืบหน้า'"
         >
           <div class="h-1 rounded-sm bg-accent" :style="{ width: `${card.progress ? Math.max(card.progress * 100, 1) : 0}%` }" />
         </div>
-        <div class="mt-3 flex items-center justify-between">
+        <div class="flex items-center justify-between" :class="card.progress === null ? 'mt-auto' : 'mt-3'">
           <span class="text-[13px] text-fg-muted">{{ card.caption }}</span>
           <div class="flex items-center gap-2">
             <NuxtLink

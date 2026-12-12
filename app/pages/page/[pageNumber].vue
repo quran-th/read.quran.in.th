@@ -13,6 +13,7 @@ import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
 import { useHifzStore } from "~/stores/hifzStore";
 import { useHifzGuideStore } from "~/stores/hifzGuideStore";
+import { useHifzListenStore } from "~/stores/hifzListenStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import type { Verse } from "~/stores/quranStore";
 import type BookSpread from "~/components/book/BookSpread.vue";
@@ -152,6 +153,7 @@ const showSettings = ref(false);
 const hifzOpen = ref(false);
 const hifz = useHifzStore();
 const hifzGuide = useHifzGuideStore();
+const hifzListen = useHifzListenStore();
 const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 // Without the spread there is no room beside the sheet, so the index opens over the page
@@ -413,7 +415,12 @@ onBeforeRouteLeave((to) => {
   recitation.stop();
 });
 
+// With the colours on, listening starts from the card that picks which blocks to repeat
 function handleListen() {
+  if (hifz.isHifzColorEnabled && mode.value === "mushaf") {
+    hifzListen.start(hifzPages.value);
+    return;
+  }
   if (!position.value) return;
   recitation.playVerse(position.value.surah, position.value.verse);
 }

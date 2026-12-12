@@ -71,7 +71,7 @@ const buttonLabel = computed(() => {
           class="h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-paper-tint px-3.5 text-sm font-medium text-ink hover:bg-paper-tray"
           @click="listen.pickAll()"
         >
-          ทั้งหน้า
+          {{ listen.pageCount > 1 ? 'ทั้ง 2 หน้า' : 'ทั้งหน้า' }}
         </button>
       </div>
 
