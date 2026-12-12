@@ -68,6 +68,7 @@ const hifzClasses = computed(() => {
       isUnderTest ? 'cursor-pointer' : 'cursor-default',
     ]"
     :data-hifz-block="hifzBlock?.id"
+    :data-verse-key="word.verse_key"
     :data-end="word.char_type_name === 'end' || undefined"
   >
     <!-- QCF glyph fonts: V1, V2, Tajweed V4 -->
