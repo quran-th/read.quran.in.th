@@ -32,13 +32,13 @@ const subtitle = computed(() => (account.signedIn ? "ซิงก์กับบ
   <Teleport to="body">
     <Transition name="library-drawer">
       <div v-if="drawerOpen" class="fixed inset-0 z-[100] font-sans" @keydown.esc="close">
-        <div class="library-drawer-scrim absolute inset-0 bg-night/40 dark:bg-black/55" aria-hidden="true" @click="close" />
+        <div class="library-drawer-scrim absolute inset-0 bg-night/40 dark:bg-black/50" aria-hidden="true" @click="close" />
         <div
           ref="panel"
           role="dialog"
           aria-modal="true"
           aria-labelledby="library-drawer-title"
-          class="library-drawer-panel absolute inset-y-0 right-0 flex w-[min(440px,100vw)] flex-col rounded-l-[20px] bg-canvas text-fg shadow-[-12px_0_40px_rgba(17,20,24,0.16)]"
+          class="library-drawer-panel absolute inset-y-0 right-0 flex w-[min(440px,100vw)] flex-col rounded-l-[20px] bg-canvas text-fg dark:bg-surface-2 shadow-[-12px_0_40px_rgba(17,20,24,0.16)]"
         >
           <div class="flex shrink-0 items-start gap-3 pt-5 pr-3 pl-5">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">
