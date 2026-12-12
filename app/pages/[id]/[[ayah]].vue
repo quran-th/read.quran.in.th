@@ -1041,10 +1041,10 @@ useHead({
 })
 
 // nuxt-schema-org's i18n defaults add an empty workTranslation to WebSite; a replacing node drops it.
-// Server only: the schema.org plugin does not run in the browser, where this would render as an empty,
-// unparseable ld+json script.
+// Only where the schema.org plugin runs (the server, and the browser in dev): in a production browser
+// it would render as an empty, unparseable ld+json script.
 const siteConfig = useSiteConfig();
-if (import.meta.server) useHead({
+if (import.meta.server || import.meta.dev) useHead({
   script: [
     {
       type: "application/ld+json",
