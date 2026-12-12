@@ -1,3 +1,14 @@
+# [1.53.0](https://github.com/quran-th/read.quran.in.th/compare/v1.52.0...v1.53.0) (2026-12-12)
+
+### Features
+
+* **home:** a new reader's card invites them to start at al-Fatihah or pick from the list, with no empty progress bar ([c195a40](https://github.com/quran-th/read.quran.in.th/commit/c195a4068cceddd2c2501b87739319a3b3764276))
+* **home:** the continue-reading card carries a faint al-Qur'an al-Karim calligraphy in its top-right corner ([21d719b](https://github.com/quran-th/read.quran.in.th/commit/21d719b78431c9e34ac89073f5a8276c18ce9443))
+* **mushaf:** the header's search opens the search panel, and the title shows the site name first, then slides once to the page and surah ([2944ffa](https://github.com/quran-th/read.quran.in.th/commit/2944ffac2b0f76cd72d2ad3a51a88ad41e87c2d4))
+* **mushaf:** with the memorising colours on, listening opens the block card, the page muted until blocks are picked; a finished repeat reopens it with the last pick, and the player folds away at a tap outside ([7a51a17](https://github.com/quran-th/read.quran.in.th/commit/7a51a178374105b96813bd6e4162a6fcf61e89e7))
+* **search:** over the Mushaf, search opens as a panel with its results inside, and an ayah result turns the reader to its page ([43a502f](https://github.com/quran-th/read.quran.in.th/commit/43a502fb5fbbe66765674775bba607dde3f9b9c8))
+* **share:** the share icon is the send arrow on touch screens, where sharing goes to other apps, and the tray with an arrow on desktop, where it copies first ([6e81818](https://github.com/quran-th/read.quran.in.th/commit/6e81818da715d14147463f188f0854f2cf5f2ae7))
+
 # [1.52.0](https://github.com/quran-th/read.quran.in.th/compare/v1.51.0...v1.52.0) (2026-12-12)
 
 ### Features
