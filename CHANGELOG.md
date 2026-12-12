@@ -1,3 +1,12 @@
+## [1.55.5](https://github.com/quran-th/read.quran.in.th/compare/v1.55.4...v1.55.5) (2026-12-12)
+
+### Bug Fixes
+
+* **hifz:** play on the player after a range ends brings the range's highlight back ([5277698](https://github.com/quran-th/read.quran.in.th/commit/527769812e6b8c448bdad24a37ade319bd53acb0))
+* **hifz:** when a listened range plays its last round, the page drops the dim and the next pick starts empty ([afd2ad1](https://github.com/quran-th/read.quran.in.th/commit/afd2ad1a78ba7dc3465f2f9037230b73e8675987))
+* **player:** a tap anywhere on a reciter's row selects them, and the preview button plays without selecting ([7a95eb9](https://github.com/quran-th/read.quran.in.th/commit/7a95eb9cae3a7649c16de1928b8c36b15fe14bba))
+* **ui:** small controls get a 44-point touch area on phones and tablets without changing how they look: share sheet, bookmark colours, report and memorising panels ([20a6f07](https://github.com/quran-th/read.quran.in.th/commit/20a6f07a29d53c7fc5c5bc14dcda1aa9eddfef16))
+
 ## [1.55.4](https://github.com/quran-th/read.quran.in.th/compare/v1.55.3...v1.55.4) (2026-12-12)
 
 ### Bug Fixes
