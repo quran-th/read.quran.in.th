@@ -12,14 +12,14 @@ const providers = computed<Provider[]>(() => {
 const hint = computed(() => {
   const last = account.lastProvider
   return last && providers.value.length > 1 && providers.value[0] === last
-    ? `ครั้งที่แล้วคุณเข้าสู่ระบบด้วย ${NAMES[last]} ใช้ปุ่มแรกเพื่อเข้าบัญชีเดิมได้เลย`
+    ? `ครั้งที่แล้วคุณใช้ ${NAMES[last]} แตะปุ่มแรกเพื่อเข้าบัญชีเดิม`
     : ''
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
-    <p v-if="hint" class="text-xs leading-relaxed text-fg-muted">{{ hint }}</p>
+    <p v-if="hint" class="text-xs font-medium text-accent">{{ hint }}</p>
     <template v-for="p in providers" :key="p">
       <!-- Google branding: white fill, #747775 outline (required by Google's guidelines), standard-colour G, #1F1F1F text -->
       <button
