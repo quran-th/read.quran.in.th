@@ -152,7 +152,7 @@ function onKeydown(e: KeyboardEvent) {
     :role="open ? 'dialog' : 'navigation'"
     :aria-modal="open || undefined"
     aria-label="สารบัญ"
-    class="fixed top-0 bottom-0 left-0 z-[60] hidden w-[300px] flex-col bg-canvas duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex desk:top-16 desk:left-16 desk:w-[280px] wide:visible wide:sticky wide:top-16 wide:left-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
+    class="fixed top-0 bottom-0 left-0 z-[60] hidden w-[calc(300px+env(safe-area-inset-left))] flex-col pl-[env(safe-area-inset-left)] bg-canvas duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex desk:top-16 desk:left-16 desk:w-[280px] wide:visible wide:sticky wide:top-16 wide:left-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
     :class="[
       open ? 'visible translate-x-0 transition-[translate] shadow-[8px_0_24px_rgba(17,20,24,0.08)] [clip-path:inset(-48px_-400px_-48px_0)] dark:shadow-[8px_0_24px_rgba(0,0,0,0.3)]' : 'invisible -translate-x-full transition-[translate,visibility] desk:-translate-x-[calc(100%+4rem)]',
       topicsSurah ? 'wide:z-20' : 'wide:z-auto rounded-r-[20px] wide:rounded-none',

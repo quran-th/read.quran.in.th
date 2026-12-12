@@ -645,8 +645,9 @@ useSeoMeta({
 
 <template>
   <!-- On a phone the Mushaf toolbar sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it
-       and --reader-top keeps them below the header -->
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(51px_+_max(0px,calc(env(safe-area-inset-bottom)_-_14px)))]">
+       and --reader-top keeps them below the header. dvh, not vh: Safari's 100vh runs under its own toolbars and hid
+       the bottom toolbar on a phone on its side -->
+  <div class="flex h-dvh flex-col overflow-hidden bg-paper-surround [--reader-top:64px] phonebar:[--reader-nav:calc(51px_+_max(0px,calc(env(safe-area-inset-bottom)_-_14px)))]">
     <ReadingReaderHeader
       :translation-on="translationOn"
       :page="currentPage"
@@ -754,7 +755,7 @@ useSeoMeta({
       :open="cardOpen"
       :verse-key="cardKey"
       :page="cardPage"
-      :study-enabled="studyEnabled && !isTabletWidth"
+      :study-enabled="studyEnabled && !isPane"
       @close="closeCard"
       @step="stepCard"
       @study="openStudy"

@@ -26,7 +26,7 @@ useFocusTrap(panel, open);
           role="dialog"
           aria-modal="true"
           aria-label="สารบัญซูเราะห์"
-          class="index-panel absolute inset-x-0 bottom-0 flex h-[80dvh] flex-col rounded-t-[20px] bg-paper-pill px-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(60,45,25,0.12)] md:inset-x-auto md:top-0 md:right-0 md:h-auto md:w-[308px] md:rounded-none md:rounded-l-[20px] md:pt-2 md:pb-3 md:shadow-[-8px_0_24px_rgba(60,45,25,0.12)]"
+          class="index-panel absolute inset-x-0 bottom-0 flex h-[80dvh] flex-col rounded-t-[20px] bg-paper-pill px-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(60,45,25,0.12)] md:inset-x-auto md:top-0 md:right-0 md:h-auto md:w-[calc(308px+env(safe-area-inset-right))] md:pr-[calc(0.75rem+env(safe-area-inset-right))] md:rounded-none md:rounded-l-[20px] md:pt-2 md:pb-3 md:shadow-[-8px_0_24px_rgba(60,45,25,0.12)]"
         >
           <div class="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-[#cdc6b8] md:hidden" aria-hidden="true" />
           <ReadingSurahIndex

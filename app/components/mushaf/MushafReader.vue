@@ -441,7 +441,7 @@ onUnmounted(() => {
         @word-click="emit('openTranslation', $event)"
       >
         <!-- The page runs under the bottom nav by a few pixels; the tail stops short so its notch shows -->
-        <ReadingPageRibbon :page="currentPage" side="left" mode="mushaf" tour class="bottom-2!" />
+        <ReadingPageRibbon :page="currentPage" side="left" mode="mushaf" tour inset="calc(var(--ribbon-w) * 0.7 + env(safe-area-inset-left))" class="bottom-2!" />
       </MushafPageView>
       <div aria-hidden="true" class="page-curve" :class="`page-curve--${spineSide}`" />
       <MushafPageEdge side="left" :disabled="!canNext" data-tour="edge" class="left-0 w-8" @turn="emit('edgeTurn', $event)" />
@@ -528,6 +528,9 @@ onUnmounted(() => {
   .mushaf-page-wrapper {
     min-height: auto;
     container-type: normal;
+    /* The page keeps clear of the notch on both sides (MushafPageView), so the default glyph sizes
+       (mushaf-scales.css) follow the width left between the insets, not the whole screen */
+    --safe-vw: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / 100);
   }
 }
 
@@ -535,7 +538,7 @@ onUnmounted(() => {
 .nav-overlay {
   position: fixed;
   bottom: calc(1.25rem + var(--reader-nav, 0px));
-  right: 1.25rem;
+  right: calc(1.25rem + env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   z-index: 20;

@@ -439,6 +439,13 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   }
 }
 
+/* A phone on its side: the paper runs under the notch, the lines keep clear of it */
+@media (orientation: landscape) and (height <= 500px) and (width < 1024px) {
+  .mushaf-page {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
+
 /* Pages 1-2 (few lines): vertically centered */
 .mushaf-page-content--centered {
   gap: 0;
