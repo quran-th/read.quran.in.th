@@ -1,3 +1,12 @@
+# [1.54.0](https://github.com/quran-th/read.quran.in.th/compare/v1.53.0...v1.54.0) (2026-12-12)
+
+### Features
+
+* **account:** handing the account to the home-screen app asks for the 4-digit code the app shows, so only the phone's owner can approve ([544ec64](https://github.com/quran-th/read.quran.in.th/commit/544ec64fa65e58c19b79093fdef146c2d63336ef))
+* **account:** sign in with Google or LINE through quran-auth, last-used first, and connect the other one from the library ([9d0f6df](https://github.com/quran-th/read.quran.in.th/commit/9d0f6df808463bc47aa622942fd4eb9d0f3e60aa))
+* **account:** the home-screen app points readers to the browser for connecting a second sign-in, and a failed connect says so ([1b2c211](https://github.com/quran-th/read.quran.in.th/commit/1b2c211c7dae723f9ff407e7571e7c5016e7fd47))
+* **mushaf:** four named tools on every screen; a tapped ayah opens its card with translation and tools, the library is a tab beside the surah list, and the tour walks the page first, then the bar left to right ([16fbba9](https://github.com/quran-th/read.quran.in.th/commit/16fbba9be293b44e2f821b46fdb0893451711d59))
+
 # [1.53.0](https://github.com/quran-th/read.quran.in.th/compare/v1.52.0...v1.53.0) (2026-12-12)
 
 ### Features
