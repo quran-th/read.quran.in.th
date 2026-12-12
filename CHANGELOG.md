@@ -1,3 +1,21 @@
+# [1.55.0](https://github.com/quran-th/read.quran.in.th/compare/v1.54.1...v1.55.0) (2026-12-12)
+
+### Bug Fixes
+
+* **account:** the code page shows which account is being handed to the app, with four clear boxes for the 4-digit code ([8e640c0](https://github.com/quran-th/read.quran.in.th/commit/8e640c0330b5355bf48cf266f25403a5fd380f1b))
+* **account:** the home-screen app no longer tells readers to open the browser to connect a second sign-in ([7d822ff](https://github.com/quran-th/read.quran.in.th/commit/7d822ff6769616d04a0f39f654f0941440bc52e0))
+* **account:** the last-used hint is shorter and reads as an accent line ([7468630](https://github.com/quran-th/read.quran.in.th/commit/7468630b4d60c578986c1d8ea71c4a2542f38088))
+* **account:** the sign-in toast uses the reader's own palette with an accent chip for success ([c8cbca8](https://github.com/quran-th/read.quran.in.th/commit/c8cbca83931dde0a222d5b05e3a843716769553b))
+* **header:** the library icon is the same dark ink as settings beside it, not the muted grey ([12663a7](https://github.com/quran-th/read.quran.in.th/commit/12663a708531e9f408421d9f80a1e0d12ff2bdaf))
+* **library:** the account card is one compact row with the provider marks, rows press without dividers, and the signed-out card explains what signing in keeps ([5e3d868](https://github.com/quran-th/read.quran.in.th/commit/5e3d868c4c4b396c3166de068ce449171d57d9c9))
+* **mushaf:** the phone bottom bar is slimmer and its labels sit over the top of the home-indicator space, so the page keeps 20px more height ([96f328c](https://github.com/quran-th/read.quran.in.th/commit/96f328cff679186af22587a4dead800cb5d6c9ac))
+* **recognize:** the voice sheet has a close button like the library's and explains why signing in is needed ([fba7803](https://github.com/quran-th/read.quran.in.th/commit/fba7803ab5e082072bb150617fe15c2bb7ad9be3))
+* **ui:** in dark mode the sheets sit one step above the page, with a stronger backdrop ([6f960a2](https://github.com/quran-th/read.quran.in.th/commit/6f960a26350a4a7e24d0cb1ba001888a56e988c9))
+
+### Features
+
+* **account:** the library card shows the reader's name and picture from the provider, kept on this device only ([7282cfc](https://github.com/quran-th/read.quran.in.th/commit/7282cfc7ea5d8fe8580e38bb571d93185b063ddc))
+
 ## [1.54.1](https://github.com/quran-th/read.quran.in.th/compare/v1.54.0...v1.54.1) (2026-12-12)
 
 ### Bug Fixes
