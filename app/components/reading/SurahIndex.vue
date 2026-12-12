@@ -14,7 +14,7 @@ import { useLibraryStore } from "~/stores/libraryStore";
 import { feature } from "~/composables/useTrack";
 
 const props = defineProps<{ currentSurah?: number }>();
-const emit = defineEmits<{ select: [surah: number]; close: []; navigate: [] }>();
+const emit = defineEmits<{ select: [surah: number]; navigate: [] }>();
 
 const quranStore = useQuranStore();
 const { surahs } = storeToRefs(quranStore);
@@ -66,17 +66,12 @@ watch(() => props.currentSurah, async () => {
 
 <template>
   <nav aria-label="สารบัญซูเราะห์" class="flex h-full flex-col text-ink">
-    <div class="flex h-11 shrink-0 items-center gap-1 pl-1">
-      <UiSegmented class="min-w-0 flex-1" size="sm" :options="tabs" :model-value="tab" aria-label="สารบัญหรือคลังของฉัน" id-prefix="index" @update:model-value="selectTab" />
-      <button
-        type="button"
-        aria-label="ปิดสารบัญ"
-        class="flex size-11 items-center justify-center rounded-lg text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
-        @click="emit('close')"
-      >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-      </button>
-    </div>
+    <UiSegmented class="mx-1 mt-1 mb-1 shrink-0" size="lg" :options="tabs" :model-value="tab" aria-label="สารบัญหรือคลังของฉัน" id-prefix="index" @update:model-value="selectTab">
+      <template #icon="{ option }">
+        <UiLibraryIcon v-if="option.value === 'library'" />
+        <svg v-else class="size-[1.05em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></svg>
+      </template>
+    </UiSegmented>
     <LibraryContent v-if="tab === 'library'" id="index-panel-library" role="tabpanel" aria-labelledby="index-tab-library" class="-mx-3 mt-1" @navigate="emit('navigate')" />
     <div v-show="tab === 'surahs'" id="index-panel-surahs" role="tabpanel" aria-labelledby="index-tab-surahs" class="flex min-h-0 flex-1 flex-col">
       <div v-if="recentBookmarks.length || recentReads.length" class="shrink-0 pb-2">

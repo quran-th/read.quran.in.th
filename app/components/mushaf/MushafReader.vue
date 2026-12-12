@@ -385,9 +385,10 @@ onUnmounted(() => {
           @turn="emit('edgeTurn', $event)"
         />
       </div>
-      <!-- Under the sheet, so the sheet uncovers it as it slides aside rather than the list showing through -->
+      <!-- Under the sheet, so the sheet uncovers it as it slides aside rather than the list showing through.
+           Clipped, not hidden: scrollIntoView can scroll a hidden box and push the tabs out of sight -->
       <div
-        class="absolute top-4 right-6 bottom-4 z-0 overflow-hidden pl-6"
+        class="absolute top-4 right-6 bottom-4 z-0 overflow-clip pl-6"
         :class="indexOpen ? '' : 'pointer-events-none'"
         :style="{ width: `${INDEX_WIDTH}px` }"
       >

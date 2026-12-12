@@ -247,8 +247,8 @@ onBeforeUnmount(() => {
           data-tour="index"
           aria-label="ซูเราะห์"
           :aria-pressed="indexOpen"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
-          :class="indexOpen && 'bg-surface-2'"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          :class="indexOpen ? 'bg-fg text-canvas' : 'text-fg hover:bg-surface-2'"
           @click="emit('toggle-index')"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>

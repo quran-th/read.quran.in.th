@@ -692,7 +692,6 @@ useSeoMeta({
             v-if="isSpread && indexOpen"
             :current-surah="position?.surah"
             @select="pickIndexSurah"
-            @close="indexOpen = false"
           />
         </Transition>
       </template>

@@ -6,6 +6,7 @@ import type { Verse } from '~/stores/quranStore'
 import { splitFootnoteMarkers } from '~/composables/usePageTranslations'
 import { useFootnotePopover } from '~/composables/useFootnotePopover'
 import { useHifzStore } from '~/stores/hifzStore'
+import { useQuranStore } from '~/stores/quranStore'
 
 interface Props {
   verses: Verse[]
@@ -18,6 +19,14 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { highlightKey: undefined, page: undefined })
 
 const hifz = useHifzStore()
+
+// A surah that starts on this page gets its name above its first ayah, so the change of surah shows in the list
+const quranStore = useQuranStore()
+const { surahs } = storeToRefs(quranStore)
+const surah = (n: number) => surahs.value.find(s => s.id === n)
+onMounted(() => {
+  if (!surahs.value.length) quranStore.fetchSurahs()
+})
 function verseBlock(verse: Verse) {
   if (!hifz.isHifzColorEnabled || !props.page) return null
   return hifz.blockFor(props.page, `${verse.surahNumber}:${verse.verseNumber}`)
@@ -224,9 +233,18 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
 </script>
 
 <template>
+  <template v-for="verse in verses" :key="`${verse.surahNumber}:${verse.verseNumber}`">
+  <div
+    v-if="verse.verseNumber === 1 && surah(verse.surahNumber)"
+    :class="verses[0] === verse ? 'pt-1 pb-2' : 'pt-6 pb-2'"
+  >
+    <h3 class="font-sans leading-[1.45] font-semibold text-balance text-ink" :class="size === 'sheet' ? 'text-[17px]' : 'text-[15px] @min-[340px]:text-[17px]'">
+      {{ surah(verse.surahNumber)!.name_thai }}
+      <span v-if="surah(verse.surahNumber)!.name_meaning_thai" class="font-normal text-ink-muted">({{ surah(verse.surahNumber)!.name_meaning_thai }})</span>
+    </h3>
+    <p class="mt-1 font-sans text-xs leading-normal tabular-nums text-ink-muted">ซูเราะห์ที่ {{ verse.surahNumber }} · {{ surah(verse.surahNumber)!.verses_count }} อายะห์</p>
+  </div>
   <p
-    v-for="verse in verses"
-    :key="`${verse.surahNumber}:${verse.verseNumber}`"
     :data-verse-key="`${verse.surahNumber}:${verse.verseNumber}`"
     class="relative -mx-2 mb-1.5 rounded-lg px-2 py-1 font-reading text-ink-soft transition-colors"
     :class="[
@@ -266,6 +284,7 @@ watch(() => current.value?.trigger.isConnected, (connected) => {
       <ThaiText v-else :text="part.value" />
     </template>
   </p>
+  </template>
 
   <Teleport v-if="current" :to="teleportTarget">
     <div
