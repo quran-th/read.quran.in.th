@@ -110,7 +110,7 @@ const reportVerse = computed(() => ({
           </p>
         </div>
         <template v-if="translation">
-          <p class="font-reading text-[length:var(--thai-size,17px)] leading-[1.7] text-fg-2">
+          <p class="font-reading text-[length:var(--thai-size,16px)] leading-[1.7] text-fg-2">
             <template v-for="(part, index) in translationText" :key="index">
               <sup v-if="part.type === 'footnote'" class="px-0.5 text-[11px] font-bold text-accent">{{ part.value }}</sup>
               <ThaiText v-else :text="part.value" />
@@ -118,7 +118,7 @@ const reportVerse = computed(() => ({
           </p>
           <ol
             v-if="translation.footnotes.length"
-            class="flex flex-col gap-1 font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
+            class="flex flex-col gap-1 font-reading text-[length:calc(var(--thai-size,16px)*0.82)] leading-[1.7] text-fg-muted"
           >
             <li v-for="fn in translation.footnotes" :key="fn.number">
               <span class="font-semibold text-accent">{{ fn.number }}.</span> <ThaiText :text="fn.text" />

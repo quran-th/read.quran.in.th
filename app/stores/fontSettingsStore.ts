@@ -39,7 +39,7 @@ export const useFontSettingsStore = defineStore('fontSettings', () => {
 
   // State
   const quranFont = ref<QuranFont>(cookie.value?.quranFont ?? QuranFont.MadaniV2)
-  const fontScale = ref(cookie.value?.fontScale ?? 3) // 1-10 range, 3 = default
+  const fontScale = ref(cookie.value?.fontScale ?? 2) // 1-10 range, 2 = default
 
   // ISR-cached pages hydrate with the font they were rendered with, and settings saved
   // before the cookie only exist in localStorage, so the reader's own setting is
@@ -49,7 +49,7 @@ export const useFontSettingsStore = defineStore('fontSettings', () => {
       const legacy = cookie.value ? null : loadLegacyStorage()
       const own = cookie.value ?? legacy
       quranFont.value = own?.quranFont ?? QuranFont.MadaniV2
-      fontScale.value = own?.fontScale ?? 3
+      fontScale.value = own?.fontScale ?? 2
       if (legacy) {
         persist()
         localStorage.removeItem(STORAGE_KEY)

@@ -57,7 +57,7 @@ const rangeLabel = computed(() => {
       >
         คำอธิบายรวม อายะห์ {{ rangeLabel }}
       </span>
-      <p class="font-reading text-[length:var(--thai-size,17px)] leading-[1.75] text-fg">
+      <p class="font-reading text-[length:var(--thai-size,16px)] leading-[1.75] text-fg">
         <template v-for="(part, index) in parts" :key="index">
           <sup v-if="part.type === 'footnote'" class="px-0.5 text-[11px] font-bold text-accent">{{ part.value }}</sup>
           <ThaiText v-else :text="part.value" />
@@ -65,7 +65,7 @@ const rangeLabel = computed(() => {
       </p>
       <ol
         v-if="tafsir.footnotes.length"
-        class="flex flex-col gap-1 font-reading text-[length:calc(var(--thai-size,17px)*0.82)] leading-[1.7] text-fg-muted"
+        class="flex flex-col gap-1 font-reading text-[length:calc(var(--thai-size,16px)*0.82)] leading-[1.7] text-fg-muted"
       >
         <li v-for="fn in tafsir.footnotes" :key="fn.number">
           <span class="font-semibold text-accent">{{ fn.number }}.</span> <ThaiText :text="fn.text" />
