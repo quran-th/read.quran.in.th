@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { useHifzStore } from '~/stores/hifzStore'
 import { useHifzGuideStore } from '~/stores/hifzGuideStore'
 import { useMushafStore } from '~/stores/mushafStore'
@@ -24,8 +24,6 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
   let ownFocus: Set<string> | null = null
   // The last blocks listened to, so coming back to the same pages opens with them picked
   let lastPick: { pages: string, lo: number, hi: number } | null = null
-  // A range that played its last round, so play on the player brings its highlight back
-  let ended: { range: LoopRange, ids: string[] } | null = null
 
   // Blocks of the pages on screen in reading order (the spread lists its right page first)
   const flat = computed(() =>
@@ -49,7 +47,8 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
 
   // The guide also writes focusBlocks, so only a highlight this store set is taken back
   function clearFocus() {
-    if (ownFocus && hifz.focusBlocks === ownFocus) hifz.focusBlocks = null
+    // The store hands back a reactive proxy of the set, so the raw set is what compares
+    if (ownFocus && hifz.focusBlocks && toRaw(hifz.focusBlocks) === ownFocus) hifz.focusBlocks = null
     ownFocus = null
   }
 
@@ -71,7 +70,6 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
   }
 
   function cancel() {
-    ended = null
     exitPick()
     stopFollowing()
   }
@@ -116,7 +114,6 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
     if (!picked) return
     const ids = flat.value.slice(span.value!.lo, span.value!.hi + 1).map(b => b.id)
     lastPick = { pages: pages.value.join(','), lo: span.value!.lo, hi: span.value!.hi }
-    ended = null
     recitation.playRange(picked, recitation.rangeCount)
     exitPick()
     const loop = recitation.loopRange
@@ -133,19 +130,16 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
   watch(() => [recitation.loopMode, recitation.loopRange] as const, ([mode, loop]) => {
     if (following && (mode !== 'range' || loop?.start !== following.start || loop.end !== following.end)) stopFollowing()
   })
-  // A range played to its last round frees the page: the dim goes, and the next pick starts
-  // empty so one tap moves on to new blocks and two taps grow the set
-  watch(() => recitation.rangeEnded, (done) => {
-    if (!done || !following || !ownFocus) return
-    ended = { range: following, ids: [...ownFocus] }
-    lastPick = null
-    stopFollowing()
-  })
   watch(() => guide.active, (on) => {
     if (on) cancel()
   })
-  watch(() => hifz.test, (test) => {
-    if (test && following) stopFollowing()
+  // The recall test keeps the blocks lit; once it moves past them (see hifz.tapAyah) or anything
+  // else takes the highlight, the span is no longer followed
+  watch(() => hifz.focusBlocks, (focus) => {
+    if (following && (!focus || toRaw(focus) !== ownFocus)) {
+      following = null
+      ownFocus = null
+    }
   })
   watch(() => hifz.isHifzColorEnabled, (on) => {
     if (!on) cancel()
@@ -153,17 +147,7 @@ export const useHifzListenStore = defineStore('hifzListen', () => {
   watch(() => mushafStore.currentPage, cancel)
   // Audio started from anywhere else (the player's replay, a verse tap) ends the picking too
   watch(() => recitation.status, (status) => {
-    if (status !== 'loading' && status !== 'playing') return
-    const loop = recitation.loopRange
-    const replay = ended && recitation.loopMode === 'range' && loop?.start === ended.range.start && loop.end === ended.range.end
-      ? ended
-      : null
-    if (active.value) cancel()
-    if (replay) {
-      ended = null
-      following = replay.range
-      setFocus(replay.ids)
-    }
+    if (active.value && (status === 'loading' || status === 'playing')) cancel()
   })
 
   const pageCount = computed(() => pages.value.length)
