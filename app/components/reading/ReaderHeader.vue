@@ -16,7 +16,7 @@ interface Props {
   hifzOn?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   pageEnd: undefined,
   surahName: undefined,
   juz: undefined,
@@ -40,7 +40,7 @@ const router = useRouter();
 const { openSearch } = useSearchOverlay();
 
 // RecitationPlayerBar opens and folds the player; the listen button shows it while audio is on
-const { status: recitationStatus } = storeToRefs(useRecitationStore());
+const { status: recitationStatus, rangeEnded } = storeToRefs(useRecitationStore());
 const playerOpen = useState("header-player-open", () => false);
 const playerActive = computed(() => recitationStatus.value !== "idle");
 // A mouse resting on the chip or the player holds it open; a touch would open and toggle it shut in one tap
@@ -57,6 +57,14 @@ function hoverPlayer(e: PointerEvent, on: boolean) {
 }
 // The click that follows a hover-open should not shut what the reader just saw appear
 function togglePlayer() {
+  // In memorising, a finished repeat goes back to the block card, the last pick still chosen
+  if (props.hifzOn && rangeEnded.value) {
+    playerOpen.value = false;
+    playerHover.value = false;
+    openedByHover = false;
+    emit("listen");
+    return;
+  }
   if (openedByHover) openedByHover = false;
   else playerOpen.value = !playerOpen.value;
 }
@@ -255,11 +263,12 @@ onBeforeUnmount(() => {
             data-tour="listen"
             aria-label="ตัวเล่นเสียงอ่าน"
             :aria-expanded="playerOpen"
-            class="flex h-11 items-center gap-2 rounded-full bg-night pr-3.5 pl-3 text-white shadow-[0_6px_18px_rgba(17,20,24,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="flex h-11 items-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            :class="recitationStatus === 'playing' ? 'bg-night pr-3.5 pl-3 text-white shadow-[0_6px_18px_rgba(17,20,24,0.18)]' : 'w-11 justify-center text-fg hover:bg-surface-2'"
             @click="togglePlayer"
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
-            <PlayerEqualizer :playing="recitationStatus === 'playing'" />
+            <PlayerEqualizer v-if="recitationStatus === 'playing'" playing />
           </button>
           <button
             v-else
@@ -346,11 +355,12 @@ onBeforeUnmount(() => {
           data-tour="listen"
           aria-label="ตัวเล่นเสียงอ่าน"
           :aria-expanded="playerOpen"
-          class="flex h-11 items-center gap-2 rounded-full bg-night pr-3.5 pl-3 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="flex h-11 items-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          :class="recitationStatus === 'playing' ? 'bg-night pr-3.5 pl-3 text-white' : 'w-11 justify-center text-fg'"
           @click="togglePlayer"
         >
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" /><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
-          <PlayerEqualizer :playing="recitationStatus === 'playing'" />
+          <PlayerEqualizer v-if="recitationStatus === 'playing'" playing />
         </button>
         <button
           v-else

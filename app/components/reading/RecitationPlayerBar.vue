@@ -236,6 +236,25 @@ watch(
   },
 );
 
+// A tap anywhere outside the open player folds it back into its chip at once. The chip itself is left
+// to its own toggle, or the two would cancel out
+function onOutsidePeek(e: PointerEvent) {
+  const target = e.target as Element | null;
+  if (!target || wrapperRef.value?.contains(target) || target.closest('[aria-label="ตัวเล่นเสียงอ่าน"]')) return;
+  settingsOpen.value = false;
+  peekOpen.value = false;
+}
+
+watch(
+  () => inHeader.value && peekOpen.value,
+  (open, _, onCleanup) => {
+    if (!open || !import.meta.client) return;
+    document.addEventListener("pointerdown", onOutsidePeek, true);
+    onCleanup(() => document.removeEventListener("pointerdown", onOutsidePeek, true));
+  },
+  { immediate: true },
+);
+
 function onFocusOut(e: FocusEvent) {
   focusInside.value = (e.currentTarget as HTMLElement).contains(e.relatedTarget as Node);
 }
