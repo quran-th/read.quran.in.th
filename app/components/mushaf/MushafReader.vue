@@ -35,6 +35,8 @@ interface Props {
   /** Whether a page-edge click can turn on or back; the page knows, since the book layer has its own limits */
   canNext?: boolean
   canPrev?: boolean
+  /** The ayah open in the page's ayah card, highlighted on the page like a tapped verse */
+  selectedVerse?: string | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -47,6 +49,7 @@ const props = withDefaults(defineProps<Props>(), {
   indexOpen: false,
   canNext: true,
   canPrev: true,
+  selectedVerse: null,
 })
 
 const emit = defineEmits<{ openTranslation: [verseKey: string]; edgeTurn: [direction: 'next' | 'prev'] }>()
@@ -75,7 +78,7 @@ function focusVerse(key: string) {
 watch([currentPage, columnVisible, () => props.layerHidden, () => hifz.test], () => {
   focusedVerse.value = null
 })
-provide(SELECTED_VERSE_KEY, computed(() => focusedVerse.value?.key ?? null))
+provide(SELECTED_VERSE_KEY, computed(() => props.selectedVerse ?? focusedVerse.value?.key ?? null))
 const fontSettings = useFontSettingsStore()
 
 // Each layer keeps one width, so a mode switch only resizes the paper and
@@ -164,7 +167,7 @@ const edgeWidth = computed(() => {
 const paneSide = computed(() => (currentPage.value % 2 === 1 ? 'right' : 'left'))
 const spineSide = computed(() => (paneSide.value === 'right' ? 'left' : 'right'))
 
-// Without its pane a tablet page has no column to highlight, so a tap opens the sheet as on phones
+// Without its pane a tablet page has no column to highlight, so a tap opens the ayah card as on phones
 function paneWordClick(key: string) {
   if (props.paneTranslation) focusVerse(key)
   else emit('openTranslation', key)
@@ -398,7 +401,7 @@ onUnmounted(() => {
       <MushafPageEdge side="right" :disabled="!canPrev" class="inset-y-0 right-0 w-9" @turn="emit('edgeTurn', $event)" />
     </div>
 
-    <!-- Phones: single page on full-bleed paper; tapping an ayah opens its translation -->
+    <!-- Phones: single page on full-bleed paper; tapping an ayah opens its card -->
     <div
       v-else
       ref="pageEl"

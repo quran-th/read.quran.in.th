@@ -36,11 +36,32 @@ const bookmarkStep: TourStep = {
   body: 'แตะที่คั่นมุมบนของหน้าเพื่อคั่นหน้านั้นไว้ แล้วกลับมาอ่านต่อได้จากคลังของฉัน',
 }
 
-const libraryStep: TourStep = {
-  since: '1.46.0',
-  target: 'library',
-  title: 'คลังของฉัน',
-  body: 'รวมที่คั่นหน้า รายการที่อ่านล่าสุด และหน้าที่กำลังท่องจำไว้ในที่เดียว เก็บไว้ในอุปกรณ์นี้',
+const indexStep: TourStep = {
+  since: '1.52.0',
+  target: 'index',
+  title: 'ซูเราะห์และคลังของฉัน',
+  body: 'แตะซูเราะห์เพื่อข้ามไปยังซูเราะห์ใดก็ได้จากรายชื่อทั้ง 114 ซูเราะห์ สามารถเปิดแท็บคลังของฉันเพื่อดูที่คั่นหน้า รายการที่อ่านล่าสุด และหน้าที่กำลังท่องจำได้',
+}
+
+// Without a translation column beside the page, a tap opens the ayah card
+const ayahCardStep: TourStep = {
+  since: '1.52.0',
+  target: 'page',
+  title: 'แตะอายะห์เพื่ออ่านคำแปล',
+  body: 'แตะคำใดก็ได้บนหน้ามุศฮัฟเพื่อเปิดคำแปลของอายะห์นั้นจากด้านล่าง สามารถฟังเสียงอ่าน คั่น แชร์ หรือเลื่อนไปอายะห์ก่อนหน้าและถัดไปได้จากการ์ดนี้',
+}
+
+const settingsStep: TourStep = {
+  since: '1.32.0',
+  target: 'settings',
+  title: 'ตั้งค่าการอ่าน',
+  body: 'ปรับการอ่านให้เหมาะกับคุณได้ที่นี่',
+  points: [
+    { title: 'คำแปล', body: 'เลือกฉบับแปลภาษาไทยที่ต้องการอ่าน' },
+    { title: 'รูปแบบตัวอักษร', body: 'เลือกอักษรอาหรับแบบอุษมานีย์ มะญีด หรือตัจวีด' },
+    { title: 'ขนาดอักษร', body: 'ปรับขนาดตัวอักษรให้อ่านสบายตา' },
+    { title: 'ดูวิธีใช้งานอีกครั้ง', body: 'เปิดคำแนะนำชุดนี้ได้ทุกเมื่อ' },
+  ],
 }
 
 const STORAGE_PREFIX = 'reader-tour-seen:'
@@ -74,8 +95,8 @@ function seenTourVersion(layout: ReaderLayout): string | null {
 }
 
 /**
- * Header button steps follow the buttons on screen, left to right, so the tour walks along the
- * bar whatever the layout puts where. Steps about the page keep their place in the list.
+ * The page and what sits on it come first, in the order authored; then the bar's buttons, left to right as
+ * this layout places them (the phone's bottom bar, a tablet's or desktop's top bar), so the tour never jumps back.
  */
 export function orderByScreen(steps: TourStep[]): TourStep[] {
   const left = (step: TourStep) => {
@@ -83,11 +104,10 @@ export function orderByScreen(steps: TourStep[]): TourStep[] {
       .find(e => e.getClientRects().length > 0)
     return el ? el.getBoundingClientRect().left : null
   }
-  const slots = steps.map((step, i) => ({ step, i, x: left(step) })).filter(s => s.x !== null)
-  const sorted = [...slots].sort((a, b) => a.x! - b.x! || a.i - b.i)
-  const out = [...steps]
-  slots.forEach((slot, n) => { out[slot.i] = sorted[n]!.step })
-  return out
+  const placed = steps.map((step, i) => ({ step, i, x: left(step) }))
+  const page = placed.filter(s => s.x === null).map(s => s.step)
+  const bar = placed.filter(s => s.x !== null).sort((a, b) => a.x! - b.x! || a.i - b.i).map(s => s.step)
+  return [...page, ...bar]
 }
 
 /** The steps a reader hasn't seen yet: all of them on a first visit, then only newer releases' */
@@ -118,22 +138,21 @@ export function markReaderTourSeen(layout: ReaderLayout, steps: TourStep[]) {
 
 /**
  * Each layout shows different controls, so each gets its own tour, seen once.
- * `verseTapWorks` is false when no translation column is on screen to highlight.
+ * `verseTapWorks` is false when no translation column is on screen to highlight; a tap then opens the ayah card.
  * `mouse` swaps swiping for clicking the page edge, which only exists for a mouse or trackpad.
  */
 export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mouse: boolean): TourStep[] {
   if (layout === 'phone') {
     return [
-      { since: '1.32.0', target: 'page', title: 'แตะอายะห์เพื่ออ่านคำแปล', body: 'แตะคำใดก็ได้บนหน้ามุศฮัฟ คำแปลของอายะห์นั้นจะเปิดขึ้นจากด้านล่าง' },
+      ayahCardStep,
       mouse
         ? { since: '1.32.0', target: 'edge', title: 'พลิกหน้า', body: 'คลิกขอบซ้ายของหน้าหรือกดปุ่ม ← เพื่อไปหน้าถัดไป และคลิกขอบขวาหรือกดปุ่ม → เพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ' }
         : { since: '1.32.0', target: 'page', gesture: 'swipe', title: 'ปัดเพื่อพลิกหน้า', body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ' },
-      { since: '1.45.0', target: 'translation', title: 'คำแปลทั้งหน้า', body: 'แตะไอคอนลูกโลกเพื่อเปิดคำแปลของทุกอายะห์ในหน้านี้ได้ในครั้งเดียว' },
-      { since: '1.45.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้' },
-      { since: '1.45.0', target: 'menu', title: 'เมนูเพิ่มเติม', body: 'แจ้งคำแปลที่ผิดพลาด และตั้งค่าฉบับแปลกับขนาดตัวอักษร' },
-      hifzStep,
       bookmarkStep,
-      libraryStep,
+      indexStep,
+      hifzStep,
+      { since: '1.45.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้' },
+      settingsStep,
     ]
   }
 
@@ -159,36 +178,23 @@ export function readerTourSteps(layout: ReaderLayout, verseTapWorks: boolean, mo
           title: 'ปัดเพื่อพลิกหน้า',
           body: 'ปัดไปทางขวาเพื่อไปหน้าถัดไป และปัดไปทางซ้ายเพื่อย้อนกลับ ตามทิศการอ่านของมุศฮัฟ',
         },
-    hifzStep,
     bookmarkStep,
-    libraryStep,
-    { since: '1.32.0', target: 'report', title: 'แจ้งข้อผิดพลาด', body: 'พบคำแปลที่ผิดหรือพิมพ์ผิด แจ้งเราได้ที่นี่ เพื่อช่วยกันปรับปรุงคำแปล' },
+    hifzStep,
     { since: '1.32.0', target: 'listen', title: 'ฟังเสียงอ่าน', body: 'ฟังการอ่านอัลกุรอาน เริ่มจากอายะห์แรกของหน้านี้ เปิดเสียงคำแปลภาษาไทยเพิ่มได้ที่แถบเครื่องเล่น' },
-    {
-      since: '1.32.0',
-      target: 'settings',
-      title: 'ตั้งค่าการอ่าน',
-      body: 'ปรับการอ่านให้เหมาะกับคุณได้ที่นี่',
-      points: [
-        { title: 'คำแปล', body: 'เลือกฉบับแปลภาษาไทยที่ต้องการอ่าน' },
-        { title: 'รูปแบบตัวอักษร', body: 'เลือกอักษรอาหรับแบบอุษมานีย์ มะญีด หรือตัจวีด' },
-        { title: 'ขนาดอักษร', body: 'ปรับขนาดตัวอักษรให้อ่านสบายตา' },
-        { title: 'ดูวิธีใช้งานอีกครั้ง', body: 'เปิดคำแนะนำชุดนี้ได้ทุกเมื่อ' },
-      ],
-    },
+    settingsStep,
+    indexStep,
   ]
 
   if (layout === 'pane') {
     return [
-      { since: '1.32.0', target: 'translation', title: 'เปิด–ปิดคำแปล', body: 'หน้ามุศฮัฟแสดงเต็มจอ เปิดคอลัมน์คำแปลไว้ข้างหน้าได้เมื่อต้องการ หรือแตะอายะห์เพื่ออ่านคำแปลจากด้านล่าง' },
-      ...(verseTapWorks ? [verseTap] : []),
+      verseTapWorks ? verseTap : ayahCardStep,
       ...common,
+      { since: '1.32.0', target: 'translation', title: 'เปิด–ปิดคำแปล', body: 'หน้ามุศฮัฟแสดงเต็มจอ เปิดคอลัมน์คำแปลไว้ข้างหน้าได้เมื่อต้องการ หรือแตะอายะห์เพื่ออ่านคำแปลจากด้านล่าง' },
     ]
   }
 
   return [
     ...(verseTapWorks ? [verseTap] : []),
     ...common,
-    { since: '1.32.0', target: 'index', title: 'สารบัญ', body: 'ข้ามไปยังซูเราะห์ใดก็ได้จากรายชื่อทั้ง 114 ซูเราะห์' },
   ]
 }

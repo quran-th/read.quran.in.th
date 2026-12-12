@@ -3,7 +3,7 @@
  * Mushaf page — /page/:pageNumber, and the bilingual book (?mode=book&ayah=S:V in the URL while it shows)
  * Full-width layout with a reader header. Wide landscape screens show a two-page
  * spread that is either the Mushaf or the book, as the translation source decides;
- * narrower screens show one Mushaf page and open the translation in a bottom sheet on demand.
+ * narrower screens show one Mushaf page, and tapping an ayah opens its card from the bottom.
  */
 import { storeToRefs } from "pinia";
 import { closeOverlay, feature, screen, trackMode } from "~/composables/useTrack";
@@ -124,6 +124,67 @@ function closeSheet() {
   sheetOpen.value = false;
 }
 
+// The ayah card a tap opens where no translation column is beside the page
+const cardOpen = ref(false);
+const cardKey = ref<string | null>(null);
+const cardPage = ref(1);
+let cardToken = 0;
+
+function openCard(verseKey: string) {
+  cardToken++;
+  cardKey.value = verseKey;
+  cardPage.value = currentPage.value;
+  cardOpen.value = true;
+}
+
+function closeCard() {
+  cardToken++;
+  cardOpen.value = false;
+}
+
+function neighbourVerse(at: VersePosition, direction: "prev" | "next"): VersePosition | null {
+  const versesIn = (surah: number) => quranStore.surahs.find(s => s.id === surah)?.verses_count;
+  if (direction === "next") {
+    const count = versesIn(at.surah);
+    if (!count) return null;
+    if (at.verse < count) return { surah: at.surah, verse: at.verse + 1 };
+    return at.surah < 114 ? { surah: at.surah + 1, verse: 1 } : null;
+  }
+  if (at.verse > 1) return { surah: at.surah, verse: at.verse - 1 };
+  const count = at.surah > 1 ? versesIn(at.surah - 1) : undefined;
+  return count ? { surah: at.surah - 1, verse: count } : null;
+}
+
+// ‹ › run on across surahs; an ayah on another page turns the reader there, and the card stays open
+async function stepCard(direction: "prev" | "next") {
+  const at = parseVerseKey(cardKey.value);
+  const next = at && neighbourVerse(at, direction);
+  if (!next) return;
+  const key = `${next.surah}:${next.verse}`;
+  const token = ++cardToken;
+  const page = await mushafStore.getVersePage(key);
+  if (token !== cardToken || !page) return;
+  if (page !== currentPage.value) mushafStore.loadWindow(page);
+  cardKey.value = key;
+  cardPage.value = page;
+}
+
+// Study layers ship behind runtimeConfig.public.studyMode until their content is approved
+const studyEnabled = computed(() => useRuntimeConfig().public.studyMode === true);
+// `S:A` of the ayah open in the phone study sheet
+const studyKey = useState<string | null>("study-key", () => null);
+const studySheetOwnsEntry = useState("study-sheet-owns-entry", () => false);
+
+function openStudy(verseKey: string) {
+  closeCard();
+  studyKey.value = verseKey;
+}
+
+function openPageTranslation(verseKey: string) {
+  closeCard();
+  openSheet(verseKey);
+}
+
 // A portrait tablet opens on the full-width page; the pane is opened per visit, so the spread's saved setting is never touched
 const paneTranslation = ref(false);
 
@@ -136,17 +197,11 @@ function handleToggleTranslation() {
     paneTranslation.value = !paneTranslation.value;
     if (paneTranslation.value) feature("page_translation");
   }
-  else if (sheetOpen.value) {
-    closeSheet();
-  }
-  else {
-    openSheet();
-  }
 }
 
 const translationOn = computed(() => {
   if (isSpread.value) return showPageTranslation.value;
-  return isPane.value ? paneTranslation.value : sheetOpen.value;
+  return isPane.value && paneTranslation.value;
 });
 
 const showSettings = ref(false);
@@ -164,17 +219,11 @@ const reportSurah = ref(1);
 const reportCategories = ref<string[]>([]);
 const { footnotePopoverOpen } = useFootnotePopover();
 const tourSteps = ref<TourStep[] | null>(null);
-const libraryOpen = ref(false);
 
 watch(showSettings, (open) => {
   if (!open) return closeOverlay();
   feature("settings");
   screen("settings");
-});
-watch(libraryOpen, (open) => {
-  if (!open) return closeOverlay();
-  feature("library");
-  screen("library");
 });
 watch(hifzOpen, (open) => {
   if (open) feature("hifz");
@@ -200,7 +249,7 @@ const gotoMounted = ref(false);
 watch(gotoOpen, (open) => {
   if (open) gotoMounted.value = true;
 });
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || libraryOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -339,7 +388,7 @@ function turn(direction: "next" | "prev") {
 }
 
 function handleEdgeTurn(direction: "next" | "prev") {
-  if (modalOpen.value || sheetOpen.value || indexOverlayOpen.value) return;
+  if (modalOpen.value || sheetOpen.value || cardOpen.value || indexOverlayOpen.value) return;
   turn(direction);
 }
 
@@ -409,6 +458,9 @@ const pageLoopRange = computed(() => {
 
 // The player bar only lives on the readers and the browse pages; anywhere else the recitation stops
 onBeforeRouteLeave((to) => {
+  // Disowned first, so clearing the key doesn't step history back mid-navigation
+  studySheetOwnsEntry.value = false;
+  studyKey.value = null;
   // Ends a guide left mid-way, so the player gets back its saved loop and repeat
   if (hifzGuide.active) hifzGuide.end();
   if (to.meta.bottomNav || to.name === "id-ayah" || to.name === "page-pageNumber") return;
@@ -423,26 +475,6 @@ function handleListen() {
   }
   if (!position.value) return;
   recitation.playVerse(position.value.surah, position.value.verse);
-}
-
-async function handleReport() {
-  const at = position.value;
-  if (!at) return;
-  try {
-    const res = await $fetch<{ success: boolean; data: { verses: Verse[] } }>("/api/verses/by-keys", {
-      method: "POST",
-      body: { keys: [`${at.surah}:${at.verse}`], sourceId: selectedSourceId.value },
-    });
-    const verse = res.success ? res.data.verses[0] : undefined;
-    if (!verse) return;
-    reportVerse.value = verse;
-    reportSurah.value = at.surah;
-    reportCategories.value = [];
-    showReport.value = true;
-  }
-  catch (e) {
-    console.error("Failed to load verse for report:", e);
-  }
 }
 
 // ── Reader tour: every step on a first visit, then each release's new steps ──
@@ -468,9 +500,7 @@ function startTour(everything = false) {
   const steps = everything ? tourAllSteps : unseenTourSteps(tourLayout, tourAllSteps);
   if (steps.length === 0) return;
   tourIsUpdate.value = !everything && hasSeenAnyReaderTour(tourLayout);
-  // The index step is authored last and stays last, whatever ☰'s place in the header
-  const index = steps.filter(step => step.target === "index");
-  tourSteps.value = [...orderByScreen(steps.filter(step => step.target !== "index")), ...index];
+  tourSteps.value = orderByScreen(steps);
 }
 
 function finishTour() {
@@ -485,7 +515,7 @@ function replayTour() {
 
 // Waits for a drawn page with nothing else open; a short pause lets the sheet settle
 watch(
-  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, sheetOpen, indexOpen, () => hifzGuide.active],
+  [layoutKnown, layout, mode, () => isFontLoaded(currentPage.value), modalOpen, () => sheetOpen.value || cardOpen.value, indexOpen, () => hifzGuide.active],
   ([known, current, currentMode, fontReady, blocked, sheet, index]) => {
     clearTimeout(tourTimer);
     if (!known || currentMode !== "mushaf" || !fontReady || blocked || sheet || index || hifzGuide.active) return;
@@ -582,11 +612,15 @@ watch(
 // Update URL when page, verse or mode changes via keyboard/click
 watch([currentPage, position, mode], syncUrl);
 
-watch(isPane, closeSheet);
+watch(isPane, () => {
+  closeSheet();
+  closeCard();
+});
 
 watch(isSpread, (spread) => {
   // An open index stays open across a rotation: it moves between the spread's aside and the overlay
   closeSheet();
+  closeCard();
   mushafStore.spreadMode = spread;
   mushafStore.loadWindow(currentPage.value);
 });
@@ -619,11 +653,9 @@ useSeoMeta({
       :hifz-on="hifz.isHifzColorEnabled"
       @toggle-translation="handleToggleTranslation"
       @listen="handleListen"
-      @report="handleReport"
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
       @hifz="openHifz"
-      @library="libraryOpen = true"
       @goto="gotoOpen = true"
     />
 
@@ -634,11 +666,12 @@ useSeoMeta({
       :pane="isPane"
       :pane-translation="paneTranslation"
       :layer-hidden="mode === 'book'"
-      :nav-locked="mode === 'book' || sheetOpen || modalOpen || indexOverlayOpen"
+      :nav-locked="mode === 'book' || sheetOpen || cardOpen || modalOpen || indexOverlayOpen"
       :index-open="isSpread && indexOpen"
       :can-next="hasNext"
       :can-prev="hasPrev"
-      @open-translation="openSheet"
+      :selected-verse="cardOpen ? cardKey : null"
+      @open-translation="openCard"
       @edge-turn="handleEdgeTurn"
     >
       <template #aside>
@@ -693,7 +726,6 @@ useSeoMeta({
       @close="indexOpen = false"
     />
     <MushafHifzSheet :open="hifzOpen" :pages="hifzPages" @close="hifzOpen = false" />
-    <ReadingLibraryPanel :open="libraryOpen" @close="libraryOpen = false" />
     <ClientOnly>
       <MushafHifzGuidePanel v-if="mode === 'mushaf'" />
       <MushafHifzListenPanel v-if="mode === 'mushaf'" />
@@ -712,6 +744,17 @@ useSeoMeta({
       :tour-replay="mode === 'mushaf'"
       @replay-tour="replayTour"
     />
+    <MushafAyahCard
+      :open="cardOpen"
+      :verse-key="cardKey"
+      :page="cardPage"
+      :study-enabled="studyEnabled && !isPane"
+      @close="closeCard"
+      @step="stepCard"
+      @study="openStudy"
+      @page-translation="openPageTranslation"
+    />
+    <LazyStudySheet v-if="studyEnabled" />
     <ReportModal
       v-if="reportVerse"
       v-model:visible="showReport"
