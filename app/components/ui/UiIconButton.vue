@@ -13,7 +13,7 @@ if (import.meta.dev && !props.ariaLabel) console.warn("UiIconButton: aria-label 
     :href="href"
     :type="to || href ? undefined : 'button'"
     :aria-label="ariaLabel"
-    class="inline-flex size-11 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+    class="inline-flex size-11 items-center justify-center rounded-full text-fg-muted transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-[0.92] active:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
   >
     <slot />
   </component>

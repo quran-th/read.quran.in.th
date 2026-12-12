@@ -24,7 +24,7 @@ import { MUSHAF_LOCKED_FONT } from "~/composables/useQuranFont";
 import { getQcfFontVersion } from "~/types/quran";
 import { juzOfPage } from "~/utils/juz";
 import { flipPage } from "~/composables/usePageFlip";
-import { usePaneMode, useSpreadMode } from "~/composables/useSpreadMode";
+import { usePaneMode, useShortLandscape, useSpreadMode } from "~/composables/useSpreadMode";
 import { useFootnotePopover } from "~/composables/useFootnotePopover";
 import { hasSeenAnyReaderTour, markReaderTourSeen, orderByScreen, readerTourSteps, unseenTourSteps } from "~/composables/useReaderTour";
 import type { ReaderLayout, TourStep } from "~/composables/useReaderTour";
@@ -58,7 +58,10 @@ function resetUiTimer() {
 }
 
 const isSpread = useSpreadMode();
-const isPane = usePaneMode();
+const isTabletWidth = usePaneMode();
+const isShortLandscape = useShortLandscape();
+// A phone on its side keeps the tablet top bar, but its page reads as on a phone: full width, scrolling
+const isPane = computed(() => isTabletWidth.value && !isShortLandscape.value);
 
 // Start on the URL's page so the first paint (SSR included) already names it, not page 1
 const initialPage = Math.min(Math.max(parseInt(route.params.pageNumber as string) || 1, 1), mushafStore.totalPages);
@@ -209,6 +212,8 @@ const hifzOpen = ref(false);
 const hifz = useHifzStore();
 const hifzGuide = useHifzGuideStore();
 const hifzListen = useHifzListenStore();
+// On a phone the pick panel is docked at the bottom; the page shrinks to fit above it so every block stays tappable
+const pickPanelHeight = useState("hifz-listen-height", () => 0);
 const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 // Without the spread there is no room beside the sheet, so the index opens over the page
@@ -641,14 +646,14 @@ useSeoMeta({
 <template>
   <!-- On a phone the Mushaf toolbar sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it
        and --reader-top keeps them below the header -->
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(51px_+_max(0px,calc(env(safe-area-inset-bottom)_-_14px)))]">
     <ReadingReaderHeader
       :translation-on="translationOn"
       :page="currentPage"
       :page-end="isSpread ? mushafStore.spreadPages[1] : undefined"
       :surah-name="headerSurahName"
       :juz="juzOfPage(currentPage)"
-      :show-translation-toggle="mode === 'mushaf'"
+      :show-translation-toggle="mode === 'mushaf' && (isSpread || isPane)"
       :index-open="indexOpen"
       :hifz-on="hifz.isHifzColorEnabled"
       @toggle-translation="handleToggleTranslation"
@@ -660,6 +665,7 @@ useSeoMeta({
     />
 
     <MushafReader
+      :style="pickPanelHeight ? { paddingBottom: `${pickPanelHeight}px` } : undefined"
       :is-font-loaded="isFontLoaded"
       :ui-visible="isUiVisible"
       :spread="isSpread"
@@ -748,7 +754,7 @@ useSeoMeta({
       :open="cardOpen"
       :verse-key="cardKey"
       :page="cardPage"
-      :study-enabled="studyEnabled && !isPane"
+      :study-enabled="studyEnabled && !isTabletWidth"
       @close="closeCard"
       @step="stepCard"
       @study="openStudy"

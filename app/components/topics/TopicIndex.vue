@@ -28,6 +28,27 @@ const groups = computed(() => {
     .filter((g) => g.topics.length);
 });
 
+// Over a thousand topic links: a client render paints the first surahs at once and adds the rest a few per frame,
+// so the tap that opened the list never waits on all of them. Hydration keeps the server's full list
+const RAMP_GROUPS = 8;
+const shown = ref(import.meta.client && !useNuxtApp().isHydrating ? RAMP_GROUPS : Number.POSITIVE_INFINITY);
+let rampFrame = 0;
+function ramp() {
+  cancelAnimationFrame(rampFrame);
+  rampFrame = requestAnimationFrame(() => {
+    shown.value += RAMP_GROUPS;
+    if (shown.value < (index.value?.groups.length ?? 0)) ramp();
+  });
+}
+onMounted(() => {
+  if (index.value && Number.isFinite(shown.value)) ramp();
+});
+watch(index, (value) => {
+  if (value && Number.isFinite(shown.value)) ramp();
+});
+onBeforeUnmount(() => cancelAnimationFrame(rampFrame));
+const visibleGroups = computed(() => (query.value.trim() ? groups.value : groups.value.slice(0, shown.value)));
+
 const matchCount = computed(() => groups.value.reduce((n, g) => n + g.topics.length, 0));
 
 function range(t: { from: number; to: number }) {
@@ -69,7 +90,7 @@ function range(t: { from: number; to: number }) {
         ไม่พบหัวข้อที่ตรงกับ “{{ query.trim() }}”
       </p>
 
-      <section v-for="g in groups" :key="g.surah" :aria-labelledby="`topic-surah-${g.surah}`" class="pt-3">
+      <section v-for="g in visibleGroups" :key="g.surah" :aria-labelledby="`topic-surah-${g.surah}`" class="pt-3">
         <h2 :id="`topic-surah-${g.surah}`" class="flex min-h-11 items-center gap-3 px-1">
           <UiSurahBadge :number="g.surah" :size="36" />
           <span class="flex-1 text-base font-semibold text-fg">{{ surahNames.get(g.surah) ?? `ซูเราะห์ที่ ${g.surah}` }}</span>
@@ -80,7 +101,7 @@ function range(t: { from: number; to: number }) {
           <li v-for="t in g.topics" :key="t.from" class="break-inside-avoid">
             <NuxtLink
               :to="`/${g.surah}/${t.from}`"
-              class="flex min-h-12 items-baseline gap-3 rounded-xl px-3 py-2.5 hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              class="flex min-h-12 items-baseline gap-3 rounded-xl px-3 py-2.5 hover:bg-surface active:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               <span class="min-w-0 flex-1 text-[15px] leading-snug text-fg"><ThaiText :text="t.th" /></span>
               <span class="shrink-0 text-xs tabular-nums text-fg-muted">{{ range(t) }}</span>
@@ -98,15 +119,24 @@ function range(t: { from: number; to: number }) {
 
     <div v-else class="flex flex-col gap-3" aria-busy="true">
       <span class="sr-only">กำลังโหลดหัวข้อเนื้อหา</span>
-      <div class="h-16 animate-pulse rounded-xl bg-surface motion-reduce:animate-none" />
-      <div class="h-12 animate-pulse rounded-[14px] bg-surface motion-reduce:animate-none" />
-      <div v-for="n in 2" :key="n" class="flex flex-col gap-2 pt-3">
-        <div class="flex items-center gap-3 px-1">
-          <span class="size-9 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none" />
-          <span class="h-4 w-28 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
-        </div>
-        <span v-for="w in ['86%', '72%', '80%']" :key="w" class="mx-3 my-2 h-3.5 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" :style="{ width: w }" />
+      <div class="flex flex-col gap-1.5 py-0.5">
+        <UiSkeleton class="h-3 w-[92%] rounded" />
+        <UiSkeleton class="h-3 w-[45%] rounded" />
       </div>
+      <UiSkeleton class="h-12 rounded-[14px] @5xl:max-w-xl" />
+      <section v-for="n in 3" :key="n" class="pt-3">
+        <div class="flex min-h-11 items-center gap-3 px-1">
+          <UiSkeleton tone="surface-2" class="size-9 rounded-lg" />
+          <UiSkeleton tone="surface-2" class="h-4 w-28 rounded" />
+          <UiSkeleton tone="surface-2" class="ml-auto h-4 w-12 rounded" />
+        </div>
+        <div class="mt-1 @2xl:columns-2 @5xl:columns-3">
+          <div v-for="w in ['78%', '64%', '70%', '56%']" :key="w" class="flex min-h-12 items-center gap-3 px-3 py-2.5">
+            <UiSkeleton tone="surface-2" class="h-3.5 rounded" :style="{ width: w }" />
+            <UiSkeleton tone="surface-2" class="ml-auto h-3 w-14 rounded" />
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>

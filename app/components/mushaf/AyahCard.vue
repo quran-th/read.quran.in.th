@@ -3,7 +3,7 @@
  * One ayah's translation and tools, opened by tapping a word on a Mushaf page that has no translation column beside it.
  * ‹ › step ayah by ayah across surahs; the page turns along so the highlighted ayah stays on screen.
  */
-import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 import type { Verse } from "~/stores/quranStore";
 import { useQuranStore } from "~/stores/quranStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
@@ -58,6 +58,7 @@ const {
   showShareSheet,
   hasOpenedShare,
   handleShare,
+  preloadShare,
 } = useAyahActions({
   verses: () => [verse.value ?? { verseNumber: at.value?.verse ?? 1, content: "", translation: "" }],
   surahNumber: () => at.value?.surah ?? 1,
@@ -89,6 +90,16 @@ watch(() => [props.open, props.verseKey], () => {
 });
 
 const panel = ref<HTMLElement | null>(null);
+const body = ref<HTMLElement | null>(null);
+watch(() => props.verseKey, () => body.value?.scrollTo({ top: 0 }));
+
+// The card lists the notes under the translation, so a marker jumps to its note instead of opening the popover
+function jumpToFootnote(e: MouseEvent) {
+  const marker = (e.target as HTMLElement).closest<HTMLElement>("button[aria-haspopup]");
+  if (!marker || !body.value?.contains(marker)) return;
+  e.stopPropagation();
+  body.value.querySelector(`[data-footnote="${marker.textContent?.trim()}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 const open = toRef(props, "open");
 useScrollLock(open);
 // The share sheet is a native modal <dialog>, which the trap can't tell apart from the page behind the card
@@ -105,6 +116,69 @@ function handleKeydown(e: KeyboardEvent) {
   else emit("close");
 }
 
+// The phone page is fitted to the screen and doesn't scroll, so while the card is open the page slides up
+// (MushafReader reads this shift) just enough that the open ayah sits above the card
+const pageShift = useState("ayah-card-page-shift", () => 0);
+const SHIFT_GAP = 12;
+let shiftFrame = 0;
+let shiftTries = 0;
+let shiftObserver: ResizeObserver | null = null;
+
+function placeAyah() {
+  cancelAnimationFrame(shiftFrame);
+  shiftFrame = requestAnimationFrame(() => {
+    const page = document.querySelector<HTMLElement>(".mushaf-page-wrapper > .mushaf-page");
+    const wrapper = page?.parentElement;
+    const viewport = wrapper?.parentElement;
+    if (!props.open || !props.verseKey || !page || !wrapper || !viewport || !panel.value) {
+      pageShift.value = 0;
+      return;
+    }
+    const words = page.querySelectorAll<HTMLElement>(`.quran-word[data-verse-key="${props.verseKey}"]`);
+    // After ‹ › crosses a page the new page renders a few frames later; keep the current shift until it does
+    if (!words.length) {
+      if (shiftTries++ < 60) placeAyah();
+      return;
+    }
+    shiftTries = 0;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const word of words) {
+      const rect = word.getBoundingClientRect();
+      top = Math.min(top, rect.top);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+    // Measured from the page's own top, which moves with it, so a shift still easing in cancels out
+    const pageTop = page.getBoundingClientRect().top;
+    const restingTop = wrapper.getBoundingClientRect().top + page.offsetTop;
+    const ayahTop = restingTop + top - pageTop;
+    const ayahBottom = restingTop + bottom - pageTop;
+    const needed = ayahBottom - (panel.value.getBoundingClientRect().top - SHIFT_GAP);
+    // An ayah taller than the space left keeps its start under the header
+    const room = Math.max(0, ayahTop - viewport.getBoundingClientRect().top - SHIFT_GAP);
+    pageShift.value = needed <= 0 ? 0 : Math.round(Math.min(needed, room));
+  });
+}
+
+watch(
+  () => [props.open, props.verseKey, props.page, panel.value] as const,
+  ([isOpen, , , el]) => {
+    shiftObserver?.disconnect();
+    shiftTries = 0;
+    if (!isOpen || !el) {
+      cancelAnimationFrame(shiftFrame);
+      pageShift.value = 0;
+      return;
+    }
+    shiftObserver ??= new ResizeObserver(placeAyah);
+    shiftObserver.observe(el);
+    const page = document.querySelector(".mushaf-page-wrapper > .mushaf-page");
+    if (page) shiftObserver.observe(page);
+    nextTick(placeAyah);
+  },
+  { flush: "post" },
+);
+
 function handlePointerDown(e: PointerEvent) {
   if (moreOpen.value && !moreRoot.value?.contains(e.target as Node)) moreOpen.value = false;
 }
@@ -116,6 +190,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeydown);
   document.removeEventListener("pointerdown", handlePointerDown);
+  shiftObserver?.disconnect();
+  cancelAnimationFrame(shiftFrame);
+  pageShift.value = 0;
 });
 </script>
 
@@ -134,7 +211,7 @@ onBeforeUnmount(() => {
           role="dialog"
           aria-modal="true"
           :aria-label="`อายะห์ ${verseKey}${surahName ? ` ซูเราะห์${surahName}` : ''}`"
-          class="absolute inset-x-0 bottom-0 mx-auto flex max-h-[70dvh] max-w-2xl flex-col rounded-t-[20px] bg-paper-pill pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-8px_24px_rgba(60,45,25,0.12)]"
+          class="absolute inset-x-0 bottom-0 mx-auto flex max-h-[60dvh] max-w-2xl flex-col rounded-t-[20px] bg-paper-pill pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-8px_24px_rgba(60,45,25,0.12)]"
         >
           <div class="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-[#cdc6b8]" aria-hidden="true" />
           <div class="flex shrink-0 items-center gap-1 px-2 pt-1">
@@ -172,9 +249,14 @@ onBeforeUnmount(() => {
             <h2 class="min-w-0 text-base font-semibold text-ink">{{ surahName }}</h2>
           </div>
 
-          <div class="scrollbar-dot min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-1">
+          <div ref="body" class="scrollbar-dot min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-1" @click.capture="jumpToFootnote" @pointerenter.capture.stop @focus.capture.stop>
             <template v-if="verse">
               <MushafPageTranslationVerses :verses="shownVerses" size="sheet" :page="page" />
+              <ol v-if="verse.footnotes?.length" class="mb-2 space-y-1 font-reading text-xs leading-relaxed text-ink-muted">
+                <li v-for="fn in verse.footnotes" :key="fn.number" :data-footnote="fn.number">
+                  <span class="font-semibold tabular-nums">{{ fn.number }}.</span> <ThaiText :text="fn.text" />
+                </li>
+              </ol>
               <p class="text-xs text-ink-muted">
                 <template v-if="isMukhtasar">— ตัฟซีร อัล-มุคตะศ็อร (อธิบายความหมายสรุป)</template>
                 <template v-else-if="source">— {{ source.name }}</template>
@@ -230,6 +312,7 @@ onBeforeUnmount(() => {
               type="button"
               aria-label="แชร์"
               class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              @pointerdown="preloadShare"
               @click="handleShare"
             >
               <UiShareIcon class="text-[20px]" />

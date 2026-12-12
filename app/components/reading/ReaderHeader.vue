@@ -36,6 +36,8 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const { openSearch } = useSearchOverlay();
+// While blocks are being picked for listening, the pick panel takes the phone toolbar's place
+const pickingBlocks = useState("hifz-listen-height", () => 0);
 
 // RecitationPlayerBar opens and folds the player; the listen button shows it while audio is on
 const { status: recitationStatus, rangeEnded } = storeToRefs(useRecitationStore());
@@ -257,7 +259,7 @@ onBeforeUnmount(() => {
 
     <!-- Phone toolbar: the Mushaf tools stay at the bottom, in thumb reach, each named under its icon. The labels may sit
          over the top of the home-indicator inset, as iOS's own tab bars do, so the page above keeps those pixels -->
-    <div ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pb-[max(0px,calc(env(safe-area-inset-bottom)-14px))] max-md:order-last md:hidden">
+    <div v-show="!pickingBlocks" ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pb-[max(0px,calc(env(safe-area-inset-bottom)-14px))] max-md:order-last md:hidden">
       <div class="relative flex h-[50px] items-center justify-around px-1.5">
         <!-- The player rises out of the listen button above this toolbar -->
         <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-full z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />

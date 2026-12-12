@@ -2,6 +2,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const SPREAD_QUERY = '(orientation: landscape) and (min-width: 1024px)'
 const PANE_QUERY = '(min-width: 768px)'
+// Must match the short-landscape media rules in assets/css/mushaf-scales.css, MushafPageView.vue and MushafReader.vue.
+// Phones on their side are 320–440px tall, the shortest iPad landscape 744px; 1024px and up is the spread's
+const SHORT_LANDSCAPE_QUERY = '(orientation: landscape) and (height <= 500px) and (width < 1024px)'
 
 function useMediaQuery(query: string) {
   // Client-side navigation can read the viewport now; SSR and hydration must start false
@@ -34,6 +37,11 @@ export function useSpreadMode() {
 /** True from tablet width up, where a single page has room for a translation pane beside it. False during SSR. */
 export function usePaneMode() {
   return useMediaQuery(PANE_QUERY)
+}
+
+/** A phone on its side: too short to fit a page to the height, so the page fills the width and scrolls. False during SSR. */
+export function useShortLandscape() {
+  return useMediaQuery(SHORT_LANDSCAPE_QUERY)
 }
 
 /** True from Tailwind's lg breakpoint up, where a dialog has room for a side panel. False during SSR. */

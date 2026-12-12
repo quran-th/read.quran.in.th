@@ -551,8 +551,19 @@ async function shareLink() {
           </button>
         </article>
       </div>
-      <div v-if="loading && !ayahs.length" class="absolute inset-0 grid place-items-center text-white/80 lg:text-ink-muted">
-        <InkSpinner />
+      <!-- The empty canvas already holds the card's box; these lines stand in for its Arabic and translation -->
+      <div v-if="loading && !ayahs.length && mode === 'image'" aria-busy="true" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-[22%] lg:px-[30%]">
+        <span class="sr-only">กำลังเตรียมภาพ</span>
+        <UiSkeleton v-for="w in ['100%', '88%', '64%']" :key="w" tone="dark" class="h-6 rounded-full lg:bg-paper-tray" :style="{ width: w }" />
+        <UiSkeleton tone="dark" class="mt-5 h-3.5 w-[92%] rounded-full lg:bg-paper-tray" />
+        <UiSkeleton v-for="w in ['84%', '90%', '52%']" :key="w" tone="dark" class="h-3.5 rounded-full lg:bg-paper-tray" :style="{ width: w }" />
+      </div>
+      <div v-else-if="loading && !ayahs.length" aria-busy="true" class="pointer-events-none absolute inset-x-0 top-0 px-4 pt-[calc(env(safe-area-inset-top)+8rem)] lg:px-8 lg:pt-8">
+        <span class="sr-only">กำลังโหลดข้อความ</span>
+        <div class="mx-auto flex max-w-xl flex-col gap-3 rounded-2xl bg-paper-pill px-5 py-6 lg:px-7 lg:py-7">
+          <UiSkeleton v-for="w in ['100%', '76%']" :key="w" tone="surface-2" class="ml-auto h-7 rounded-full" :style="{ width: w }" />
+          <UiSkeleton v-for="w in ['94%', '88%', '60%']" :key="w" tone="surface-2" class="mt-1 h-4 rounded-full" :style="{ width: w }" />
+        </div>
       </div>
       <div v-if="loadError" class="absolute inset-0 grid place-items-center px-10 text-center text-sm text-white/80 lg:text-ink-muted">
         {{ t('shareImage.load_error') }}

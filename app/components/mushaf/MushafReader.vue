@@ -8,6 +8,7 @@
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { flipPage, releaseDrag, sheetLayers, slideIn } from '~/composables/usePageFlip'
 import { useSwipeTurn } from '~/composables/useSwipeTurn'
+import { useShortLandscape } from '~/composables/useSpreadMode'
 import { useMushafStore } from '~/stores/mushafStore'
 import { useReaderSettingsStore } from '~/stores/readerSettingsStore'
 import { useFontSettingsStore } from '~/stores/fontSettingsStore'
@@ -175,20 +176,37 @@ function paneWordClick(key: string) {
 
 // The single page in the pane and phone layouts; the spread's layers are found in the sheet
 const pageEl = ref<HTMLElement | null>(null)
+// Set by the ayah card so the open ayah stays above it
+const ayahCardShift = useState<number>('ayah-card-page-shift', () => 0)
 
 // Phones: the glyphs follow the screen width, which on most phones makes the page taller than the
 // screen. Cap the glyph size (mushaf-scales.css reads --phone-fit-font) so the whole page fits the
 // height without scrolling. The page's height is (glyph size × a fixed ratio) + fixed padding, so one
-// measurement gives the size that fits.
+// measurement gives the size that fits. A phone on its side has too little height for that: its page
+// keeps the width-sized glyphs and scrolls.
 const PHONE_FIXED_PX = 40
 const phoneFitFont = ref<number | null>(null)
+const shortLandscape = useShortLandscape()
+// The wrapper height the cap was measured for
+let fitRoom = 0
 let phoneObserver: ResizeObserver | null = null
 
 function fitPhonePage() {
   const wrap = pageEl.value
-  if (props.spread || props.pane || !wrap || window.innerWidth >= 768) {
+  if (props.spread || props.pane || shortLandscape.value || !wrap) {
     phoneFitFont.value = null
+    fitRoom = 0
     return
+  }
+  // A capped page that fits is stretched to the wrapper, so it measures as exactly fitting and would never
+  // grow back after a short moment (a rotation, the block picker). Each new height measures from the uncapped size
+  if (wrap.clientHeight !== fitRoom) {
+    fitRoom = wrap.clientHeight
+    if (phoneFitFont.value !== null) {
+      phoneFitFont.value = null
+      nextTick(fitPhonePage)
+      return
+    }
   }
   const page = wrap.querySelector<HTMLElement>('.mushaf-page')
   const line = wrap.querySelector<HTMLElement>('.mushaf-line')
@@ -196,6 +214,8 @@ function fitPhonePage() {
   const font = parseFloat(getComputedStyle(line).fontSize)
   const height = page.getBoundingClientRect().height
   if (!font || height <= PHONE_FIXED_PX) return
+  // Uncapped and already fitting: nothing to cap
+  if (phoneFitFont.value === null && height <= wrap.clientHeight + 0.5) return
   const fit = (font * (wrap.clientHeight - PHONE_FIXED_PX)) / (height - PHONE_FIXED_PX)
   if (phoneFitFont.value === null || Math.abs(fit - phoneFitFont.value) > 0.5) phoneFitFont.value = Math.floor(fit * 4) / 4
   // Still a pixel or two over after rounding: step down until it fits
@@ -205,6 +225,8 @@ function fitPhonePage() {
 watch(pageEl, (el, old) => {
   phoneObserver ??= new ResizeObserver(() => requestAnimationFrame(fitPhonePage))
   if (old) phoneObserver.disconnect()
+  phoneFitFont.value = null
+  fitRoom = 0
   if (!el) return
   phoneObserver.observe(el)
   const page = el.querySelector('.mushaf-page')
@@ -405,7 +427,7 @@ onUnmounted(() => {
     <div
       v-else
       ref="pageEl"
-      class="mushaf-page-wrapper relative md:p-2"
+      class="mushaf-page-wrapper relative"
       :style="phoneFitFont ? { '--phone-fit-font': `${phoneFitFont}px` } : undefined"
     >
       <MushafPageView
@@ -414,6 +436,8 @@ onUnmounted(() => {
         sheet
         :eye-side="paneSide"
         data-tour="page"
+        class="transition-[translate] duration-300 ease-out motion-reduce:transition-none"
+        :style="ayahCardShift ? { translate: `0 ${-ayahCardShift}px` } : undefined"
         @word-click="emit('openTranslation', $event)"
       >
         <!-- The page runs under the bottom nav by a few pixels; the tail stops short so its notch shows -->
@@ -497,6 +521,14 @@ onUnmounted(() => {
   flex-direction: column;
   min-height: 100%;
   container-type: size;
+}
+
+/* A phone on its side: the page runs past the screen and the reader scrolls, so the wrapper grows with it */
+@media (orientation: landscape) and (height <= 500px) and (width < 1024px) {
+  .mushaf-page-wrapper {
+    min-height: auto;
+    container-type: normal;
+  }
 }
 
 /* ── Overlay Nav ── */
