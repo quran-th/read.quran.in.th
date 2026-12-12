@@ -206,10 +206,7 @@ onMounted(() => {
             <svg class="size-4 shrink-0 text-accent" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             {{ syncLabel }}
           </p>
-          <p v-if="missing && standalone" class="mt-3 text-xs leading-relaxed text-fg-muted">
-            หากต้องการเชื่อมบัญชี {{ providerName(missing) }} เพิ่ม ให้เปิด read.quran.in.th ใน Safari หรือ Chrome แล้วเชื่อมจากหน้าคลังของฉันที่นั่น
-          </p>
-          <div v-else-if="missing" class="mt-3 flex items-center justify-between gap-3">
+          <div v-if="missing && !standalone" class="mt-3 flex items-center justify-between gap-3">
             <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
             <button
               type="button"
