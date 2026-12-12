@@ -59,10 +59,10 @@ export default defineSitemapEventHandler(async (event) => {
     sources.forEach((sourceId, i) => {
       const query = sourceId === null ? '' : `?translation=${sourceId}`
       const dates = lastModified[i]?.[surah]
-      urls.push({ loc: `/${surah}${query}`, lastmod: sectionLastmod(dates, pages.find(p => p.verseFrom === 1)), priority: 0.8 as const, changefreq: 'weekly' as const })
+      urls.push({ loc: `/${surah}${query}`, lastmod: sectionLastmod(dates, pages.find(p => p.verseFrom === 1)) })
       for (const page of pages) {
         if (page.verseFrom === 1) continue
-        urls.push({ loc: `/${surah}/${page.verseFrom}${query}`, lastmod: sectionLastmod(dates, page), priority: 0.6 as const, changefreq: 'monthly' as const })
+        urls.push({ loc: `/${surah}/${page.verseFrom}${query}`, lastmod: sectionLastmod(dates, page) })
       }
     })
   }

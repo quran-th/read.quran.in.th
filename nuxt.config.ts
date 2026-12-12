@@ -117,7 +117,8 @@ export default defineNuxtConfig({
 
   sitemap: {
     sources: ['/api/__sitemap__/urls'],
-    exclude: ['/internal/**'],
+    // noindex or redirecting routes: listing them gets "Submitted URL marked noindex" in Search Console
+    exclude: ['/internal/**', '/search', '/signed-in', '/library'],
   },
 
   ogImage: {
