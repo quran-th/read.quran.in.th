@@ -58,6 +58,7 @@ const {
   showShareSheet,
   hasOpenedShare,
   handleShare,
+  preloadShare,
 } = useAyahActions({
   verses: () => [verse.value ?? { verseNumber: at.value?.verse ?? 1, content: "", translation: "" }],
   surahNumber: () => at.value?.surah ?? 1,
@@ -311,6 +312,7 @@ onBeforeUnmount(() => {
               type="button"
               aria-label="แชร์"
               class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              @pointerdown="preloadShare"
               @click="handleShare"
             >
               <UiShareIcon class="text-[20px]" />

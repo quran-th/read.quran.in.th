@@ -241,6 +241,11 @@ export function useAyahActions(o: AyahActionsOptions) {
     }
   }
 
+  /** On pointerdown, so the sheet's code is on its way before the tap ends */
+  function preloadShare() {
+    import("~/components/reading/ShareAyahSheet.vue").catch(() => {});
+  }
+
   function handleShare() {
     hasOpenedShare.value = true;
     showShareSheet.value = true;
@@ -276,6 +281,7 @@ export function useAyahActions(o: AyahActionsOptions) {
     versePage,
     handleCopy,
     handleShare,
+    preloadShare,
     openReport,
   };
 }

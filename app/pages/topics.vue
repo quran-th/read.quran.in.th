@@ -2,7 +2,8 @@
 definePageMeta({ bottomNav: true });
 
 const { load, status } = useTopicIndex();
-await Promise.all([useSurahs(), load()]);
+// Crawlers need the index in the HTML; in the app the page shows at once and TopicIndex fills in from its skeleton
+await Promise.all([useSurahs(), import.meta.server ? load() : undefined]);
 // The page is ISR-cached for an hour: a failed fetch must not be cached as an empty index for crawlers
 if (import.meta.server && status.value === "error") {
   throw createError({ statusCode: 503, statusMessage: "Service unavailable", fatal: true });

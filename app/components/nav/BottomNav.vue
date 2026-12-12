@@ -33,15 +33,27 @@ onBeforeUnmount(() => {
   document.removeEventListener("focusout", onFocusOut);
 });
 
+// The tapped tab lights up at once; the route catches up once the next page has rendered
+const pendingTo = ref<string | null>(null);
+watch(() => route.path, () => (pendingTo.value = null));
+const removeAfterEach = useRouter().afterEach((_to, _from, failure) => {
+  if (failure) pendingTo.value = null;
+});
+onBeforeUnmount(removeAfterEach);
+
 // While the library sheet is open its tab reads as the current one
 function isActive(item: (typeof items)[number]) {
   if (library.open.value) return item.to === "/library";
+  if (pendingTo.value) return item.to === pendingTo.value;
   return item.match(route.path);
 }
 
 function onTap(e: MouseEvent, item: (typeof items)[number], navigate: (e?: MouseEvent) => unknown) {
   if (item.to === "/library" && !item.match(route.path)) return library.openLibrary(e);
-  if (!item.match(route.path)) return navigate(e);
+  if (!item.match(route.path)) {
+    pendingTo.value = item.to;
+    return navigate(e);
+  }
   e.preventDefault();
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
@@ -59,13 +71,13 @@ function onTap(e: MouseEvent, item: (typeof items)[number], navigate: (e?: Mouse
         :href="href"
         :aria-current="item.match(route.path) ? 'page' : undefined"
         :aria-haspopup="item.to === '/library' && !item.match(route.path) ? 'dialog' : undefined"
-        class="flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        class="group flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         :class="isActive(item) ? 'font-semibold text-fg' : 'text-fg-muted'"
         @click="onTap($event, item, navigate)"
       >
         <span
-          class="flex h-7 w-[52px] items-center justify-center rounded-full"
-          :class="isActive(item) ? 'bg-surface-2' : ''"
+          class="flex h-7 w-[52px] items-center justify-center rounded-full transition-transform duration-100 group-active:scale-[0.92]"
+          :class="isActive(item) ? 'bg-surface-2' : 'group-active:bg-surface'"
         >
           <svg
             width="22"
