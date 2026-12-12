@@ -364,6 +364,14 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
   <UiSheet :open="open && !fullScreen" title="ค้นหาจากเสียง" @update:open="open = $event">
+    <template #header>
+      <div class="mb-1 flex items-center">
+        <h2 class="flex-1 text-base font-bold text-fg">ค้นหาจากเสียง</h2>
+        <UiIconButton aria-label="ปิด" class="-mr-2.5 text-fg" @click="open = false">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </UiIconButton>
+      </div>
+    </template>
     <div class="flex flex-col gap-4 pb-2">
       <p v-if="account.loading" class="py-8 text-center text-sm text-fg-muted">กำลังตรวจสอบบัญชี…</p>
 
@@ -383,7 +391,7 @@ onBeforeUnmount(() => {
         </template>
         <template v-else>
           <p class="text-sm font-medium">ได้ยินอายะห์ แต่นึกไม่ออกว่าอยู่ตรงไหน</p>
-          <p class="mt-1 text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบก่อน แล้วเปิดเสียงอ่านหรืออ่านออกเสียงใกล้ ๆ ไมโครโฟน เราจะหาให้ว่าอยู่ซูเราะห์ไหน</p>
+          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE ก่อนใช้งาน เพื่อไม่ให้มีการใช้ซ้ำจนเกินขนาดและทุกคนยังใช้ได้ต่อไป จากนั้นเปิดเสียงอ่านหรืออ่านออกเสียงใกล้ ๆ ไมโครโฟน เราจะหาให้ว่าอยู่ซูเราะห์ไหน</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <SignInButtons class="mt-3" />
         </template>
