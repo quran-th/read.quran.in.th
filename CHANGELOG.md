@@ -1,3 +1,15 @@
+# [1.57.0](https://github.com/quran-th/read.quran.in.th/compare/v1.56.0...v1.57.0) (2026-12-12)
+
+### Bug Fixes
+
+* **bookmark:** a page bookmark counts as pinned to an ayah only with an explicit pinned flag ([5b4b1f6](https://github.com/quran-th/read.quran.in.th/commit/5b4b1f68459b5160cc862a523cf1d768ac076959))
+* **bookmark:** the picked ayah chip takes the bookmark's colour, and the chip row scrolls without a bar ([66d9acd](https://github.com/quran-th/read.quran.in.th/commit/66d9acd99952ebbf4b6411550dce9b241dc0ac93))
+
+### Features
+
+* **bookmark:** a Mushaf page bookmark can be pinned to one ayah on the page ([232a6fb](https://github.com/quran-th/read.quran.in.th/commit/232a6fb74dadb815d71bb9d6d9b7d2c5ade2a40c))
+* **bookmark:** new bookmarks start in the red (แดง) colour ([cfdd700](https://github.com/quran-th/read.quran.in.th/commit/cfdd7006e93d19077afec08162fc7c047a153329))
+
 # [1.56.0](https://github.com/quran-th/read.quran.in.th/compare/v1.55.6...v1.56.0) (2026-12-12)
 
 ### Bug Fixes
