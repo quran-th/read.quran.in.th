@@ -1,6 +1,6 @@
 /**
  * The signed-in reader's lists (bookmarks, recently read, memorise), kept in this app's own D1 database
- * (READER_DB, migrations/). quran-learn only answers who is asking (server/utils/learn.ts); the lists and
+ * (READER_DB, migrations/). quran-auth only answers who is asking (server/utils/auth.ts); the lists and
  * their shape belong to the reader. Shapes are app/stores/libraryStore.ts's.
  *
  *   GET    /library              → { bookmarks, recent, memorise }
@@ -171,7 +171,7 @@ export default defineEventHandler(async (event) => {
 
   const db = event.context.cloudflare?.env?.READER_DB as D1 | undefined
   if (!db) throw createError({ statusCode: 503, statusMessage: 'Reader database unavailable' })
-  const user = await learnUserId(event)
+  const user = await authUserId(event)
   if (!user) throw createError({ statusCode: 401, statusMessage: 'unauthorized' })
 
   const parts = (getRouterParam(event, '_') ?? '').split('/').filter(Boolean).map(decodeURIComponent)

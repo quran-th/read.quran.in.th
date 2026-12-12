@@ -1,17 +1,17 @@
 /**
- * Sign-in state from quran-learn (see server/utils/learn.ts): forwards /api/account/<path> to
- * /learn/api/<path> so the browser only talks to its own origin. The reader's lists are not Learn's;
+ * Sign-in state from quran-auth (see server/utils/auth.ts): forwards /api/account/<path> to
+ * /auth/api/<path> so the browser only talks to its own origin. The reader's lists are not quran-auth's;
  * they live in this app's own database (server/api/account/reader).
  */
-// Only the session endpoints (and the hand-over to the home-screen app); the rest of Learn's API stays out of reach through this origin
-const ALLOWED = /^\/learn\/api\/(me|logout|auth\/handoff\/(approve|claim))$/
-// Local quran-learn signs in a test user with DEV_LOGIN; the cookie must land on this origin
-const DEV_ONLY = /^\/learn\/api\/auth\/dev$/
+// Only the account endpoints (and the hand-over to the home-screen app); the rest of quran-auth's API stays out of reach through this origin
+const ALLOWED = /^\/auth\/api\/(me|logout|link|delete|line\/delete|handoff\/(approve|claim))$/
+// Local quran-auth signs in a test user with DEV_LOGIN; the cookie must land on this origin
+const DEV_ONLY = /^\/auth\/api\/dev$/
 const FORWARDED = ['cookie', 'origin', 'content-type', 'accept']
 
 export default defineEventHandler(async (event) => {
   const rest = event.path.replace(/^\/api\/account\//, '')
-  const target = new URL(`/learn/api/${rest}`, 'https://quran.in.th')
+  const target = new URL(`/auth/api/${rest}`, 'https://quran.in.th')
   const allowed = ALLOWED.test(target.pathname) || (import.meta.dev && DEV_ONLY.test(target.pathname))
   if (!allowed || /%2[ef]/i.test(rest)) {
     throw createError({ statusCode: 404, statusMessage: 'Not Found' })
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
 
   let res: Response
   try {
-    res = await learnFetch(event, `${target.pathname}${target.search}`, init)
+    res = await authFetch(event, `${target.pathname}${target.search}`, init)
   }
   catch (error) {
     throw createError({ statusCode: 502, statusMessage: 'Bad Gateway', cause: error })

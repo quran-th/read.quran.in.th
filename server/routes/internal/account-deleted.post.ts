@@ -1,7 +1,7 @@
 /**
- * quran-learn calls this when a reader's account is deleted (DELETE /account or LINE deauthorize), so their
+ * quran-auth calls this when a reader's account is deleted, so their
  * lists in READER_DB go with it. Outside /api so neither proxy reaches it; only callers holding
- * ACCOUNT_HOOK_SECRET (Learn, through its READER service binding) may use it. Idempotent: 204 every time.
+ * ACCOUNT_HOOK_SECRET (quran-auth, through its READER service binding) may use it. Idempotent: 204 every time.
  */
 interface D1Statement { bind: (...values: unknown[]) => D1Statement }
 interface D1 {

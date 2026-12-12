@@ -3,16 +3,19 @@ import { computed, ref } from 'vue'
 import { feature } from '~/composables/useTrack'
 
 /**
- * The reader's optional account, shared with quran.in.th/learn (LINE sign-in). Client only: pages are
+ * The reader's optional account, shared with quran.in.th/learn (Google or LINE sign-in, kept by quran-auth). Client only: pages are
  * cached for everyone, so nothing about the reader is ever rendered on the server.
  */
+export type Provider = 'google' | 'line'
+
 interface Me {
   user: { id: string; providers: string[] } | null
-  providers?: { line?: boolean; dev?: boolean }
+  providers?: { google?: boolean; line?: boolean; dev?: boolean }
 }
 
 const USER_KEY = 'account:user'
-const LEARN_AUTH = 'https://quran.in.th/learn/api/auth/line'
+const LAST_KEY = 'account:last'
+const AUTH_URL = 'https://quran.in.th/auth'
 // Browsers built into social and chat apps (same list as Learn's src/scripts/in-app.ts). The provider can hand off
 // to another browser and come back to a place with no session, so sign-in is not offered there.
 const IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Twitter|TikTok|musical_ly|BytedanceWebview|MicroMessenger|KAKAOTALK|Snapchat|Pinterest|LinkedInApp|Zalo|; wv\)/i
@@ -76,6 +79,23 @@ async function newClaim() {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
+function isProvider(value: unknown): value is Provider {
+  return value === 'google' || value === 'line'
+}
+
+/** The provider used last on this device: quran-auth's ql_last cookie is shared across quran.in.th; storage covers where it is missing */
+function readLastProvider(): Provider | null {
+  const fromCookie = document.cookie.match(/(?:^|;\s*)ql_last=([^;]+)/)?.[1]
+  if (isProvider(fromCookie)) return fromCookie
+  try {
+    const stored = window.localStorage.getItem(LAST_KEY)
+    return isProvider(stored) ? stored : null
+  }
+  catch {
+    return null
+  }
+}
+
 function readUser() {
   try {
     return window.localStorage.getItem(USER_KEY)
@@ -101,6 +121,13 @@ export const useAccountStore = defineStore('account', () => {
   const loading = ref(true)
   const inApp = ref(false)
   const devLogin = ref(false)
+  /** Which providers the sign-in service offers; both until it has answered */
+  const enabled = ref<Record<Provider, boolean>>({ google: true, line: true })
+  /** Providers linked to the signed-in account; empty when not known (signed out, or offline) */
+  const linked = ref<Provider[]>([])
+  const lastProvider = ref<Provider | null>(null)
+  /** Result of connecting a second provider, shown once (see SignInToast) */
+  const linkResult = ref<'linked' | 'link_taken' | 'link_failed' | null>(null)
   /** The last sign-in came back without a session */
   const failed = ref(false)
   /** Just came back from the provider signed in: shown once as a welcome (see SignInToast) */
@@ -118,6 +145,17 @@ export const useAccountStore = defineStore('account', () => {
       const me = await $fetch<Me>('/api/account/me', { retry: 0 })
       userId.value = me.user?.id ?? null
       devLogin.value = !!me.providers?.dev
+      if (me.providers) enabled.value = { google: !!me.providers.google, line: !!me.providers.line }
+      linked.value = (me.user?.providers ?? []).filter(isProvider)
+      lastProvider.value = readLastProvider()
+      if (lastProvider.value) {
+        try {
+          window.localStorage.setItem(LAST_KEY, lastProvider.value)
+        }
+        catch {
+          // The cookie still carries it
+        }
+      }
       writeUser(userId.value)
     }
     catch (error) {
@@ -125,6 +163,7 @@ export const useAccountStore = defineStore('account', () => {
       // Offline: keep using the cached account so changes keep queuing for it
       if (status === 401) {
         userId.value = null
+        linked.value = []
         writeUser(null)
       }
       else {
@@ -165,7 +204,7 @@ export const useAccountStore = defineStore('account', () => {
     }
     claimInFlight = true
     try {
-      const res = await $fetch<{ status: string }>('/api/account/auth/handoff/claim', { method: 'POST', body: { secret: claim.secret }, retry: 0 })
+      const res = await $fetch<{ status: string }>('/api/account/handoff/claim', { method: 'POST', body: { secret: claim.secret }, retry: 0 })
       if (res.status !== 'ok') return
       clearClaim()
       stopClaiming()
@@ -214,12 +253,14 @@ export const useAccountStore = defineStore('account', () => {
     const result = url.searchParams.get('auth')
     if (result) {
       failed.value = result === 'failed'
+      if (result === 'linked' || result === 'link_taken') linkResult.value = result
       url.searchParams.delete('auth')
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
     }
     userId.value = readUser()
-    // Coming back from the provider with a session: a completed sign-in
-    const returned = !!result && result !== 'failed'
+    lastProvider.value = readLastProvider()
+    // Coming back from the provider with a session: a completed sign-in (linking is not one)
+    const returned = !!result && result !== 'failed' && !linkResult.value
     void refresh().then(() => {
       // A sign-in started from this home-screen app may be waiting for approval in Safari
       if (readClaim()) startClaiming()
@@ -231,13 +272,13 @@ export const useAccountStore = defineStore('account', () => {
 
   /** Lets the home-screen app on this device use the account just signed in here (see pages/signed-in); throws when Learn refuses */
   async function approveHandoff(state: string) {
-    await $fetch('/api/account/auth/handoff/approve', { method: 'POST', body: { state }, retry: 0 })
+    await $fetch('/api/account/handoff/approve', { method: 'POST', body: { state }, retry: 0 })
   }
 
-  /** LINE signs in on quran.in.th/learn, which sets the shared session and sends the reader back here */
-  async function signIn() {
+  /** Sign-in happens on quran.in.th/auth, which sets the shared session and sends the reader back here */
+  async function signIn(provider: Provider) {
     failed.value = false
-    const url = `${LEARN_AUTH}?return=${encodeURIComponent(shareableUrl())}`
+    const url = `${AUTH_URL}/${provider}?return=${encodeURIComponent(shareableUrl())}`
     const claim = isStandalone() ? await newClaim() : null
     if (!claim) {
       window.location.assign(url)
@@ -249,10 +290,21 @@ export const useAccountStore = defineStore('account', () => {
     else window.location.assign(withClaim)
   }
 
-  /** Local quran-learn with DEV_LOGIN: a test user, signed in through this origin's proxy */
+  /** Attaches a second provider to the signed-in account; the provider sends the reader back with ?auth=linked or link_taken */
+  async function link(provider: Provider) {
+    try {
+      const res = await $fetch<{ url: string }>('/api/account/link', { method: 'POST', body: { provider, return: shareableUrl() }, retry: 0 })
+      window.location.assign(res.url)
+    }
+    catch {
+      linkResult.value = 'link_failed'
+    }
+  }
+
+  /** Local quran-auth with DEV_LOGIN: a test user, signed in through this origin's proxy */
   async function signInDev() {
     failed.value = false
-    const ok = await $fetch('/api/account/auth/dev', { method: 'POST', body: {} }).then(() => true, () => false)
+    const ok = await $fetch('/api/account/dev', { method: 'POST', body: {} }).then(() => true, () => false)
     if (ok) {
       await refresh()
       if (userId.value) feature('sign_in')
@@ -265,8 +317,9 @@ export const useAccountStore = defineStore('account', () => {
     await beforeSignOut?.()
     await $fetch('/api/account/logout', { method: 'POST' }).catch(() => null)
     userId.value = null
+    linked.value = []
     writeUser(null)
   }
 
-  return { userId, signedIn, loading, inApp, devLogin, failed, arrived, init, refresh, signIn, signInDev, signOut, shareableUrl, approveHandoff }
+  return { userId, signedIn, loading, inApp, devLogin, enabled, linked, lastProvider, linkResult, failed, arrived, init, refresh, signIn, link, signInDev, signOut, shareableUrl, approveHandoff }
 })

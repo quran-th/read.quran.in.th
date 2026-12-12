@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const flag = (useRuntimeConfig().public as { verseFinder?: unknown }).verseFinder
   if (flag === false || flag === 'false') throw createError({ statusCode: 503, statusMessage: 'Service Unavailable' })
 
-  const userId = await learnUserId(event)
+  const userId = await authUserId(event)
   if (!userId) throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
 
   // Per account on top of the per-IP WAF rule: phones on shared carrier IPs shouldn't share one budget,

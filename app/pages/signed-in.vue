@@ -3,7 +3,7 @@ import { isStandalone, useAccountStore } from '~/stores/accountStore'
 import { useLibraryStore } from '~/stores/libraryStore'
 
 /**
- * Where LINE sign-in lands in Safari when it was started from the reader on the home screen, which keeps its own
+ * Where sign-in (Google or LINE) lands in Safari when it was started from the reader on the home screen, which keeps its own
  * cookies (see accountStore's claim). A page of its own, with nothing else to tap, because approving hands this
  * account to the app.
  */
@@ -48,7 +48,7 @@ async function approve() {
   }
 }
 
-/** Someone else's account came back from LINE: leave it signed out here, and the app never gets it */
+/** Someone else's account came back from the provider: leave it signed out here, and the app never gets it */
 async function notMine() {
   phase.value = 'sending'
   await account.signOut(library.prepareSignOut)

@@ -152,9 +152,9 @@ export default defineNuxtConfig({
     // REQUIRED in production: set NUXT_QURAN_API_URL=https://api.quran.in.th in
     // Cloudflare Worker environment variables (Workers & Pages → Settings → Variables).
     quranApiUrl: 'http://localhost:8787',
-    // Dev only: local quran-learn origin for /api/account (production uses the LEARN service binding)
-    learnApiUrl: 'http://127.0.0.1:8799',
-    // Shared with quran-learn, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
+    // Dev only: local quran-auth origin for /api/account (production uses the AUTH service binding)
+    authApiUrl: 'http://127.0.0.1:8790',
+    // Shared with quran-auth, which calls /internal/account-deleted when an account goes (NUXT_ACCOUNT_HOOK_SECRET).
     // Unset means the hook refuses every call
     accountHookSecret: '',
     // Cloudflare Turnstile secret for POST /api/recognize (find the verse by listening); set NUXT_TURNSTILE_SECRET_KEY as a Worker secret. Unset in dev falls back to the always-pass test secret

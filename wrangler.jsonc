@@ -32,7 +32,7 @@
   "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "quran_events" }],
   "services": [
     { "binding": "QURAN_API", "service": "quran-api" },
-    { "binding": "LEARN", "service": "quran-learn" },
+    { "binding": "AUTH", "service": "quran-auth" },
   ],
   "routes": [
     {

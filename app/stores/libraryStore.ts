@@ -5,7 +5,7 @@ import { listAdd } from '~/composables/useTrack'
 
 /**
  * The reader's own lists. Kept on this device, and when the reader signs in, synced with the account
- * (quran-learn's /reader endpoints through /api/account). localStorage stays the cache either way, so
+ * (this app's /reader endpoints through /api/account). localStorage stays the cache either way, so
  * the lists open instantly and work offline. Keys are stable and every entry carries a timestamp, so
  * the device's lists merge into the account by key at sign-in.
  */

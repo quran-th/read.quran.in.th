@@ -58,8 +58,8 @@ npm run dev              # http://localhost:3000
 | `NUXT_QURAN_API_URL` | Base URL of `quran-api` (local: `http://localhost:8787`) |
 | `NUXT_PUBLIC_ASSETS_BASE_URL` | CDN for fonts and audio (`https://assets.quran.in.th`) |
 | `NUXT_PUBLIC_TRANSLATION_AUDIO` | Set to `false` to turn off Thai translation audio |
-| `NUXT_LEARN_API_URL` | Dev only: local `quran-learn` for sign-in (`http://127.0.0.1:8799`); production uses the `LEARN` service binding |
-| `NUXT_ACCOUNT_HOOK_SECRET` | Shared with `quran-learn`, see [Reader accounts](#reader-accounts) |
+| `NUXT_AUTH_API_URL` | Dev only: local `quran-auth` for sign-in (`http://127.0.0.1:8790`); production uses the `AUTH` service binding |
+| `NUXT_ACCOUNT_HOOK_SECRET` | Shared with `quran-auth`, see [Reader accounts](#reader-accounts) |
 
 See [`.env.example`](.env.example) for the full list, including GitHub Actions and Cloudflare setup.
 
@@ -89,10 +89,10 @@ public/           icons, manifest, Mushaf page assets
 ## Reader accounts
 
 Bookmarks, recently read and memorise lists live in `localStorage` and work without an account. A reader can sign in
-with LINE to keep them across devices:
+with Google or LINE to keep them across devices:
 
-- **Sign-in** belongs to [`quran-learn`](https://quran.in.th/learn), which sets the session cookie for `*.quran.in.th`.
-  quran-web only asks it who is signed in (`/api/account/me`, through the `LEARN` service binding).
+- **Sign-in** belongs to `quran-auth` (`quran.in.th/auth`), which sets the session cookie for `*.quran.in.th`.
+  quran-web only asks it who is signed in (`/api/account/me`, through the `AUTH` service binding).
 - **The lists** are stored in quran-web's own D1 database, `READER_DB` (`quran-web-reader`), by
   `server/api/account/reader`. The browser sends its queued changes in one batch at most every 20 seconds.
 - **Schema changes** go in `migrations/`. Apply them before deploying:
@@ -100,13 +100,13 @@ with LINE to keep them across devices:
 
 ### The account-hook secret
 
-When a reader deletes their account on quran-learn, it calls `POST /internal/account-deleted` here so their lists
+When a reader deletes their account, quran-auth calls `POST /internal/account-deleted` here so their lists
 are deleted too. The call carries a shared secret, which must be the same value on both workers:
 
 | Worker | Secret name |
 |--------|-------------|
 | quran-web | `NUXT_ACCOUNT_HOOK_SECRET` |
-| quran-learn | `ACCOUNT_HOOK_SECRET` |
+| quran-auth | `ACCOUNT_HOOK_SECRET` |
 
 Only this hook uses it. Sign-in, sessions and syncing do not, and it is not stored in the database. If it is lost
 or leaks, set a new one on both workers. No migration, data reset or redeploy is needed, and nobody is signed out:
@@ -114,11 +114,11 @@ or leaks, set a new one on both workers. No migration, data reset or redeploy is
 ```bash
 SECRET=$(openssl rand -hex 32)
 echo "$SECRET" | npx wrangler secret put NUXT_ACCOUNT_HOOK_SECRET   # in quran-web
-echo "$SECRET" | npx wrangler secret put ACCOUNT_HOOK_SECRET        # in quran-learn
+echo "$SECRET" | npx wrangler secret put ACCOUNT_HOOK_SECRET        # in quran-auth
 unset SECRET
 ```
 
-Until both hold the same value, account deletions cannot clear the reader's lists here. quran-learn retries a few
+Until both hold the same value, account deletions cannot clear the reader's lists here. quran-auth retries a few
 times, so set the two close together.
 
 ## Deployment

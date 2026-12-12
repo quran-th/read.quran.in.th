@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     if (env?.QURAN_API) {
       const hasBody = !['GET', 'HEAD'].includes(event.method)
       const headers = getRequestHeaders(event)
-      // The account session cookie is for quran-learn only (server/api/account); quran-api never sees it
+      // The account session cookie is for quran-auth only (server/api/account); quran-api never sees it
       const filteredHeaders: Record<string, string> = Object.fromEntries(
         Object.entries(headers).filter(([k, v]) => v !== undefined && k !== 'cookie')
       ) as Record<string, string>

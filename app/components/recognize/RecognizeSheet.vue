@@ -385,15 +385,7 @@ onBeforeUnmount(() => {
           <p class="text-sm font-medium">ได้ยินอายะห์ แต่นึกไม่ออกว่าอยู่ตรงไหน</p>
           <p class="mt-1 text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบก่อน แล้วเปิดเสียงอ่านหรืออ่านออกเสียงใกล้ ๆ ไมโครโฟน เราจะหาให้ว่าอยู่ซูเราะห์ไหน</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
-          <!-- LINE branding: #06C755 base, LINE's own icon, white text, 10%/30% black overlay on hover/press -->
-          <button
-            type="button"
-            class="mt-3 flex h-11 w-full items-center justify-center gap-1 overflow-hidden rounded-full bg-[#06c755] pr-3 text-sm font-semibold text-white hover:shadow-[inset_0_0_0_999px_rgb(0_0_0/0.1)] active:shadow-[inset_0_0_0_999px_rgb(0_0_0/0.3)]"
-            @click="account.signIn()"
-          >
-            <img src="/line-icon.png" alt="" width="44" height="44" class="size-11 shrink-0">
-            <span>เข้าสู่ระบบด้วย LINE</span>
-          </button>
+          <SignInButtons class="mt-3" />
         </template>
       </div>
 
@@ -439,14 +431,7 @@ onBeforeUnmount(() => {
 
         <div v-else class="flex flex-col items-center gap-2 py-4 text-center" role="alert">
           <p class="text-sm font-medium">{{ errorMessage }}</p>
-          <button
-            v-if="needsSignIn"
-            type="button"
-            class="mt-2 min-h-11 w-full rounded-full bg-[#06c755] text-sm font-semibold text-white"
-            @click="account.signIn()"
-          >
-            เข้าสู่ระบบด้วย LINE
-          </button>
+          <SignInButtons v-if="needsSignIn" class="mt-2 w-full" />
           <button v-else type="button" class="mt-2 min-h-11 w-full rounded-full bg-fg text-sm font-medium text-canvas focus-visible:outline-2 focus-visible:outline-accent" @click="retry">ลองอีกครั้ง</button>
         </div>
 
