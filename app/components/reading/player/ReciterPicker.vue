@@ -123,7 +123,7 @@ onMounted(async () => {
   loadReciterPicks();
   await nextTick();
   const list = listRef.value;
-  const current = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+  const current = list?.querySelector<HTMLElement>('[data-current="true"]');
   if (list && current) list.scrollTop = current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
   // Touch devices would pop the keyboard over the list, so only focus with a mouse
   if (window.matchMedia("(pointer: fine)").matches) searchRef.value?.focus({ preventScroll: true });
@@ -159,7 +159,6 @@ onMounted(async () => {
     <ul
       v-else
       ref="listRef"
-      role="listbox"
       aria-label="เลือกผู้อ่าน"
       class="scrollbar-dot scrollbar-on-dark relative mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain"
     >
@@ -170,13 +169,19 @@ onMounted(async () => {
         <li
           v-for="g in section.groups"
           :key="g.name"
-          role="option"
-          :aria-selected="g.variants.some((r) => r.id === reciterId)"
-          class="flex items-start border-b border-white/10"
+          :data-current="g.variants.some((r) => r.id === reciterId)"
+          class="relative flex items-start border-b border-white/10 pl-1"
         >
           <button
             type="button"
-            class="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors"
+            class="absolute inset-0 rounded-lg transition-colors active:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neon"
+            :aria-pressed="g.variants.some((r) => r.id === reciterId)"
+            :aria-label="`เลือก ${g.name}${shownVariant(g).style ? ' ' + getReciterStyleTh(shownVariant(g)) : ''}`"
+            @click="selectReciter(shownVariant(g).id)"
+          />
+          <button
+            type="button"
+            class="relative mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors active:bg-white/20 focus-visible:outline-2 focus-visible:outline-neon"
             :class="previewId === shownVariant(g).id ? 'bg-white/15 text-neon' : 'text-on-dark-muted'"
             :aria-label="previewId === shownVariant(g).id ? 'หยุดตัวอย่าง' : `ฟังตัวอย่างเสียง ${getReciterLabelTh(shownVariant(g))}`"
             :title="previewTitle(shownVariant(g).id)"
@@ -186,12 +191,8 @@ onMounted(async () => {
             <svg v-else-if="previewId === shownVariant(g).id" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
             <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           </button>
-          <div class="min-w-0 flex-1">
-            <button
-              type="button"
-              class="flex min-h-12 w-full items-center justify-between gap-3 py-2 pl-1 text-left text-sm"
-              @click="selectReciter(shownVariant(g).id)"
-            >
+          <div class="pointer-events-none min-w-0 flex-1">
+            <div class="flex min-h-12 w-full items-center justify-between gap-3 py-2 pl-1 pr-2 text-left text-sm">
               <span class="min-w-0">
                 <span class="block truncate">{{ g.name }}</span>
                 <span v-if="shownVariant(g).arabicName" class="block truncate text-xs text-on-dark-muted"><bdi lang="ar">{{ shownVariant(g).arabicName }}</bdi></span>
@@ -200,12 +201,12 @@ onMounted(async () => {
                 <span v-if="shownVariant(g).hasWordTimings" class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-on-dark-muted">ไฮไลต์ทีละคำ</span>
                 <svg v-if="shownVariant(g).id === reciterId" class="shrink-0 text-neon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
               </span>
-            </button>
+            </div>
             <div
               v-if="g.variants.length > 1"
               role="radiogroup"
               :aria-label="`รูปแบบการอ่านของ ${g.name}`"
-              class="-mt-1 flex flex-wrap gap-1.5 pb-2.5 pl-1"
+              class="pointer-events-auto relative -mt-1 flex w-fit flex-wrap gap-1.5 pb-2.5 pl-1"
             >
               <button
                 v-for="v in g.variants"
@@ -213,7 +214,7 @@ onMounted(async () => {
                 type="button"
                 role="radio"
                 :aria-checked="v.id === shownVariant(g).id"
-                class="rounded-full px-2.5 py-1 text-xs transition-colors"
+                class="rounded-full px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-neon"
                 :class="v.id === shownVariant(g).id ? 'bg-white text-night' : 'bg-white/8 text-on-dark-muted'"
                 @click="chooseGroupStyle(g, v.id)"
               >
