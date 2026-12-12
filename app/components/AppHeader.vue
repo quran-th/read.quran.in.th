@@ -61,7 +61,7 @@ const links = [
           <UiSettingsIcon class="text-[19px] text-fg" />
         </UiIconButton>
         <UiIconButton aria-label="คลังของฉัน" href="/library" aria-haspopup="dialog" class="max-lg:hidden" @click="openLibrary">
-          <UiLibraryIcon class="text-[19px]" />
+          <UiLibraryIcon class="text-[19px] text-fg" />
         </UiIconButton>
       </div>
     </div>
