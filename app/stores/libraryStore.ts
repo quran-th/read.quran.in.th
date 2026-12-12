@@ -21,6 +21,8 @@ export interface Bookmark {
   color?: BookmarkColor
   /** The mood the reader picked; absent on older bookmarks, which show a heart */
   icon?: BookmarkIcon
+  /** A Mushaf page bookmark pinned to one ayah by the reader; without it `surah`/`ayah` on a page bookmark are not a pick */
+  pinned?: true
   /** A short note of the reader's own, shown when the page's tab is tapped */
   note?: string
   at: number
@@ -453,7 +455,7 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /** Bookmarks the place in this colour and mood, or changes them if it is already bookmarked */
-  function setBookmark(entry: Omit<Bookmark, 'at' | 'color' | 'icon' | 'note'>, style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number }) {
+  function setBookmark(entry: Omit<Bookmark, 'at' | 'color' | 'icon' | 'note'>, style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number; pinned?: true }) {
     load()
     const existing = bookmarks.value.find(b => b.key === entry.key)
     const bookmark = existing ? Object.assign(existing, style) : { ...entry, ...style, at: Date.now() }

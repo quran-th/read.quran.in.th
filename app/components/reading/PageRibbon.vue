@@ -147,7 +147,7 @@ const tabs = computed<Tab[]>(() => {
     icon: b.icon ?? 'heart',
     note: b.note,
     label: b.kind === 'ayah' && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : undefined,
-    position: b.surah && b.ayah ? `${b.surah}:${b.ayah}` : mushaf.getPageVerseKeys(b.page)[0],
+    position: (b.kind === 'ayah' || b.mode === 'book' || b.pinned) && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : mushaf.getPageVerseKeys(b.page)[0],
     to: linkTo(b),
     depth: Math.min(1, Math.abs(b.page - page) / 40),
   }))
@@ -189,7 +189,7 @@ const pageAyahs = computed(() => {
   })
 })
 
-function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number }) {
+function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number; pinned?: true }) {
   if (!props.page) return
   library.setBookmark({
     key: key.value,

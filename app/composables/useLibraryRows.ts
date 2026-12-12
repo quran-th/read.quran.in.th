@@ -42,7 +42,7 @@ export function useLibraryRows() {
         badge: isPage ? { kind: "page", n: b.page } : { kind: "ayah", key: `${b.surah}:${b.ayah}` },
       };
     }
-    const pinned = b.surah && b.ayah ? ` · ${surahName(b.surah)} อายะห์ ${b.ayah}` : "";
+    const pinned = b.pinned && b.surah && b.ayah ? ` · ${surahName(b.surah)} อายะห์ ${b.ayah}` : "";
     return { ...style, key: b.key, title: `หน้า ${b.page}`, detail: `มุศฮัฟ${pinned}`, to: `/page/${b.page}`, badge: { kind: "page", n: b.page } };
   }
 

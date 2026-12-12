@@ -14,19 +14,19 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  save: [style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number }]
+  save: [style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string; surah?: number; ayah?: number; pinned?: true }]
   remove: []
 }>()
 
 const spansSurahs = computed(() => new Set(props.pageAyahs?.map(a => a.surah)).size > 1)
 
 function isPicked(a: { surah: number; ayah: number }) {
-  return props.bookmark?.surah === a.surah && props.bookmark?.ayah === a.ayah
+  return !!props.bookmark?.pinned && props.bookmark.surah === a.surah && props.bookmark?.ayah === a.ayah
 }
 
 /** Tapping the picked ayah again clears it, which makes the bookmark a whole-page one */
 function pickAyah(a: { surah: number; ayah: number }) {
-  emit('save', isPicked(a) ? { surah: undefined, ayah: undefined } : { surah: a.surah, ayah: a.ayah })
+  emit('save', isPicked(a) ? { surah: undefined, ayah: undefined, pinned: undefined } : { surah: a.surah, ayah: a.ayah, pinned: true })
 }
 
 const noteField = ref<HTMLTextAreaElement | null>(null)
