@@ -132,7 +132,7 @@ onMounted(() => {
         </ul>
         <div v-else class="px-3 py-10 text-center">
           <p class="text-[15px] font-semibold">{{ empty.bookmarks.title }}</p>
-          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-fg-muted">{{ empty.bookmarks.body }}</p>
+          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-pretty text-fg-muted">{{ empty.bookmarks.body }}</p>
         </div>
       </template>
 
@@ -164,7 +164,7 @@ onMounted(() => {
         </template>
         <div v-else class="px-3 py-10 text-center">
           <p class="text-[15px] font-semibold">{{ empty.recent.title }}</p>
-          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-fg-muted">{{ empty.recent.body }}</p>
+          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-pretty text-fg-muted">{{ empty.recent.body }}</p>
         </div>
       </template>
 
@@ -187,7 +187,7 @@ onMounted(() => {
         </ul>
         <div v-else class="px-3 py-10 text-center">
           <p class="text-[15px] font-semibold">{{ empty.memorise.title }}</p>
-          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-fg-muted">{{ empty.memorise.body }}</p>
+          <p class="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-pretty text-fg-muted">{{ empty.memorise.body }}</p>
         </div>
       </template>
 
@@ -212,11 +212,11 @@ onMounted(() => {
             </span>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm leading-snug font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
-              <p v-if="signInProviders.length" class="flex flex-wrap items-center gap-x-1.5 text-xs leading-snug text-fg-muted">
-                เข้าสู่ระบบด้วย
+              <p v-if="signInProviders.length" class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs leading-snug text-fg-muted">
+                <span class="whitespace-nowrap">เข้าสู่ระบบด้วย</span>
                 <template v-for="(p, i) in signInProviders" :key="p">
-                  <span v-if="i" aria-hidden="true">และ</span>
-                  <span class="inline-flex items-center gap-1"><ProviderMark :provider="p" />{{ providerName(p) }}</span>
+                  <span v-if="i" class="whitespace-nowrap" aria-hidden="true">และ</span>
+                  <span class="inline-flex items-center gap-1 whitespace-nowrap"><ProviderMark :provider="p" class="opacity-80" />{{ providerName(p) }}</span>
                 </template>
               </p>
             </div>
@@ -230,7 +230,7 @@ onMounted(() => {
             </button>
           </div>
           <div v-if="missing && !standalone" class="mt-2 flex items-center justify-between gap-3">
-            <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
+            <p class="min-w-0 text-xs leading-relaxed text-pretty text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
             <button
               type="button"
               class="min-h-11 shrink-0 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg focus-visible:outline-2 focus-visible:outline-accent"
@@ -254,7 +254,7 @@ onMounted(() => {
         </template>
         <template v-else>
           <p class="text-sm font-medium">เก็บที่คั่นหน้าไว้กับบัญชี</p>
-          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE เพื่อเก็บที่คั่นหน้า รายการที่อ่านล่าสุด และหน้าที่ท่องจำไว้กับบัญชี สามารถเปิดอ่านต่อจากเครื่องไหนก็ได้</p>
+          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE เพื่อเก็บที่คั่นหน้า <span class="whitespace-nowrap">รายการที่อ่านล่าสุด</span> และหน้าที่ท่องจำไว้กับบัญชี สามารถเปิดอ่านต่อจากเครื่องไหนก็ได้</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <SignInButtons class="mt-3" />
           <button

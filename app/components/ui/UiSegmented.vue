@@ -51,7 +51,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
     :role="kind === 'radio' ? 'radiogroup' : 'tablist'"
     :aria-label="ariaLabel"
     class="grid p-1"
-    :class="dark ? 'gap-1 rounded-[10px] bg-white/8' : 'gap-0 rounded-xl bg-surface-2'"
+    :class="dark ? 'gap-1 rounded-[10px] bg-white/8' : 'gap-0 rounded-xl bg-surface-2 dark:bg-black/25'"
     :style="{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }"
   >
     <button
