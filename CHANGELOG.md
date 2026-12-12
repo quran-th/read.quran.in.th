@@ -1,3 +1,9 @@
+## [1.55.2](https://github.com/quran-th/read.quran.in.th/compare/v1.55.1...v1.55.2) (2026-12-12)
+
+### Bug Fixes
+
+* **seo:** an ayah link inside a section offers that ayah's Markdown in its translation, one ayah is cited by its reading page, and /topics no longer calls the team's topic titles an AI draft ([105f879](https://github.com/quran-th/read.quran.in.th/commit/105f8797d955e4219beddc775eba2fe81a339015))
+
 ## [1.55.1](https://github.com/quran-th/read.quran.in.th/compare/v1.55.0...v1.55.1) (2026-12-12)
 
 ### Bug Fixes
