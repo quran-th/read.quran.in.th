@@ -210,7 +210,7 @@ onMounted(() => {
               <template v-if="account.profile">{{ [...account.profile.name][0] }}</template>
               <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <p class="truncate text-sm leading-snug font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
               <p v-if="signInProviders.length" class="flex flex-wrap items-center gap-x-1.5 text-xs leading-snug text-fg-muted">
                 เข้าสู่ระบบด้วย
@@ -220,6 +220,14 @@ onMounted(() => {
                 </template>
               </p>
             </div>
+            <button
+              type="button"
+              :disabled="signingOut"
+              class="min-h-11 shrink-0 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent"
+              @click="signOut"
+            >
+              ออกจากระบบ
+            </button>
           </div>
           <div v-if="missing && !standalone" class="mt-2 flex items-center justify-between gap-3">
             <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
@@ -231,18 +239,6 @@ onMounted(() => {
               เชื่อม {{ providerName(missing) }}
             </button>
           </div>
-          <div class="mt-2 flex items-center justify-between gap-3">
-            <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เมื่อออกจากระบบ รายการจะหายจากเครื่องนี้ แต่ยังอยู่ในบัญชี</p>
-            <button
-              type="button"
-              :disabled="signingOut"
-              class="min-h-11 shrink-0 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent"
-              @click="signOut"
-            >
-              ออกจากระบบ
-            </button>
-          </div>
-          <p class="mt-1 text-xs leading-relaxed text-fg-muted">ชื่อและรูปแสดงบนเครื่องนี้เท่านั้น เราไม่เก็บไว้ที่เซิร์ฟเวอร์</p>
         </template>
         <template v-else-if="account.inApp">
           <p class="text-sm font-medium">เปิดใน Safari หรือ Chrome ก่อนเข้าสู่ระบบ</p>
