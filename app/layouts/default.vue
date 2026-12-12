@@ -37,11 +37,6 @@ const rootStyle = computed(() =>
     : undefined,
 );
 const searchOverlay = useSearchOverlay();
-// Mounted on first open so the overlay adds nothing to the server render or the first load
-const searchMounted = ref(false);
-watch(searchOverlay.open, (open) => {
-  if (open) searchMounted.value = true;
-});
 
 const libraryDrawer = useLibraryDrawer();
 const libraryMounted = ref(false);
@@ -95,7 +90,6 @@ const mainStyle = computed(() => (bottomNav.value && total.value ? { paddingBott
     <ClientOnly>
       <ReadingRecitationPlayerBar v-if="bottomNav" variant="mini" />
       <PwaInstallModal />
-      <LazySearchOverlay v-if="searchMounted" />
       <LazyLibraryDrawer v-if="libraryMounted" />
     </ClientOnly>
   </div>
