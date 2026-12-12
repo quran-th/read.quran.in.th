@@ -880,7 +880,7 @@ async function shareLink() {
               :disabled="!textParts"
               @click="shareText"
             >
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
+              <UiShareIcon class="text-[19px]" :stroke="2" />
               {{ t('shareImage.share_text') }}
             </button>
           </div>
@@ -890,7 +890,7 @@ async function shareLink() {
               :disabled="!imageBlob"
               @click="shareImage"
             >
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" /></svg>
+              <UiShareIcon class="text-[19px]" :stroke="2" />
               {{ canShareFiles ? t('shareImage.share_image') : t('shareImage.save_image') }}
             </button>
           </div>
