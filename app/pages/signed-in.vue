@@ -12,8 +12,9 @@ useSeoMeta({ title: 'เข้าสู่ระบบเรียบร้อ�
 
 const account = useAccountStore()
 const library = useLibraryStore()
-const phase = ref<'loading' | 'ask' | 'sending' | 'done' | 'expired' | 'error'>('loading')
+const phase = ref<'loading' | 'ask' | 'sending' | 'done' | 'expired' | 'wrong' | 'error'>('loading')
 let state = ''
+const code = ref('')
 
 onMounted(async () => {
   const url = new URL(window.location.href)
@@ -40,11 +41,12 @@ onMounted(async () => {
 async function approve() {
   phase.value = 'sending'
   try {
-    await account.approveHandoff(state)
+    await account.approveHandoff(state, code.value)
     phase.value = 'done'
   }
   catch (error) {
-    phase.value = (error as { statusCode?: number }).statusCode === 404 ? 'expired' : 'error'
+    const status = (error as { statusCode?: number }).statusCode
+    phase.value = status === 404 ? 'expired' : status === 400 ? 'wrong' : 'error'
   }
 }
 
@@ -78,7 +80,7 @@ async function notMine() {
 
         <template v-else-if="phase === 'expired'">
           <p class="text-base text-fg-2">
-            คำขอนี้หมดอายุแล้ว ลองเข้าสู่ระบบจากแอปบนหน้าจอโฮมอีกครั้ง
+            คำขอนี้หมดอายุหรือกรอกรหัสผิดหลายครั้งเกินไป ลองเข้าสู่ระบบจากแอปบนหน้าจอโฮมอีกครั้ง
           </p>
           <NuxtLink to="/" class="mt-8 inline-flex min-h-11 items-center px-3 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline">
             อ่านต่อในเบราว์เซอร์นี้
@@ -87,18 +89,32 @@ async function notMine() {
 
         <template v-else>
           <p class="text-base text-fg-2">
-            แตะปุ่มด้านล่างเพื่อใช้บัญชีนี้ในแอปอัลกุรอานบนหน้าจอโฮม ทำเฉพาะเมื่อคุณเพิ่งกดเข้าสู่ระบบจากแอปบนเครื่องนี้
+            กรอกรหัส 4 หลักที่แสดงอยู่ในแอปอัลกุรอานบนหน้าจอโฮมของเครื่องนี้ เพื่อใช้บัญชีนี้ในแอป อย่ากรอกรหัสที่คนอื่นส่งมาให้
           </p>
-          <p v-if="phase === 'error'" class="mt-3 text-sm text-danger">
+          <input
+            v-model="code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="4"
+            pattern="[0-9]*"
+            aria-label="รหัส 4 หลักจากแอป"
+            class="mt-5 h-14 w-full rounded-2xl bg-surface text-center text-2xl tracking-[0.5em] text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            @input="code = code.replace(/\D/g, '')"
+          >
+          <p v-if="phase === 'wrong'" class="mt-3 text-sm text-danger">
+            รหัสไม่ตรง ตรวจรหัสในแอปแล้วลองอีกครั้ง
+          </p>
+          <p v-else-if="phase === 'error'" class="mt-3 text-sm text-danger">
             ส่งต่อไม่สำเร็จ ลองแตะอีกครั้ง
           </p>
           <button
             type="button"
-            :disabled="phase === 'sending'"
+            :disabled="phase === 'sending' || code.length !== 4"
             class="mt-8 min-h-12 w-full rounded-2xl bg-accent px-4 text-base font-semibold text-on-accent shadow-pill transition-opacity disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             @click="approve"
           >
-            กลับไปที่แอป
+            ยืนยันรหัส
           </button>
           <button
             type="button"

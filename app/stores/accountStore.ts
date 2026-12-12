@@ -35,7 +35,7 @@ const CLAIM_KEY = 'account:claim'
 const CLAIM_MS = 600_000
 const CLAIM_POLL_MS = 3000
 
-interface Claim { secret: string, at: number }
+interface Claim { secret: string, at: number, hash: string }
 
 export function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches
@@ -45,8 +45,8 @@ export function isStandalone() {
 function readClaim(): Claim | null {
   try {
     const claim = JSON.parse(window.localStorage.getItem(CLAIM_KEY) ?? 'null') as Partial<Claim> | null
-    if (typeof claim?.secret === 'string' && typeof claim.at === 'number' && Date.now() - claim.at < CLAIM_MS) {
-      return { secret: claim.secret, at: claim.at }
+    if (typeof claim?.secret === 'string' && typeof claim.at === 'number' && typeof claim.hash === 'string' && Date.now() - claim.at < CLAIM_MS) {
+      return { secret: claim.secret, at: claim.at, hash: claim.hash }
     }
     if (claim) window.localStorage.removeItem(CLAIM_KEY)
   }
@@ -69,14 +69,20 @@ function clearClaim() {
 async function newClaim() {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   const secret = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
+  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
   try {
-    window.localStorage.setItem(CLAIM_KEY, JSON.stringify({ secret, at: Date.now() }))
+    window.localStorage.setItem(CLAIM_KEY, JSON.stringify({ secret, at: Date.now(), hash }))
   }
   catch {
     return null
   }
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
+  return hash
+}
+
+/** The 4 digits quran-auth asks for before it hands the account over: the reader reads them off this app and types them in the browser */
+function deviceCode(hash: string) {
+  return String(Number.parseInt(hash.slice(0, 8), 16) % 10000).padStart(4, '0')
 }
 
 function isProvider(value: unknown): value is Provider {
@@ -140,6 +146,8 @@ export const useAccountStore = defineStore('account', () => {
   const linked = ref<Provider[]>([])
   const lastProvider = ref<Provider | null>(null)
   /** Result of connecting a second provider, shown once (see SignInToast) */
+  /** Shown in the home-screen app while it waits for the browser to hand the account over */
+  const claimCode = ref<string | null>(null)
   const linkResult = ref<'linked' | 'link_taken' | 'link_failed' | null>(null)
   /** The last sign-in came back without a session */
   const failed = ref(false)
@@ -196,6 +204,7 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   function stopClaiming() {
+    claimCode.value = null
     clearInterval(claimTimer)
     claimTimer = undefined
     if (!claiming) return
@@ -251,6 +260,8 @@ export const useAccountStore = defineStore('account', () => {
   /** Waits for the sign-in started from this home-screen app to be approved in Safari */
   function startClaiming() {
     if (claiming) return
+    const claim = readClaim()
+    if (claim) claimCode.value = deviceCode(claim.hash)
     claiming = true
     document.addEventListener('visibilitychange', onClaimVisibility)
     window.addEventListener('focus', tryClaim)
@@ -288,8 +299,8 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   /** Lets the home-screen app on this device use the account just signed in here (see pages/signed-in); throws when Learn refuses */
-  async function approveHandoff(state: string) {
-    await $fetch('/api/account/handoff/approve', { method: 'POST', body: { state }, retry: 0 })
+  async function approveHandoff(state: string, code: string) {
+    await $fetch('/api/account/handoff/approve', { method: 'POST', body: { state, code }, retry: 0 })
   }
 
   /** Sign-in happens on quran.in.th/auth, which sets the shared session and sends the reader back here */
@@ -345,5 +356,5 @@ export const useAccountStore = defineStore('account', () => {
     writeUser(null)
   }
 
-  return { userId, signedIn, loading, inApp, devLogin, enabled, linked, lastProvider, linkResult, failed, arrived, init, refresh, signIn, link, signInDev, signOut, shareableUrl, approveHandoff }
+  return { userId, signedIn, loading, inApp, devLogin, claimCode, enabled, linked, lastProvider, linkResult, failed, arrived, init, refresh, signIn, link, signInDev, signOut, shareableUrl, approveHandoff }
 })

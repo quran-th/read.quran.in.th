@@ -34,6 +34,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
+  <div
+    v-if="account.claimCode"
+    role="status"
+    class="fixed inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-[110] mx-auto flex max-w-sm flex-col gap-1 rounded-2xl bg-slate-800 px-4 py-3 text-white shadow-xl dark:bg-raised"
+  >
+    <span class="text-3xl font-semibold tracking-[0.3em]">{{ account.claimCode }}</span>
+    <span class="text-xs leading-snug text-white/70">เมื่อเข้าสู่ระบบในเบราว์เซอร์แล้ว ให้กรอกรหัส {{ account.claimCode }} นี้ในหน้านั้นเพื่อส่งบัญชีกลับมาที่แอป</span>
+  </div>
   <Transition
     enter-from-class="-translate-y-3 opacity-0"
     leave-to-class="-translate-y-3 opacity-0"
