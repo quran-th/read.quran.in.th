@@ -3,8 +3,8 @@
  * /learn/api/<path> so the browser only talks to its own origin. The reader's lists are not Learn's;
  * they live in this app's own database (server/api/account/reader).
  */
-// Only the session endpoints; the rest of Learn's API stays out of reach through this origin
-const ALLOWED = /^\/learn\/api\/(me|logout)$/
+// Only the session endpoints (and the hand-over to the home-screen app); the rest of Learn's API stays out of reach through this origin
+const ALLOWED = /^\/learn\/api\/(me|logout|auth\/handoff\/(approve|claim))$/
 // Local quran-learn signs in a test user with DEV_LOGIN; the cookie must land on this origin
 const DEV_ONLY = /^\/learn\/api\/auth\/dev$/
 const FORWARDED = ['cookie', 'origin', 'content-type', 'accept']

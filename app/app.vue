@@ -6,6 +6,7 @@
     </NuxtLayout>
     <ClientOnly>
       <UpdateBar />
+      <SignInToast />
     </ClientOnly>
   </div>
 </template>
