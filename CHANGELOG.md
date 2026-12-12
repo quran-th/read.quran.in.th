@@ -1,3 +1,18 @@
+## [1.55.1](https://github.com/quran-th/read.quran.in.th/compare/v1.55.0...v1.55.1) (2026-12-12)
+
+### Bug Fixes
+
+* **account:** the account card drops its two notes, and sign out sits beside the name ([6e17ded](https://github.com/quran-th/read.quran.in.th/commit/6e17ded5e3f597dc55691aac047f317471f95ca2))
+* **account:** the code page shows the home-screen app's icon and name and says where the code is, with the account kept on the done page ([40cf9af](https://github.com/quran-th/read.quran.in.th/commit/40cf9af12a00db569ea1391684999ac3620ef7a5))
+* **account:** the toast and the code banner use the reader's palette, sit below the header, and say what to do in the browser ([32027ee](https://github.com/quran-th/read.quran.in.th/commit/32027ee1f18df34f6ca0ca90043f065fde6ac2da))
+* **library:** the account card has room between name and providers, quieter brand marks, and a recently-read phrase that stays whole ([69b21a4](https://github.com/quran-th/read.quran.in.th/commit/69b21a4191c736963b02c5e70c804a0b2b60f3d9))
+* **mushaf:** a phone on its side shows the page across the width to scroll, and turning any phone or tablet back fits the page as a fresh load does ([013f0e5](https://github.com/quran-th/read.quran.in.th/commit/013f0e5152048ee2c80754ac7377510422d80298))
+* **mushaf:** on a phone the block picker docks in the toolbar's place and the page fits above it, so the last block is never hidden ([e1c4754](https://github.com/quran-th/read.quran.in.th/commit/e1c475490a43922049643bae69516d85c78be7c9))
+* **mushaf:** the ayah card keeps its ayah in view above it, stops at 60% of the screen with the translation scrolling inside, and shows the footnotes in the translation's font ([5cc0667](https://github.com/quran-th/read.quran.in.th/commit/5cc0667ae71902cb870c890c553e89776d16dc94))
+* **recognize:** the signed-out voice sheet explains sign-in in one short sentence ([85ecc1a](https://github.com/quran-th/read.quran.in.th/commit/85ecc1af4a75fb910cf7a5d19a2c8e484552d584))
+* **ui:** in dark mode cards in sheets are raised and the segmented control stands out from the sheet ([d528b7e](https://github.com/quran-th/read.quran.in.th/commit/d528b7eafec07c842ed8c95ec59c7ad14d0bdcb1))
+* **ui:** taps answer at once: tabs highlight on touch, topics and the share sheet open on skeletons while they load, overlays preload when idle, and buttons show a pressed state ([79f6c11](https://github.com/quran-th/read.quran.in.th/commit/79f6c11257712ae574bb4df1901e60b7c1e3efbf))
+
 # [1.55.0](https://github.com/quran-th/read.quran.in.th/compare/v1.54.1...v1.55.0) (2026-12-12)
 
 ### Bug Fixes
