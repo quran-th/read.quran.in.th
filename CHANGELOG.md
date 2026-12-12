@@ -1,3 +1,10 @@
+## [1.55.6](https://github.com/quran-th/read.quran.in.th/compare/v1.55.5...v1.55.6) (2026-12-12)
+
+### Bug Fixes
+
+* **hifz:** listened blocks stay lit through the recall test and after the range ends; the store's own highlight now clears when it should ([bb2cd54](https://github.com/quran-th/read.quran.in.th/commit/bb2cd54949f4fa3f35195f123fe54d771a0adb82))
+* **hifz:** revealing an ayah past the active blocks in the recall test lifts the dim from the rest of the page ([170298f](https://github.com/quran-th/read.quran.in.th/commit/170298f586c7ff2857d7303c656a0091a977bbbb))
+
 ## [1.55.5](https://github.com/quran-th/read.quran.in.th/compare/v1.55.4...v1.55.5) (2026-12-12)
 
 ### Bug Fixes

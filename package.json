@@ -1,6 +1,6 @@
 {
 	"name": "quran-web",
-	"version": "1.55.5",
+	"version": "1.55.6",
 	"type": "module",
 	"private": true,
 	"scripts": {
