@@ -102,7 +102,7 @@ const buttonLabel = computed(() => {
           type="button"
           :disabled="!listen.range"
           :aria-label="buttonLabel"
-          class="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-700 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-sage-600"
+          class="tap-target relative flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-sage-600 px-4 text-sm font-semibold text-white hover:bg-sage-700 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-sage-600"
           @click="listen.listen()"
         >
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" /></svg>

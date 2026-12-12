@@ -188,7 +188,7 @@ async function copyLink() {
         </button>
         <button
           type="button"
-          class="grid size-8 shrink-0 place-items-center rounded-full text-fg-subtle transition hover:bg-surface-2 hover:text-fg-2"
+          class="tap-target relative grid size-8 shrink-0 place-items-center rounded-full text-fg-subtle transition hover:bg-surface-2 hover:text-fg-2"
           :aria-label="t('pwaInstall.dismissLabel')"
           @click="dismiss"
         >
@@ -223,7 +223,7 @@ async function copyLink() {
         <span class="flex-1 text-sm font-medium text-fg-muted">{{ t('pwaInstall.appName') }}</span>
         <button
           type="button"
-          class="grid size-9 place-items-center rounded-full text-fg-muted hover:bg-line"
+          class="tap-target relative grid size-9 place-items-center rounded-full text-fg-muted hover:bg-line"
           :aria-label="t('pwaInstall.dismissLabel')"
           @click="closeSheet"
         >
