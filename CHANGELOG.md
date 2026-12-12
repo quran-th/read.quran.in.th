@@ -1,3 +1,15 @@
+# [1.51.0](https://github.com/quran-th/read.quran.in.th/compare/v1.50.1...v1.51.0) (2026-12-12)
+
+### Bug Fixes
+
+* **reader:** ayah translation and footnotes wrap at the full width on iPhone, without Safari's pretty wrapping cutting Thai lines short ([61b6a98](https://github.com/quran-th/read.quran.in.th/commit/61b6a98cb7bea38400459d6ef7847451edad326b))
+
+### Features
+
+* **player:** long titles slide to show the rest, and the ayah and reciter take turns on one line ([0483423](https://github.com/quran-th/read.quran.in.th/commit/0483423f53aa0d1c31299cc5077b3ab4da57dc43))
+* **player:** the paused player steps aside after a screen of scrolling in the ayah reader, and returns on scroll up or play ([3d37058](https://github.com/quran-th/read.quran.in.th/commit/3d37058609ff95281f480a7cc194286397344a21))
+* **settings:** Arabic and Thai text start one size smaller for readers who have not chosen a size ([82e7e5a](https://github.com/quran-th/read.quran.in.th/commit/82e7e5a55d7d52586ca5fcecd59a3df4dbc4ddf4))
+
 ## [1.50.1](https://github.com/quran-th/read.quran.in.th/compare/v1.50.0...v1.50.1) (2026-12-11)
 
 ### Bug Fixes
