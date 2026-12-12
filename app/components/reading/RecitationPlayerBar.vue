@@ -48,8 +48,6 @@ const { selectedSourceId, mukhtasarSourceId } = storeToRefs(readerSettings);
 
 // Shared so other screens (reading settings) can open the same sheet
 const settingsOpen = useState("player-settings-open", () => false);
-// The phone reader menu opens upward over where the player floats
-const readerMenuOpen = useState("reader-menu-open", () => false);
 
 const surah = computed(() => quran.surahs.find((s) => s.id === chapter.value));
 const reciterName = computed(() => {
@@ -393,7 +391,6 @@ onBeforeUnmount(() => {
   >
     <div
       v-if="status !== 'idle' && (!inHeader || peekOpen)"
-      v-show="!readerMenuOpen"
       ref="wrapperRef"
       :class="inHeader
         ? (wide ? 'w-[420px]' : 'w-full max-w-md')
