@@ -1,3 +1,10 @@
+## [1.54.1](https://github.com/quran-th/read.quran.in.th/compare/v1.54.0...v1.54.1) (2026-12-12)
+
+### Bug Fixes
+
+* **seo:** keep the WebSite override in dev browsers, where the schema.org plugin does run ([688d8a5](https://github.com/quran-th/read.quran.in.th/commit/688d8a55e0f7707228902a17e3f73194e2d37770))
+* **seo:** the sitemap leaves out /search, /signed-in and /library and drops priority and changefreq, and the surah page no longer adds an empty JSON-LD script in the browser ([22ec10b](https://github.com/quran-th/read.quran.in.th/commit/22ec10bf319a90c4d35b33b438e79995a54c7f07))
+
 # [1.54.0](https://github.com/quran-th/read.quran.in.th/compare/v1.53.0...v1.54.0) (2026-12-12)
 
 ### Features
