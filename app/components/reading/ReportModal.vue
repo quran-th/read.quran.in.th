@@ -366,7 +366,7 @@ async function handleSubmit() {
                 {{ props.surahNumber }}:{{ props.verse.verseNumber }}
               </p>
             </div>
-            <button class="modal-close" :title="t('common.back')" @click="close">
+            <button class="modal-close tap-target relative" :title="t('common.back')" @click="close">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="18"

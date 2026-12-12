@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
         <NuxtLink
           to="/"
           aria-label="หน้าแรก"
-          class="-ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:flex"
+          class="tap-target -ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 pointer-coarse:relative text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:flex"
         >
           <UiLogo :size="26" />
         </NuxtLink>

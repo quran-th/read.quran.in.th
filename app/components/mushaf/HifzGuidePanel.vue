@@ -109,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
         <button
           type="button"
           aria-label="จบการฝึก"
-          class="-mr-1.5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-paper-tint hover:text-ink"
+          class="tap-target relative -mr-1.5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-paper-tint hover:text-ink"
           @click="guide.end()"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
@@ -148,7 +148,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
             type="button"
             :aria-label="guide.looping ? 'หยุดฟัง' : 'ฟังวนช่วงนี้'"
             :aria-pressed="guide.looping"
-            class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
+            class="tap-target relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
             :class="guide.looping ? 'bg-sage-600 text-white' : 'bg-paper-tint text-ink-icon hover:text-ink'"
             @click="guide.toggleLoop()"
           >
@@ -165,7 +165,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', place))
             type="button"
             aria-label="ข้ามขั้นนี้"
             title="ข้ามขั้นนี้"
-            class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-paper-tint hover:text-ink"
+            class="tap-target relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-paper-tint hover:text-ink"
             @click="guide.skipStep()"
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" /></svg>

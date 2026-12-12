@@ -54,7 +54,7 @@ defineExpose({ saveNote })
         type="button"
         :aria-label="`สี${c.label}`"
         :aria-pressed="(bookmark && bookmarkColor(bookmark)) === c.key"
-        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
+        class="flex size-8 cursor-pointer items-center justify-center rounded-full pointer-coarse:size-11"
         @click="emit('save', { color: c.key })"
       >
         <span

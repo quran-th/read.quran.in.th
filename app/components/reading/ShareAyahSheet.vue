@@ -579,12 +579,12 @@ async function shareLink() {
       <div v-show="!chromeHidden || isDesktop" class="pointer-events-none absolute inset-0 flex flex-col lg:pointer-events-auto lg:static lg:min-h-0 lg:bg-paper-pill lg:shadow-[-12px_0_32px_-20px_rgba(70,55,30,0.35)]">
         <!-- Top bar -->
         <div class="pointer-events-auto flex items-center gap-2 bg-linear-to-b to-transparent px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-6 lg:bg-none lg:px-5 lg:pt-5 lg:pb-3" :class="mode === 'text' ? 'from-[#1c1b18]' : 'from-black/45'">
-          <button class="grid size-10 place-items-center rounded-full lg:order-last" :class="chromeButton" :aria-label="t('shareImage.close')" @click="close">
+          <button class="tap-target relative grid size-10 place-items-center rounded-full lg:order-last" :class="chromeButton" :aria-label="t('shareImage.close')" @click="close">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
           <h2 id="share-sheet-title" tabindex="-1" class="flex-1 text-[0.9375rem] font-semibold text-white outline-none [text-shadow:0_1px_6px_rgba(0,0,0,0.4)] lg:text-base lg:text-ink lg:[text-shadow:none]">{{ t(mode === 'text' ? 'shareImage.title_text' : 'shareImage.title') }}</h2>
           <button
-            class="grid size-10 place-items-center rounded-full" :class="chromeButton"
+            class="tap-target relative grid size-10 place-items-center rounded-full" :class="chromeButton"
             :aria-label="linkCopied ? t('shareImage.link_copied') : t('shareImage.share_link')"
             :title="linkCopied ? t('shareImage.link_copied') : t('shareImage.share_link')"
             @click="shareLink"
@@ -595,7 +595,7 @@ async function shareLink() {
           <template v-if="mode === 'image'">
           <button
             v-if="canCopyImage"
-            class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
+            class="tap-target relative grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
             :disabled="!imageBlob"
             :aria-label="imageCopied ? t('shareImage.image_copied') : t('shareImage.copy_image')"
             :title="imageCopied ? t('shareImage.image_copied') : t('shareImage.copy_image')"
@@ -606,7 +606,7 @@ async function shareLink() {
           </button>
           <button
             v-else-if="!isDesktop || canShareFiles"
-            class="grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
+            class="tap-target relative grid size-10 place-items-center rounded-full disabled:opacity-40" :class="chromeButton"
             :disabled="!imageBlob"
             :aria-label="t('shareImage.save_image')"
             :title="t('shareImage.save_image')"
@@ -781,7 +781,7 @@ async function shareLink() {
           <button
             v-for="p in SHARE_PRESETS"
             :key="p.id"
-            class="size-9 rounded-full shadow-sm transition"
+            class="tap-target relative size-9 rounded-full shadow-sm transition"
             :class="presetId === p.id ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: meshCss(p.background) }"
             :aria-label="t(`shareImage.bg_${p.id}`)"
@@ -789,7 +789,7 @@ async function shareLink() {
             @click="presetId = p.id"
           />
           <label
-            class="relative size-9 cursor-pointer rounded-full shadow-sm transition"
+            class="tap-target relative size-9 cursor-pointer rounded-full shadow-sm transition"
             :class="presetId === 'custom' ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: presetId === 'custom' ? meshCss(background) : 'conic-gradient(#e9a77f, #f0c27b, #9cc5a1, #2a9d8f, #3d5a80, #7b4f9e, #c7627a, #e9a77f)' }"
             :title="t('shareImage.custom_bg')"
@@ -805,9 +805,9 @@ async function shareLink() {
           </label>
         </div>
 
-        <div v-else-if="activeTool === 'text'" class="grid grid-cols-8 justify-items-center py-1">
+        <div v-else-if="activeTool === 'text'" class="grid grid-cols-8 justify-items-center py-1 pointer-coarse:-mx-1.5">
           <button
-            class="grid size-9 place-items-center rounded-full text-[15px] leading-none font-semibold shadow-sm transition"
+            class="tap-target relative grid size-9 place-items-center rounded-full text-[15px] leading-none font-semibold shadow-sm transition"
             :class="customText === null && 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60'"
             :style="{ background: meshCss(background), color: autoText }"
             :aria-label="t('shareImage.auto')"
@@ -817,14 +817,14 @@ async function shareLink() {
           <button
             v-for="c in textSwatches"
             :key="c"
-            class="size-9 rounded-full shadow-[inset_0_0_0_1px_rgba(43,41,37,0.14)] transition"
+            class="tap-target relative size-9 rounded-full shadow-[inset_0_0_0_1px_rgba(43,41,37,0.14)] transition"
             :class="customText === c ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: c }"
             :aria-label="c"
             @click="customText = c"
           />
           <label
-            class="relative size-9 cursor-pointer rounded-full shadow-sm"
+            class="tap-target relative size-9 cursor-pointer rounded-full shadow-sm"
             :class="customText && !textSwatches.includes(customText) ? 'ring-2 ring-sage-600 ring-offset-2 ring-offset-white/60' : ''"
             :style="{ background: customText && !textSwatches.includes(customText) ? customText : 'conic-gradient(#ffffff, #f0d28c, #c7627a, #3f5848, #2b2925, #ffffff)' }"
             :title="t('shareImage.custom_text')"
