@@ -102,7 +102,7 @@ const promoWanted = computed(
 );
 const promoRef = ref<{ $el: HTMLElement } | null>(null);
 const promoEl = computed(() => promoRef.value?.$el ?? null);
-const showPromo = useBottomCard("thai-promo", () => status.value !== "idle" && promoWanted.value, promoEl);
+const showPromo = useBottomCard("thai-promo", () => status.value !== "idle" && !autoHidden.value && promoWanted.value, promoEl);
 watch(showPromo, (on) => {
   clearTimeout(promoTimer);
   if (on) promoTimer = setTimeout(() => (promoTimedOut.value = true), PROMO_SHOW_MS);
@@ -125,10 +125,65 @@ function toggleTranslationAudio() {
   else enableTranslationAudio();
 }
 
+// A paused player the reader has scrolled away from slides out of the way; audio starting, a decisive scroll
+// up or reaching the page bottom brings it back. The store stays paused at the same ayah.
+const HIDE_SCROLL_SCREENS = 1;
+const REVEAL_UP_PX = 120;
+const UP_GESTURE_GAP_MS = 250;
+const BOTTOM_SLACK_PX = 2;
+const autoHidden = ref(false);
+
+watch(
+  () => [status.value, props.variant] as const,
+  ([s, variant], _, onCleanup) => {
+    autoHidden.value = false;
+    if (s !== "paused" || variant !== "full") return;
+    let lastY = window.scrollY;
+    let travelled = 0;
+    let upRun = 0;
+    let lastUpAt = 0;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const delta = y - lastY;
+        lastY = y;
+        if (!delta) return;
+        const now = performance.now();
+        if (delta < 0) {
+          upRun = now - lastUpAt > UP_GESTURE_GAP_MS ? -delta : upRun - delta;
+          lastUpAt = now;
+        } else upRun = 0;
+        const atBottom = y + window.innerHeight >= document.documentElement.scrollHeight - BOTTOM_SLACK_PX;
+        if (autoHidden.value) {
+          if (upRun >= REVEAL_UP_PX || atBottom) {
+            autoHidden.value = false;
+            travelled = 0;
+          }
+          return;
+        }
+        travelled += Math.abs(delta);
+        if (travelled >= window.innerHeight * HIDE_SCROLL_SCREENS && !atBottom) {
+          autoHidden.value = true;
+          upRun = 0;
+        }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onCleanup(() => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    });
+  },
+  { immediate: true },
+);
+
 const issueRef = ref<HTMLElement | null>(null);
 const showTranslationIssue = useBottomCard(
   "translation-issue",
-  () => status.value !== "idle" && translationAudioIssue.value && translationAudio.value === "mukhtasar" && !settingsOpen.value,
+  () => status.value !== "idle" && !autoHidden.value && translationAudioIssue.value && translationAudio.value === "mukhtasar" && !settingsOpen.value,
   issueRef,
 );
 
@@ -191,7 +246,7 @@ const wrapperRef = ref<HTMLElement | null>(null);
 const barRef = ref<HTMLElement | null>(null);
 
 function measure() {
-  if (inHeader.value) {
+  if (inHeader.value || autoHidden.value) {
     clearance.value = 0;
     return;
   }
@@ -203,7 +258,7 @@ function measure() {
 }
 
 // The bar's own size stays put when the nav under it appears or hides, so its offset is re-read then
-watch(navClearance, () => nextTick(measure));
+watch([navClearance, autoHidden], () => nextTick(measure));
 
 watch(wrapperRef, (el, _, onCleanup) => {
   if (!el) {
@@ -327,7 +382,11 @@ onBeforeUnmount(() => {
       @focusin="focusInside = true"
       @focusout="onFocusOut"
     >
-      <div class="pointer-events-auto relative w-full" :class="inHeader ? '' : 'max-w-md'">
+      <div
+        class="pointer-events-auto relative w-full transition-[translate,opacity] duration-250 ease-out motion-reduce:transition-opacity"
+        :class="[inHeader ? '' : 'max-w-md', autoHidden && 'pointer-events-none translate-y-[calc(100%+3.5rem)] opacity-0 motion-reduce:translate-y-0']"
+        :inert="autoHidden"
+      >
         <Transition
           enter-from-class="translate-y-2 opacity-0"
           leave-to-class="translate-y-2 opacity-0"
