@@ -9,7 +9,8 @@
  * Scale 1-10, default is 3. Values are tightly coupled per scale level
  * to maintain correct Mushaf layout proportions.
  *
- * Mobile uses vw units, tablet+ uses cqh (container query height). On phones the default sizes
+ * Mobile uses vw units, tablet+ uses cqh (container query height). A phone on its side keeps the vw
+ * sizes (short landscape, see useShortLandscape) so its page fills the width and scrolls. On phones the default sizes
  * (1-3) are capped by --phone-fit-font so the page fits the screen height (MushafReader).
  * On mobile, line-height is "normal" (font intrinsic).
  */
@@ -58,7 +59,7 @@
   --mushaf-line-height: normal;
 }
 
-@media (min-width: 768px) {
+@media (width >= 768px) and (height > 500px), (width >= 1024px) {
   .qcf-v2-scale-1 {
     --mushaf-font-size: 2.9cqh;
     --mushaf-line-height: 6.1cqh;
@@ -154,7 +155,7 @@
   --mushaf-line-height: normal;
 }
 
-@media (min-width: 768px) {
+@media (width >= 768px) and (height > 500px), (width >= 1024px) {
   .qcf-v1-scale-1 {
     --mushaf-font-size: 3.5cqh;
     --mushaf-line-height: 6.1cqh;

@@ -292,7 +292,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   <div
     ref="pageEl"
     class="mushaf-page relative"
-    :class="[scaleClass, { 'paper-surface md:rounded-[4px] md:shadow-paper': sheet, 'mushaf-page--compact': compact }]"
+    :class="[scaleClass, { 'paper-surface': sheet, 'mushaf-page--compact': compact }]"
   >
     <!-- Running head. A fitted page has no height to spare, so its head sits in the slot's top margin -->
     <div
@@ -330,7 +330,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
         :aria-label="hifz.revealedCount(span.id) === null ? 'ซ่อนช่วงนี้เพื่อทดสอบความจำ' : 'จบการทดสอบช่วงนี้'"
         class="absolute z-10 flex h-7 min-w-7 -translate-y-1/2 cursor-pointer items-center justify-center gap-1 rounded-full bg-paper-pill px-1.5 text-ink-icon shadow-pill transition-opacity duration-150 hover:text-ink"
         :class="[
-          eyeSide === 'right' ? 'right-0 md:-right-3.5' : 'left-0 md:-left-3.5',
+          eyeSide === 'right' ? (sheet ? 'right-0' : 'right-0 md:-right-3.5') : (sheet ? 'left-0' : 'left-0 md:-left-3.5'),
           bandHover === span.id ? 'opacity-100' : 'pointer-events-none opacity-0',
         ]"
         :style="{ top: `${(span.top + span.bottom) / 2}px` }"
@@ -401,8 +401,8 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
   padding: 0;
 }
 
-/* Tablet+: page width scales with font size via --mushaf-line-width */
-@media (min-width: 768px) {
+/* Tablet+: page width scales with font size via --mushaf-line-width. A phone on its side keeps the phone rules */
+@media (width >= 768px) and (height > 500px), (width >= 1024px) {
   .mushaf-page {
     max-width: var(--mushaf-line-width, 56cqh);
     padding: 0;
@@ -420,7 +420,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 /* Phone: the font follows the width, so the page has height to spare. The lines open up to
    fill it, as in a printed Mushaf, but no wider than 1.85 glyph sizes. 15.5 slots, not 15,
    leave room for a surah header that is taller than the two lines it stands in for */
-@media (max-width: 767px) {
+@media (width < 768px), (orientation: landscape) and (height <= 500px) and (width < 1024px) {
   .mushaf-page-content:not(.mushaf-page-content--centered) {
     container-type: size;
     --mushaf-line-height: min(calc(var(--mushaf-font-size, 5.3vw) * 1.85), calc(100cqh / 15.5));
@@ -483,7 +483,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
    same ink height (~0.73 glyph sizes, small beside the text), and the juz glyph drops by the gap between their ink
    centres, so on a shared baseline the two read level */
 /* A phone's glyphs are small, so its head stays a little larger than the tablet's */
-@media (max-width: 767px) {
+@media (width < 768px), (orientation: landscape) and (height <= 500px) and (width < 1024px) {
   .mushaf-page {
     --running-head-phone: 1.1;
   }

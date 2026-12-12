@@ -24,7 +24,7 @@ import { MUSHAF_LOCKED_FONT } from "~/composables/useQuranFont";
 import { getQcfFontVersion } from "~/types/quran";
 import { juzOfPage } from "~/utils/juz";
 import { flipPage } from "~/composables/usePageFlip";
-import { usePaneMode, useSpreadMode } from "~/composables/useSpreadMode";
+import { usePaneMode, useShortLandscape, useSpreadMode } from "~/composables/useSpreadMode";
 import { useFootnotePopover } from "~/composables/useFootnotePopover";
 import { hasSeenAnyReaderTour, markReaderTourSeen, orderByScreen, readerTourSteps, unseenTourSteps } from "~/composables/useReaderTour";
 import type { ReaderLayout, TourStep } from "~/composables/useReaderTour";
@@ -58,7 +58,10 @@ function resetUiTimer() {
 }
 
 const isSpread = useSpreadMode();
-const isPane = usePaneMode();
+const isTabletWidth = usePaneMode();
+const isShortLandscape = useShortLandscape();
+// A phone on its side keeps the tablet top bar, but its page reads as on a phone: full width, scrolling
+const isPane = computed(() => isTabletWidth.value && !isShortLandscape.value);
 
 // Start on the URL's page so the first paint (SSR included) already names it, not page 1
 const initialPage = Math.min(Math.max(parseInt(route.params.pageNumber as string) || 1, 1), mushafStore.totalPages);
@@ -650,7 +653,7 @@ useSeoMeta({
       :page-end="isSpread ? mushafStore.spreadPages[1] : undefined"
       :surah-name="headerSurahName"
       :juz="juzOfPage(currentPage)"
-      :show-translation-toggle="mode === 'mushaf'"
+      :show-translation-toggle="mode === 'mushaf' && (isSpread || isPane)"
       :index-open="indexOpen"
       :hifz-on="hifz.isHifzColorEnabled"
       @toggle-translation="handleToggleTranslation"
@@ -751,7 +754,7 @@ useSeoMeta({
       :open="cardOpen"
       :verse-key="cardKey"
       :page="cardPage"
-      :study-enabled="studyEnabled && !isPane"
+      :study-enabled="studyEnabled && !isTabletWidth"
       @close="closeCard"
       @step="stepCard"
       @study="openStudy"
