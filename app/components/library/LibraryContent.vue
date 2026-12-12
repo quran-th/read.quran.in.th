@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { isStandalone, useAccountStore, type Provider } from '~/stores/accountStore'
 import { useLibraryStore } from '~/stores/libraryStore'
 import { useQuranStore } from '~/stores/quranStore'
@@ -22,10 +22,15 @@ const NAMES: Record<Provider, string> = { google: 'Google', line: 'LINE' }
 function providerName(p: Provider) {
   return NAMES[p]
 }
-// Neutral until the account's linked sign-ins are known (offline)
-const syncLabel = computed(() => account.linked.length
-  ? `ซิงก์กับบัญชี ${account.linked.map(providerName).join(' และ ')} แล้ว`
-  : 'ซิงก์กับบัญชีของคุณแล้ว')
+// Which sign-ins are linked is not known while offline; the provider the name came from stands in
+const signInLine = computed(() => {
+  const names = account.linked.length ? account.linked : account.profile?.provider ? [account.profile.provider] : []
+  return names.length ? `เข้าสู่ระบบด้วย ${names.map(providerName).join(' และ ')}` : ''
+})
+const pictureFailed = ref(false)
+watch(() => account.profile?.picture, () => {
+  pictureFailed.value = false
+})
 const missing = computed(() => {
   if (account.linked.length !== 1) return null
   const other = account.linked[0] === 'google' ? 'line' : 'google'
@@ -202,10 +207,24 @@ onMounted(() => {
     <div class="shrink-0 px-5 pt-1 pb-4">
       <div v-if="!account.loading" class="mb-2 rounded-2xl bg-surface px-4 py-3.5">
         <template v-if="account.signedIn">
-          <p class="flex items-center gap-2 text-sm font-medium">
-            <svg class="size-4 shrink-0 text-accent" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-            {{ syncLabel }}
-          </p>
+          <div class="flex items-center gap-3">
+            <img
+              v-if="account.profile?.picture && !pictureFailed"
+              :src="account.profile.picture"
+              alt=""
+              referrerpolicy="no-referrer"
+              class="size-10 shrink-0 rounded-full bg-accent-tint object-cover"
+              @error="pictureFailed = true"
+            >
+            <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-base font-semibold text-accent" aria-hidden="true">
+              {{ account.profile ? [...account.profile.name][0] : '' }}
+              <svg v-if="!account.profile" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            </span>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
+              <p v-if="signInLine" class="text-xs text-fg-muted">{{ signInLine }}</p>
+            </div>
+          </div>
           <div v-if="missing && !standalone" class="mt-3 flex items-center justify-between gap-3">
             <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
             <button
