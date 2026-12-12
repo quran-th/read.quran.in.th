@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
         </template>
         <template v-else>
           <p class="text-sm font-medium">ได้ยินอายะห์ แต่นึกไม่ออกว่าอยู่ตรงไหน</p>
-          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE ก่อน แล้วเปิดเสียงอ่านใกล้ ๆ ไมโครโฟน เราจะหาอายะห์ให้ การเข้าสู่ระบบช่วยให้ทุกคนได้ใช้ฟีเจอร์นี้อย่างเป็นธรรม</p>
+          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE ก่อน แล้วเปิดเสียงอ่านใกล้&nbsp;ๆ ไมโครโฟน เราจะหาอายะห์ให้ การเข้าสู่ระบบช่วยให้ทุกคนได้ใช้การค้นหานี้อย่างทั่วถึง</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <SignInButtons class="mt-3" />
         </template>

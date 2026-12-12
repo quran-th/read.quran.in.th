@@ -69,7 +69,7 @@ async function notMine() {
 </script>
 
 <template>
-  <main class="flex min-h-dvh items-center justify-center bg-canvas px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-fg">
+  <main class="flex min-h-dvh items-start justify-center bg-canvas px-6 pt-[max(4rem,calc(env(safe-area-inset-top)+3rem))] pb-[env(safe-area-inset-bottom)] text-fg">
     <div v-if="phase !== 'loading'" class="flex w-full max-w-sm flex-col items-center text-center">
       <span class="relative" aria-hidden="true">
         <img :src="APP_ICON" alt="" width="64" height="64" class="size-16 rounded-[22%] shadow-menu">
@@ -102,7 +102,7 @@ async function notMine() {
       <div class="mt-2 w-full" aria-live="polite">
         <template v-if="phase === 'done'">
           <p class="mt-3 text-base text-pretty text-fg-2">
-            กลับไปที่แอป <span class="whitespace-nowrap"><img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> ได้เลย บัญชีนี้พร้อมใช้งานในแอปแล้ว
+            กลับไปที่<span class="whitespace-nowrap">แอป <img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> ได้เลย บัญชีนี้<span class="whitespace-nowrap">พร้อมใช้งาน</span>ในแอปแล้ว
           </p>
           <NuxtLink to="/" class="mt-8 inline-flex min-h-11 items-center px-3 text-sm text-fg-muted underline-offset-4 hover:text-fg hover:underline">
             อ่านต่อในเบราว์เซอร์นี้
@@ -120,9 +120,9 @@ async function notMine() {
 
         <template v-else>
           <p class="mt-5 text-base text-pretty text-fg-2">
-            หน้านี้เปิดในเบราว์เซอร์เพื่อเข้าสู่ระบบให้แอป <span class="whitespace-nowrap"><img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> จากหน้าโฮม เปิดแอปดูรหัส 4 หลัก แล้วกรอกที่นี่
+            หน้านี้เปิดในเบราว์เซอร์เพื่อเข้าสู่ระบบให้<span class="whitespace-nowrap">แอป <img :src="APP_ICON" alt="" width="20" height="20" class="mx-0.5 inline-block size-5 rounded-[22%] align-text-bottom"> {{ APP_NAME }}</span> จากหน้าโฮม เปิดแอปดูรหัส 4 หลัก แล้วกรอกที่นี่
           </p>
-          <label for="handoff-code" class="mt-5 block text-sm font-medium">รหัส 4 หลักจากแอป</label>
+          <label for="handoff-code" class="mt-5 block text-sm font-medium">รหัส 4 หลัก</label>
           <div class="relative mt-2 flex justify-center gap-2">
             <span
               v-for="i in 4"

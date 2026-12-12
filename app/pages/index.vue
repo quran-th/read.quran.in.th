@@ -48,7 +48,7 @@ useSeoMeta({
 <template>
   <div class="mx-auto flex flex-col bg-canvas pb-6 text-fg md:max-w-[760px] lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(300px,360px)_1fr] lg:items-start lg:gap-10 lg:px-8 lg:pt-8 lg:pb-12">
     <header class="flex items-center gap-1 pb-1.5 pl-5 pr-3 pt-3.5 md:hidden">
-      <NuxtLink to="/" class="flex h-11 flex-1 items-center gap-2 text-[17px] font-bold tracking-[-0.01em] focus-visible:outline-2 focus-visible:outline-accent">
+      <NuxtLink to="/" class="flex h-11 flex-1 items-center gap-2 text-[17px] font-bold tracking-[-0.01em] whitespace-nowrap max-[360px]:text-[15px] focus-visible:outline-2 focus-visible:outline-accent">
         <UiLogo :size="22" />
         อัลกุรอานแปลไทย
       </NuxtLink>
