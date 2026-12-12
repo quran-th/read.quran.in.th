@@ -110,8 +110,15 @@ export const useHifzStore = defineStore('hifz', () => {
       startFrom(page, verseKey)
       return
     }
+    const revealed = test.value.slots[test.value.hiddenFrom]
     const hiddenFrom = test.value.hiddenFrom + 1
     test.value = hiddenFrom >= test.value.slots.length ? null : { ...test.value, hiddenFrom }
+    // Reciting on past the active blocks ends them: the dim lifts so the rest of the page reads as open
+    if (focusBlocks.value && revealed) {
+      const [p, key] = revealed.split('|')
+      const ref = blockFor(Number(p), key)
+      if (ref && !focusBlocks.value.has(ref.id)) focusBlocks.value = null
+    }
   }
 
   /**
