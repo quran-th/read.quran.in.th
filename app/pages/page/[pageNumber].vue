@@ -209,6 +209,8 @@ const hifzOpen = ref(false);
 const hifz = useHifzStore();
 const hifzGuide = useHifzGuideStore();
 const hifzListen = useHifzListenStore();
+// On a phone the pick panel is docked at the bottom; the page shrinks to fit above it so every block stays tappable
+const pickPanelHeight = useState("hifz-listen-height", () => 0);
 const hifzPages = computed(() => (isSpread.value ? [...mushafStore.spreadPages] : [currentPage.value]));
 const indexOpen = ref(false);
 // Without the spread there is no room beside the sheet, so the index opens over the page
@@ -641,7 +643,7 @@ useSeoMeta({
 <template>
   <!-- On a phone the Mushaf toolbar sits at the bottom, in thumb reach; --reader-nav lifts the floating controls above it
        and --reader-top keeps them below the header -->
-  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(56px_+_env(safe-area-inset-bottom))]">
+  <div class="flex h-screen min-h-screen flex-col overflow-hidden bg-paper-surround [--reader-top:64px] max-md:[--reader-nav:calc(51px_+_max(0px,calc(env(safe-area-inset-bottom)_-_14px)))]">
     <ReadingReaderHeader
       :translation-on="translationOn"
       :page="currentPage"
@@ -660,6 +662,7 @@ useSeoMeta({
     />
 
     <MushafReader
+      :style="pickPanelHeight ? { paddingBottom: `${pickPanelHeight}px` } : undefined"
       :is-font-loaded="isFontLoaded"
       :ui-visible="isUiVisible"
       :spread="isSpread"
