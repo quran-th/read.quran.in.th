@@ -1011,15 +1011,20 @@ useSeoMeta({
   ogUrl: shareObjectUrl,
 })
 
+// A link to one ayah inside a section (/50/3, where the section starts at /50) points agents at that
+// ayah's Markdown, in the translation the URL asked for; section URLs keep the whole-surah Markdown.
+const markdownHref = computed(() => {
+  if (ayahParam && `/${surahId}/${ayahParam}` !== canonicalPath.value) {
+    return `/${surahId}/${ayahParam}.md${sourceParam ? `?translation=${sourceParam}` : ""}`;
+  }
+  return `/${surahId}.md${indexedSourceId.value ? `?translation=${indexedSourceId.value}` : ""}`;
+});
+
 useHead({
   link: computed(() => {
     const links: { rel: string; href: string; type?: string }[] = [
       { rel: "canonical", href: canonicalUrl.value },
-      {
-        rel: "alternate",
-        type: "text/markdown",
-        href: `/${surahId}.md${indexedSourceId.value ? `?translation=${indexedSourceId.value}` : ""}`,
-      },
+      { rel: "alternate", type: "text/markdown", href: markdownHref.value },
     ];
 
     if (prevPage.value) {

@@ -120,7 +120,10 @@ export default defineEventHandler(async (event) => {
     out.push(
       '---',
       '',
-      `Cite as: Open Thai Quran Project, ${source.name}, ${surah}:${ayah ?? `1-${meta.verses_count}`}, ${site}.`,
+      // One ayah is cited by its reading page in this translation, so a reader can follow the link; a surah by the site.
+      ayah
+        ? `Cite as: Open Thai Quran Project, ${source.name}, ${surah}:${ayah}, ${site}/${surah}/${ayah}${source.is_default === 1 ? '' : `?translation=${source.id}`}`
+        : `Cite as: Open Thai Quran Project, ${source.name}, ${surah}:1-${meta.verses_count}, ${site}.`,
       `Thai translation data (MIT-licensed repository, a release per change): ${DATASET_URL}`,
       'The translations are the publishers\' own work; the Thai text is human-reviewed, with no AI-generated wording.',
       `More: ${site}/llms.txt`,
