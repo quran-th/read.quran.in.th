@@ -17,7 +17,7 @@ const fieldId = computed(() => `${props.idPrefix}-note`);
       :maxlength="MAX_LENGTH"
       :aria-describedby="`${fieldId}-hint`"
       placeholder="เขียนบันทึกสั้น ๆ …"
-      class="h-44 resize-none rounded-[14px] border border-line bg-canvas px-3.5 py-3 font-reading text-[length:var(--thai-size,17px)] leading-[1.7] text-fg placeholder:text-fg-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30"
+      class="h-44 resize-none rounded-[14px] border border-line bg-canvas px-3.5 py-3 font-reading text-[length:var(--thai-size,16px)] leading-[1.7] text-fg placeholder:text-fg-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30"
       @input="update(($event.target as HTMLTextAreaElement).value)"
     />
     <div class="flex min-h-11 items-center gap-2 text-xs text-fg-muted">

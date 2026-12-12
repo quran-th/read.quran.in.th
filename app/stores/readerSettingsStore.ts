@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { TranslationSource } from '~/types/source'
 
-const DEFAULT_THAI_SCALE = 3
+const DEFAULT_THAI_SCALE = 2
 /** Sarabun paragraph size in px for Thai text scales 1-5 */
 const THAI_TEXT_PX = [15, 16, 17, 18, 20]
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PlayerEqualizer from "~/components/reading/player/PlayerEqualizer.vue";
+import PlayerSubline from "~/components/reading/player/PlayerSubline.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -61,13 +62,10 @@ const iconButton =
         title="ไปที่อายะห์ที่กำลังฟัง"
         @click="$emit('locate')"
       >
-        <span class="truncate text-sm font-semibold">
+        <UiMarquee class="text-sm font-semibold">
           {{ surahName }} <span v-if="surahMeaning" class="font-normal text-on-dark-muted">{{ surahMeaning }}</span>
-        </span>
-        <span class="flex min-w-0 text-xs text-on-dark-muted">
-          <span class="shrink-0" :class="leadClass">{{ lead }}</span>
-          <span v-if="reciter" class="min-w-0 truncate">&nbsp;· {{ reciter }}</span>
-        </span>
+        </UiMarquee>
+        <PlayerSubline class="text-xs text-on-dark-muted" :lead="lead" :lead-class="leadClass" :reciter="reciter" />
       </button>
       <button
         type="button"
@@ -109,13 +107,10 @@ const iconButton =
           @click="$emit('locate')"
         >
           <PlayerEqualizer :playing="playing" size="sm" class="row-span-2 mt-[5px]" />
-          <span class="min-w-0 truncate text-[15px] font-semibold">
+          <UiMarquee class="text-[15px] font-semibold">
             {{ surahName }} <span v-if="surahMeaning" class="font-normal text-on-dark-muted">{{ surahMeaning }}</span>
-          </span>
-          <span class="flex min-w-0 text-xs text-on-dark-muted">
-            <span class="shrink-0" :class="leadClass">{{ lead }}</span>
-            <span v-if="reciter" class="min-w-0 truncate">&nbsp;· {{ reciter }}</span>
-          </span>
+          </UiMarquee>
+          <PlayerSubline class="text-xs text-on-dark-muted" :lead="lead" :lead-class="leadClass" :reciter="reciter" />
         </button>
         <button type="button" aria-label="อายะห์ก่อนหน้า" :class="iconButton" @click="$emit('prev')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6h2v12H6z" /></svg>
