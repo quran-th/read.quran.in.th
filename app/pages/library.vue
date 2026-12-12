@@ -17,7 +17,7 @@ const account = useAccountStore();
     <header class="px-5 pt-5 md:pt-8">
       <h1 class="text-[22px] font-bold">คลังของฉัน</h1>
       <p class="mt-1 text-[13px] text-fg-muted">
-        <ClientOnly>{{ account.signedIn ? "ซิงก์กับบัญชีแล้ว เปิดเครื่องไหนก็เจอรายการเดียวกัน" : "เก็บไว้ในอุปกรณ์นี้" }}</ClientOnly>
+        <ClientOnly>{{ account.signedIn ? "ซิงก์กับบัญชีแล้ว เปิดเครื่องไหนก็เจอรายการเดียวกัน" : "รายการเก็บไว้ในเครื่องนี้ เข้าสู่ระบบเพื่อเปิดดูได้ทุกเครื่อง" }}</ClientOnly>
       </p>
     </header>
     <ClientOnly>

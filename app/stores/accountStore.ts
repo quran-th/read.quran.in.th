@@ -115,6 +115,63 @@ function consumeLinkMarker() {
   }
 }
 
+const PROFILE_KEY = 'account:profile'
+const PICTURE_HOSTS = new Set(['lh3.googleusercontent.com', 'profile.line-scdn.net', 'obs.line-scdn.net'])
+
+export interface Profile { name: string, picture: string | null, provider: Provider | null }
+interface StoredProfile extends Profile { userId: string }
+interface Delivered extends Profile { userId: string }
+
+/** What quran-auth hands over after sign-in ({u, n, p, v}), kept only when it is well-formed; anything else is dropped */
+function parseProfile(raw: unknown): Delivered | null {
+  const p = raw as { u?: unknown, n?: unknown, p?: unknown, v?: unknown } | null
+  if (typeof p?.u !== 'string' || !p.u || typeof p.n !== 'string' || !p.n.trim() || p.n.length > 80) return null
+  let picture: string | null = null
+  if (typeof p.p === 'string') {
+    try {
+      const url = new URL(p.p)
+      if (url.protocol === 'https:' && PICTURE_HOSTS.has(url.hostname)) picture = url.href
+    }
+    catch {
+      // Not a URL: no picture
+    }
+  }
+  return { userId: p.u, name: p.n.trim(), picture, provider: isProvider(p.v) ? p.v : null }
+}
+
+function readStoredProfile(): StoredProfile | null {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(PROFILE_KEY) ?? 'null') as Partial<StoredProfile> | null
+    return parseProfile({ u: stored?.userId, n: stored?.name, p: stored?.picture, v: stored?.provider })
+  }
+  catch {
+    return null
+  }
+}
+
+function writeStoredProfile(profile: StoredProfile | null) {
+  try {
+    if (profile) window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+    else window.localStorage.removeItem(PROFILE_KEY)
+  }
+  catch {
+    // The account works without a name and picture
+  }
+}
+
+/** The short-lived ql_profile cookie from sign-in. Left in place: quran-learn reads it too, and it expires on its own */
+function readProfileCookie(): Delivered | null {
+  const raw = document.cookie.match(/(?:^|;\s*)ql_profile=([^;]+)/)?.[1]
+  if (!raw) return null
+  try {
+    const json = atob(raw.replace(/-/g, '+').replace(/_/g, '/'))
+    return parseProfile(JSON.parse(new TextDecoder().decode(Uint8Array.from(json, c => c.charCodeAt(0)))))
+  }
+  catch {
+    return null
+  }
+}
+
 function readUser() {
   try {
     return window.localStorage.getItem(USER_KEY)
@@ -148,6 +205,9 @@ export const useAccountStore = defineStore('account', () => {
   /** Result of connecting a second provider, shown once (see SignInToast) */
   /** Shown in the home-screen app while it waits for the browser to hand the account over */
   const claimCode = ref<string | null>(null)
+  const storedProfile = ref<StoredProfile | null>(null)
+  /** Name and picture from the provider, kept on this device only; null for readers signed in before this existed, or offline */
+  const profile = computed(() => (storedProfile.value && storedProfile.value.userId === userId.value ? storedProfile.value : null))
   const linkResult = ref<'linked' | 'link_taken' | 'link_failed' | null>(null)
   /** The last sign-in came back without a session */
   const failed = ref(false)
@@ -159,7 +219,21 @@ export const useAccountStore = defineStore('account', () => {
   let claiming = false
   let claimInFlight = false
 
-  async function refresh() {
+  /** Keeps a fresh profile for the signed-in account, and drops one that belongs to someone else */
+  function syncProfile(delivered: Delivered | null) {
+    // A profile for another account (an old cookie, a stale claim) is ignored
+    const fresh = delivered?.userId === userId.value ? delivered : null
+    const current = storedProfile.value
+    if (userId.value && fresh) {
+      const same = current?.userId === userId.value && current.name === fresh.name && current.picture === fresh.picture && current.provider === fresh.provider
+      if (same) return
+      storedProfile.value = fresh
+    }
+    else if (storedProfile.value?.userId !== userId.value) storedProfile.value = null
+    writeStoredProfile(storedProfile.value)
+  }
+
+  async function refresh(claimed: Delivered | null = null) {
     try {
       // One call per page load: $fetch would retry a 5xx once, which only doubles the noise when the account
       // service is down; the cached account covers that case below
@@ -178,6 +252,7 @@ export const useAccountStore = defineStore('account', () => {
         }
       }
       writeUser(userId.value)
+      syncProfile(readProfileCookie() ?? claimed)
     }
     catch (error) {
       const status = (error as { statusCode?: number }).statusCode
@@ -186,6 +261,7 @@ export const useAccountStore = defineStore('account', () => {
         userId.value = null
         linked.value = []
         writeUser(null)
+        syncProfile(null)
       }
       else {
         userId.value = readUser()
@@ -226,11 +302,11 @@ export const useAccountStore = defineStore('account', () => {
     }
     claimInFlight = true
     try {
-      const res = await $fetch<{ status: string }>('/api/account/handoff/claim', { method: 'POST', body: { secret: claim.secret }, retry: 0 })
+      const res = await $fetch<{ status: string, profile?: unknown }>('/api/account/handoff/claim', { method: 'POST', body: { secret: claim.secret }, retry: 0 })
       if (res.status !== 'ok') return
       clearClaim()
       stopClaiming()
-      await refresh()
+      await refresh(parseProfile(res.profile))
       if (userId.value) {
         arrived.value = true
         feature('sign_in')
@@ -285,6 +361,7 @@ export const useAccountStore = defineStore('account', () => {
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
     }
     userId.value = readUser()
+    storedProfile.value = readStoredProfile()
     lastProvider.value = readLastProvider()
     // Coming back from the provider with a session: a completed sign-in (linking is not one)
     const returned = !!result && result !== 'failed' && !linkResult.value
@@ -354,7 +431,8 @@ export const useAccountStore = defineStore('account', () => {
     userId.value = null
     linked.value = []
     writeUser(null)
+    syncProfile(null)
   }
 
-  return { userId, signedIn, loading, inApp, devLogin, claimCode, enabled, linked, lastProvider, linkResult, failed, arrived, init, refresh, signIn, link, signInDev, signOut, shareableUrl, approveHandoff }
+  return { userId, profile, signedIn, loading, inApp, devLogin, claimCode, enabled, linked, lastProvider, linkResult, failed, arrived, init, refresh, signIn, link, signInDev, signOut, shareableUrl, approveHandoff }
 })

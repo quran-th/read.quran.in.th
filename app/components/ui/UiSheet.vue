@@ -22,7 +22,7 @@ useFocusTrap(panel, open);
   <Teleport to="body">
     <Transition name="sheet">
       <div v-if="open" class="fixed inset-0 z-[100] flex items-end justify-center" @keydown="onKeydown">
-        <div class="sheet-backdrop absolute inset-0 bg-night/40" aria-hidden="true" @click="close" />
+        <div class="sheet-backdrop absolute inset-0 bg-night/40 dark:bg-black/50" aria-hidden="true" @click="close" />
         <div
           ref="panel"
           role="dialog"
@@ -31,7 +31,7 @@ useFocusTrap(panel, open);
           class="scrollbar-dot scrollbar-ui sheet-panel relative max-h-[85dvh] w-full max-w-[560px] overflow-y-auto pt-2"
           :class="dark
             ? 'rounded-t-[18px] bg-night px-4 pb-[max(8px,env(safe-area-inset-bottom))] text-white'
-            : 'rounded-t-[20px] bg-canvas px-5 pb-[max(20px,env(safe-area-inset-bottom))]'"
+            : 'rounded-t-[20px] bg-canvas dark:bg-surface-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))]'"
         >
           <div
             class="mx-auto rounded-full"
