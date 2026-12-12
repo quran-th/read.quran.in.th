@@ -1,3 +1,15 @@
+## [1.55.3](https://github.com/quran-th/read.quran.in.th/compare/v1.55.2...v1.55.3) (2026-12-12)
+
+### Bug Fixes
+
+* **account:** the code banner uses one verb and mentions signing in once ([f3ad990](https://github.com/quran-th/read.quran.in.th/commit/f3ad9905d2acf64cc7f2a6867f3fd6aefc2a373f))
+* **account:** the code page keeps the app name with its icon, pins its content to the top, and labels the field simply ([0dd70f5](https://github.com/quran-th/read.quran.in.th/commit/0dd70f502bda806b551eb807d4c8ddaeca2b53cd))
+* **home:** the site name stays on one line on a 320px phone ([3871503](https://github.com/quran-th/read.quran.in.th/commit/3871503387c91af69c837600f7f2a44ccd5a7eb4))
+* **layout:** pages reach under the notch and status bar on iPhone, and a phone on its side keeps the top bar with its four tools ([8706ed3](https://github.com/quran-th/read.quran.in.th/commit/8706ed39ae176bf9f8abc87b7c789943d735ccaa))
+* **library:** the account card lets the name wrap and puts sign out on its own row when the screen is narrow ([0ddc8d0](https://github.com/quran-th/read.quran.in.th/commit/0ddc8d00870d6d8602fec304d1dce9d277b27b1d))
+* **recognize:** the voice sheet keeps ใกล้ ๆ together and says the search is open to everyone in plain Thai ([32d99f5](https://github.com/quran-th/read.quran.in.th/commit/32d99f5e69fc4d4e8548a782134099be14edf54e))
+* **theme:** the status bar keeps the reader's chosen theme while the page starts, instead of flashing the system colour ([e9c10d4](https://github.com/quran-th/read.quran.in.th/commit/e9c10d40d82ef1452be08c4e0512e34630c722e1))
+
 ## [1.55.2](https://github.com/quran-th/read.quran.in.th/compare/v1.55.1...v1.55.2) (2026-12-12)
 
 ### Bug Fixes
