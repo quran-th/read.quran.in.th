@@ -23,10 +23,8 @@ function providerName(p: Provider) {
   return NAMES[p]
 }
 // Which sign-ins are linked is not known while offline; the provider the name came from stands in
-const signInLine = computed(() => {
-  const names = account.linked.length ? account.linked : account.profile?.provider ? [account.profile.provider] : []
-  return names.length ? `เข้าสู่ระบบด้วย ${names.map(providerName).join(' และ ')}` : ''
-})
+const signInProviders = computed<Provider[]>(() =>
+  account.linked.length ? account.linked : account.profile?.provider ? [account.profile.provider] : [])
 const pictureFailed = ref(false)
 watch(() => account.profile?.picture, () => {
   pictureFailed.value = false
@@ -114,8 +112,8 @@ onMounted(() => {
 
     <div :id="`library-panel-${tab}`" class="scrollbar-dot scrollbar-ui min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4" role="tabpanel" :aria-labelledby="`library-tab-${tab}`">
       <template v-if="tab === 'bookmarks'">
-        <ul v-if="bookmarkRows.length" class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-10">
-          <li v-for="row in bookmarkRows" :key="row.key" class="flex items-center border-b border-hairline">
+        <ul v-if="bookmarkRows.length" class="flex flex-col gap-0.5 @2xl:grid @2xl:grid-cols-2 @2xl:gap-x-6">
+          <li v-for="row in bookmarkRows" :key="row.key" class="flex items-center rounded-2xl pl-2 hover:bg-surface active:bg-surface-2">
             <NuxtLink :to="row.to" class="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2" @click="emit('navigate')">
               <span class="flex w-11 shrink-0 justify-center">
                 <span class="flex size-9 items-center justify-center rounded-full text-[rgb(40_30_20/0.72)]" :style="{ backgroundColor: row.hex }" aria-hidden="true">
@@ -140,8 +138,8 @@ onMounted(() => {
 
       <template v-else-if="tab === 'recent'">
         <template v-if="recentRows.length">
-          <ul class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-10">
-            <li v-for="row in recentRows" :key="row.key" class="border-b border-hairline">
+          <ul class="flex flex-col gap-0.5 @2xl:grid @2xl:grid-cols-2 @2xl:gap-x-6">
+            <li v-for="row in recentRows" :key="row.key" class="rounded-2xl px-2 hover:bg-surface active:bg-surface-2">
               <NuxtLink :to="row.to" class="flex min-h-[60px] items-center gap-3 py-2" @click="emit('navigate')">
                 <span class="flex w-11 shrink-0 justify-center">
                   <UiPageBadge v-if="row.badge.kind === 'page'" :number="row.badge.n" aria-hidden="true" />
@@ -171,8 +169,8 @@ onMounted(() => {
       </template>
 
       <template v-else>
-        <ul v-if="memoriseRows.length" class="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-10">
-          <li v-for="row in memoriseRows" :key="row.page" class="flex items-center border-b border-hairline">
+        <ul v-if="memoriseRows.length" class="flex flex-col gap-0.5 @2xl:grid @2xl:grid-cols-2 @2xl:gap-x-6">
+          <li v-for="row in memoriseRows" :key="row.page" class="flex items-center rounded-2xl pl-2 hover:bg-surface active:bg-surface-2">
             <NuxtLink :to="`/page/${row.page}`" class="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2" @click="emit('navigate')">
               <span class="flex w-11 shrink-0 justify-center">
                 <UiPageBadge :number="row.page" aria-hidden="true" />
@@ -193,19 +191,11 @@ onMounted(() => {
         </div>
       </template>
 
-      <div
-        v-for="soon in ['บันทึก', 'แผนการท่อง']"
-        :key="soon"
-        aria-disabled="true"
-        class="mt-2 flex min-h-11 items-center justify-between px-1 text-sm text-fg-muted"
-      >
-        <span>{{ soon }}</span>
-        <UiTagPill>เร็ว ๆ นี้</UiTagPill>
-      </div>
+      <p class="mt-3 px-1 text-xs text-fg-muted">บันทึกและแผนการท่องจะมาในเร็ว ๆ นี้</p>
     </div>
 
     <div class="shrink-0 px-5 pt-1 pb-4">
-      <div v-if="!account.loading" class="mb-2 rounded-2xl bg-surface px-4 py-3.5">
+      <div v-if="!account.loading" class="mb-2 rounded-2xl bg-surface px-4 py-3">
         <template v-if="account.signedIn">
           <div class="flex items-center gap-3">
             <img
@@ -213,19 +203,25 @@ onMounted(() => {
               :src="account.profile.picture"
               alt=""
               referrerpolicy="no-referrer"
-              class="size-10 shrink-0 rounded-full bg-accent-tint object-cover"
+              class="size-9 shrink-0 rounded-full bg-accent-tint object-cover"
               @error="pictureFailed = true"
             >
-            <span v-else class="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-base font-semibold text-accent" aria-hidden="true">
-              {{ account.profile ? [...account.profile.name][0] : '' }}
-              <svg v-if="!account.profile" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            <span v-else class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-sm font-semibold text-accent" aria-hidden="true">
+              <template v-if="account.profile">{{ [...account.profile.name][0] }}</template>
+              <svg v-else class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
             </span>
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
-              <p v-if="signInLine" class="text-xs text-fg-muted">{{ signInLine }}</p>
+              <p class="truncate text-sm leading-snug font-medium">{{ account.profile?.name ?? 'บัญชีของคุณ' }}</p>
+              <p v-if="signInProviders.length" class="flex flex-wrap items-center gap-x-1.5 text-xs leading-snug text-fg-muted">
+                เข้าสู่ระบบด้วย
+                <template v-for="(p, i) in signInProviders" :key="p">
+                  <span v-if="i" aria-hidden="true">และ</span>
+                  <span class="inline-flex items-center gap-1"><ProviderMark :provider="p" />{{ providerName(p) }}</span>
+                </template>
+              </p>
             </div>
           </div>
-          <div v-if="missing && !standalone" class="mt-3 flex items-center justify-between gap-3">
+          <div v-if="missing && !standalone" class="mt-2 flex items-center justify-between gap-3">
             <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
             <button
               type="button"
@@ -235,7 +231,7 @@ onMounted(() => {
               เชื่อม {{ providerName(missing) }}
             </button>
           </div>
-          <div class="mt-3 flex items-center justify-between gap-3">
+          <div class="mt-2 flex items-center justify-between gap-3">
             <p class="min-w-0 text-xs leading-relaxed text-fg-muted">เมื่อออกจากระบบ รายการจะหายจากเครื่องนี้ แต่ยังอยู่ในบัญชี</p>
             <button
               type="button"
@@ -246,6 +242,7 @@ onMounted(() => {
               ออกจากระบบ
             </button>
           </div>
+          <p class="mt-1 text-xs leading-relaxed text-fg-muted">ชื่อและรูปแสดงบนเครื่องนี้เท่านั้น เราไม่เก็บไว้ที่เซิร์ฟเวอร์</p>
         </template>
         <template v-else-if="account.inApp">
           <p class="text-sm font-medium">เปิดใน Safari หรือ Chrome ก่อนเข้าสู่ระบบ</p>
@@ -260,7 +257,8 @@ onMounted(() => {
           <p v-if="copied === false" class="mt-2 break-all select-all rounded-xl bg-canvas px-3 py-2 text-center text-xs text-fg-muted">{{ account.shareableUrl() }}</p>
         </template>
         <template v-else>
-          <p class="text-xs leading-relaxed text-fg-muted">เข้าสู่ระบบเพื่อบันทึกข้อมูลการตั้งค่า อายะห์ที่บันทึกเก็บไว้กับบัญชีของคุณ</p>
+          <p class="text-sm font-medium">เก็บที่คั่นหน้าไว้กับบัญชี</p>
+          <p class="mt-1 text-xs leading-relaxed text-pretty text-fg-muted">เลือกเข้าสู่ระบบด้วย Google หรือ LINE เพื่อเก็บที่คั่นหน้า รายการที่อ่านล่าสุด และหน้าที่ท่องจำไว้กับบัญชี สามารถเปิดอ่านต่อจากเครื่องไหนก็ได้</p>
           <p v-if="account.failed" class="mt-1.5 text-xs text-danger">เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง</p>
           <SignInButtons class="mt-3" />
           <button

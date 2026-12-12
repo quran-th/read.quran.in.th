@@ -25,7 +25,7 @@ const panel = ref<HTMLElement | null>(null);
 useScrollLock(drawerOpen);
 useFocusTrap(panel, drawerOpen);
 
-const subtitle = computed(() => (account.signedIn ? "ซิงก์กับบัญชีแล้ว เปิดเครื่องไหนก็เจอรายการเดียวกัน" : "เก็บไว้ในอุปกรณ์นี้"));
+const subtitle = computed(() => (account.signedIn ? "ซิงก์กับบัญชีแล้ว เปิดเครื่องไหนก็เจอรายการเดียวกัน" : "รายการเก็บไว้ในเครื่องนี้ เข้าสู่ระบบเพื่อเปิดดูได้ทุกเครื่อง"));
 </script>
 
 <template>
