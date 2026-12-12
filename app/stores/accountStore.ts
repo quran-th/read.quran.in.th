@@ -26,6 +26,56 @@ function isInAppBrowser() {
   return ios && !standalone && !/Safari\//.test(ua)
 }
 
+// The reader added to the iPhone home screen keeps its own cookies, but LINE finishes sign-in in Safari. The app keeps a
+// secret here and sends only its hash; once the reader in Safari approves, the app trades the secret for a session.
+const CLAIM_KEY = 'account:claim'
+const CLAIM_MS = 600_000
+const CLAIM_POLL_MS = 3000
+
+interface Claim { secret: string, at: number }
+
+export function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
+
+function readClaim(): Claim | null {
+  try {
+    const claim = JSON.parse(window.localStorage.getItem(CLAIM_KEY) ?? 'null') as Partial<Claim> | null
+    if (typeof claim?.secret === 'string' && typeof claim.at === 'number' && Date.now() - claim.at < CLAIM_MS) {
+      return { secret: claim.secret, at: claim.at }
+    }
+    if (claim) window.localStorage.removeItem(CLAIM_KEY)
+  }
+  catch {
+    // No storage, no hand-over
+  }
+  return null
+}
+
+function clearClaim() {
+  try {
+    window.localStorage.removeItem(CLAIM_KEY)
+  }
+  catch {
+    // Nothing stored
+  }
+}
+
+/** A new claim stored for this sign-in, and the hash that goes in the URL; null when it cannot be stored */
+async function newClaim() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  const secret = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  try {
+    window.localStorage.setItem(CLAIM_KEY, JSON.stringify({ secret, at: Date.now() }))
+  }
+  catch {
+    return null
+  }
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
 function readUser() {
   try {
     return window.localStorage.getItem(USER_KEY)
@@ -53,8 +103,13 @@ export const useAccountStore = defineStore('account', () => {
   const devLogin = ref(false)
   /** The last sign-in came back without a session */
   const failed = ref(false)
+  /** Just came back from the provider signed in: shown once as a welcome (see SignInToast) */
+  const arrived = ref(false)
   const signedIn = computed(() => !!userId.value)
   let started = false
+  let claimTimer: ReturnType<typeof setInterval> | undefined
+  let claiming = false
+  let claimInFlight = false
 
   async function refresh() {
     try {
@@ -88,6 +143,69 @@ export const useAccountStore = defineStore('account', () => {
     return url.href
   }
 
+  function stopClaiming() {
+    clearInterval(claimTimer)
+    claimTimer = undefined
+    if (!claiming) return
+    claiming = false
+    document.removeEventListener('visibilitychange', onClaimVisibility)
+    window.removeEventListener('focus', tryClaim)
+    window.removeEventListener('pageshow', tryClaim)
+  }
+
+  async function tryClaim() {
+    if (claimInFlight) return
+    const claim = readClaim()
+    if (!claim || userId.value) {
+      clearClaim()
+      stopClaiming()
+      // Where the app shares the browser's storage (Android), the browser's tab used the claim up: look once more
+      if (!userId.value) void refresh()
+      return
+    }
+    claimInFlight = true
+    try {
+      const res = await $fetch<{ status: string }>('/api/account/auth/handoff/claim', { method: 'POST', body: { secret: claim.secret }, retry: 0 })
+      if (res.status !== 'ok') return
+      clearClaim()
+      stopClaiming()
+      await refresh()
+      if (userId.value) {
+        arrived.value = true
+        feature('sign_in')
+      }
+    }
+    catch (error) {
+      // Gone: expired, or already used. Anything else (offline) is tried again on the next tick
+      if ((error as { statusCode?: number }).statusCode === 404) {
+        clearClaim()
+        stopClaiming()
+        void refresh()
+      }
+    }
+    finally {
+      claimInFlight = false
+    }
+  }
+
+  function onClaimVisibility() {
+    clearInterval(claimTimer)
+    claimTimer = undefined
+    if (document.visibilityState !== 'visible') return
+    void tryClaim()
+    claimTimer = setInterval(tryClaim, CLAIM_POLL_MS)
+  }
+
+  /** Waits for the sign-in started from this home-screen app to be approved in Safari */
+  function startClaiming() {
+    if (claiming) return
+    claiming = true
+    document.addEventListener('visibilitychange', onClaimVisibility)
+    window.addEventListener('focus', tryClaim)
+    window.addEventListener('pageshow', tryClaim)
+    onClaimVisibility()
+  }
+
   function init() {
     if (started || !import.meta.client) return
     started = true
@@ -101,16 +219,34 @@ export const useAccountStore = defineStore('account', () => {
     }
     userId.value = readUser()
     // Coming back from the provider with a session: a completed sign-in
-    const arrived = !!result && result !== 'failed'
+    const returned = !!result && result !== 'failed'
     void refresh().then(() => {
-      if (arrived && userId.value) feature('sign_in')
+      // A sign-in started from this home-screen app may be waiting for approval in Safari
+      if (readClaim()) startClaiming()
+      if (!returned || !userId.value) return
+      arrived.value = true
+      feature('sign_in')
     })
   }
 
+  /** Lets the home-screen app on this device use the account just signed in here (see pages/signed-in); throws when Learn refuses */
+  async function approveHandoff(state: string) {
+    await $fetch('/api/account/auth/handoff/approve', { method: 'POST', body: { state }, retry: 0 })
+  }
+
   /** LINE signs in on quran.in.th/learn, which sets the shared session and sends the reader back here */
-  function signIn() {
+  async function signIn() {
     failed.value = false
-    window.location.assign(`${LEARN_AUTH}?return=${encodeURIComponent(shareableUrl())}`)
+    const url = `${LEARN_AUTH}?return=${encodeURIComponent(shareableUrl())}`
+    const claim = isStandalone() ? await newClaim() : null
+    if (!claim) {
+      window.location.assign(url)
+      return
+    }
+    // Opened on top, so this page stays alive underneath to pick up the session when the reader comes back
+    const withClaim = `${url}&claim=${claim}`
+    if (window.open(withClaim, '_blank')) startClaiming()
+    else window.location.assign(withClaim)
   }
 
   /** Local quran-learn with DEV_LOGIN: a test user, signed in through this origin's proxy */
@@ -132,5 +268,5 @@ export const useAccountStore = defineStore('account', () => {
     writeUser(null)
   }
 
-  return { userId, signedIn, loading, inApp, devLogin, failed, init, refresh, signIn, signInDev, signOut, shareableUrl }
+  return { userId, signedIn, loading, inApp, devLogin, failed, arrived, init, refresh, signIn, signInDev, signOut, shareableUrl, approveHandoff }
 })
