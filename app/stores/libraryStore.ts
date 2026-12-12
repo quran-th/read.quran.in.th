@@ -61,9 +61,12 @@ export const BOOKMARK_ICONS: { key: BookmarkIcon; label: string; color: Bookmark
 
 export const BOOKMARK_NOTE_MAX = 140
 
-/** The colour a bookmark shows: its own, else its mood's (a heart's when it has neither) */
+/** The colour a new bookmark starts in, whatever its mood */
+export const DEFAULT_BOOKMARK_COLOR: BookmarkColor = 'red'
+
+/** The colour a bookmark shows: its own, else its mood's, else the default */
 export function bookmarkColor(b?: Pick<Bookmark, 'color' | 'icon'>): BookmarkColor {
-  return b?.color ?? (BOOKMARK_ICONS.find(m => m.key === b?.icon) ?? BOOKMARK_ICONS[0]!).color
+  return b?.color ?? BOOKMARK_ICONS.find(m => m.key === b?.icon)?.color ?? DEFAULT_BOOKMARK_COLOR
 }
 
 export function bookmarkHex(color: BookmarkColor) {

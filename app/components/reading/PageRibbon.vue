@@ -11,7 +11,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { useMushafStore } from '~/stores/mushafStore'
-import { bookmarkColor, bookmarkHex, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
+import { bookmarkColor, bookmarkHex, DEFAULT_BOOKMARK_COLOR, useLibraryStore, type Bookmark, type BookmarkColor, type BookmarkIcon } from '~/stores/libraryStore'
 
 const props = defineProps<{
   /** Mushaf page number; no control while it is unknown */
@@ -204,7 +204,7 @@ function save(style: { color?: BookmarkColor; icon?: BookmarkIcon; note?: string
 /** One tap bookmarks the page as a heart; the picker that opens lets the reader change its mood (which brings its own colour) and colour */
 function toggleOpen() {
   if (pickerOpen.value) return closePicker()
-  if (!current.value) save({ icon: 'heart', color: 'rose' })
+  if (!current.value) save({ icon: 'heart', color: DEFAULT_BOOKMARK_COLOR })
   pickerOpen.value = true
 }
 
