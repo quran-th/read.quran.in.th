@@ -1,3 +1,9 @@
+# [1.52.0](https://github.com/quran-th/read.quran.in.th/compare/v1.51.0...v1.52.0) (2026-12-12)
+
+### Features
+
+* **account:** a clear message after signing in, and sign-in from the installed app is confirmed in Safari then picked up by the app ([3c2d617](https://github.com/quran-th/read.quran.in.th/commit/3c2d6175f82bf1c1b230ea4a7909ea4caa0bf7a0))
+
 # [1.51.0](https://github.com/quran-th/read.quran.in.th/compare/v1.50.1...v1.51.0) (2026-12-12)
 
 ### Bug Fixes
