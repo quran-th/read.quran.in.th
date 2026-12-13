@@ -1,3 +1,9 @@
+# [1.62.0](https://github.com/quran-th/read.quran.in.th/compare/v1.61.0...v1.62.0) (2026-12-13)
+
+### Features
+
+* **voice-search:** search from 5 s, with a countdown that encourages listening to 10 s ([7ede4ee](https://github.com/quran-th/read.quran.in.th/commit/7ede4ee5f852397c8e6a61ac7c4da88e57bc9ea8))
+
 # [1.61.0](https://github.com/quran-th/read.quran.in.th/compare/v1.60.1...v1.61.0) (2026-12-13)
 
 ### Features
