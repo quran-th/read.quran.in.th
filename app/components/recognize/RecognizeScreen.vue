@@ -646,25 +646,26 @@ function installDemo() {
 
         <div v-if="phase === 'found'" class="vs-results absolute inset-x-0 overflow-y-auto px-4 [mask-image:linear-gradient(to_bottom,transparent,black_14px,black_calc(100%-56px),transparent)] [scrollbar-width:none]">
           <div class="mx-auto flex max-w-[560px] flex-col gap-3 pb-14 pt-2">
-            <NuxtLink
-              v-for="(c, i) in results"
-              :key="`${c.surah}:${c.ayah}`"
-              :to="locationPath({ surah: c.surah, ayah: c.ayah })"
-              class="vs-rise flex flex-col gap-2 rounded-2xl bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
-              :class="{ 'vs-ring': i === 0 }"
-              :style="{ animationDelay: i === 0 ? '0.35s, 0.95s' : `${0.35 + i * 0.1}s` }"
-              @click="close"
-            >
-              <span class="flex items-center gap-2.5">
-                <UiAyahPill :ayah-key="`${c.surah}:${c.ayah}`" tint />
-                <span class="text-sm font-semibold">{{ surahName(c.surah) }}</span>
-              </span>
-              <span dir="rtl" lang="ar" class="line-clamp-3 text-right font-arabic text-xl leading-loose">{{ c.parts.pre }}<mark
-                v-if="c.parts.mark"
-                :class="i === 0 ? 'rounded-lg bg-accent-tint px-[0.2em] text-accent [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : 'bg-transparent text-accent'"
-              >{{ c.parts.mark }}</mark>{{ c.parts.post }}</span>
-              <span v-if="translations[`${c.surah}:${c.ayah}`]" class="line-clamp-3 font-reading text-[15px] leading-[1.7] text-fg-2">{{ translations[`${c.surah}:${c.ayah}`] }}</span>
-            </NuxtLink>
+            <template v-for="(c, i) in results" :key="`${c.surah}:${c.ayah}`">
+              <p v-if="i === 1" class="vs-rise mt-2 px-1 text-xs font-medium text-fg-muted" style="animation-delay: 0.45s">{{ t('voiceSearch.found.others') }}</p>
+              <NuxtLink
+                :to="locationPath({ surah: c.surah, ayah: c.ayah })"
+                class="vs-rise flex flex-col gap-2 rounded-2xl bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
+                :class="{ 'vs-ring': i === 0 }"
+                :style="{ animationDelay: i === 0 ? '0.35s, 0.95s' : `${0.35 + i * 0.1}s` }"
+                @click="close"
+              >
+                <span class="flex items-center gap-2.5">
+                  <UiAyahPill :ayah-key="`${c.surah}:${c.ayah}`" tint />
+                  <span class="text-sm font-semibold">{{ surahName(c.surah) }}</span>
+                </span>
+                <span dir="rtl" lang="ar" class="line-clamp-3 text-right font-arabic text-xl leading-loose">{{ c.parts.pre }}<mark
+                  v-if="c.parts.mark"
+                  :class="i === 0 ? 'rounded-lg bg-accent-tint px-[0.2em] text-accent [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : 'bg-transparent text-accent'"
+                >{{ c.parts.mark }}</mark>{{ c.parts.post }}</span>
+                <span v-if="translations[`${c.surah}:${c.ayah}`]" class="line-clamp-3 font-reading text-[15px] leading-[1.7] text-fg-2">{{ translations[`${c.surah}:${c.ayah}`] }}</span>
+              </NuxtLink>
+            </template>
           </div>
         </div>
 
