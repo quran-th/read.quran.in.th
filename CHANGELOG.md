@@ -1,3 +1,9 @@
+## [1.62.3](https://github.com/quran-th/read.quran.in.th/compare/v1.62.2...v1.62.3) (2026-12-13)
+
+### Bug Fixes
+
+* **player:** only a pause the reader tapped hides the player; audio the OS stopped keeps it ([a6c5521](https://github.com/quran-th/read.quran.in.th/commit/a6c552168090c6f1d7caae3c0e9d412c1de8d735))
+
 ## [1.62.2](https://github.com/quran-th/read.quran.in.th/compare/v1.62.1...v1.62.2) (2026-12-13)
 
 ### Bug Fixes
