@@ -646,25 +646,38 @@ function installDemo() {
 
         <div v-if="phase === 'found'" class="vs-results absolute inset-x-0 overflow-y-auto px-4 [mask-image:linear-gradient(to_bottom,transparent,black_14px,black_calc(100%-56px),transparent)] [scrollbar-width:none]">
           <div class="mx-auto flex max-w-[560px] flex-col gap-3 pb-14 pt-2">
-            <NuxtLink
-              v-for="(c, i) in results"
-              :key="`${c.surah}:${c.ayah}`"
-              :to="locationPath({ surah: c.surah, ayah: c.ayah })"
-              class="vs-rise flex flex-col gap-2 rounded-2xl bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
-              :class="{ 'vs-ring': i === 0 }"
-              :style="{ animationDelay: i === 0 ? '0.35s, 0.95s' : `${0.35 + i * 0.1}s` }"
-              @click="close"
-            >
-              <span class="flex items-center gap-2.5">
-                <UiAyahPill :ayah-key="`${c.surah}:${c.ayah}`" tint />
-                <span class="text-sm font-semibold">{{ surahName(c.surah) }}</span>
-              </span>
-              <span dir="rtl" lang="ar" class="line-clamp-3 text-right font-arabic text-xl leading-loose">{{ c.parts.pre }}<mark
-                v-if="c.parts.mark"
-                :class="i === 0 ? 'rounded-lg bg-accent-tint px-[0.2em] text-accent [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : 'bg-transparent text-accent'"
-              >{{ c.parts.mark }}</mark>{{ c.parts.post }}</span>
-              <span v-if="translations[`${c.surah}:${c.ayah}`]" class="line-clamp-3 font-reading text-[15px] leading-[1.7] text-fg-2">{{ translations[`${c.surah}:${c.ayah}`] }}</span>
-            </NuxtLink>
+            <template v-for="(c, i) in results" :key="`${c.surah}:${c.ayah}`">
+              <p v-if="i === 1" class="vs-rise mt-3 px-1 text-xs font-medium text-fg-muted" style="animation-delay: 0.45s">{{ t('voiceSearch.found.others') }}</p>
+              <!-- The best match is the one full card; the others sit lighter below it -->
+              <NuxtLink
+                :to="locationPath({ surah: c.surah, ayah: c.ayah })"
+                class="vs-rise flex flex-col focus-visible:outline-2 focus-visible:outline-accent"
+                :class="i === 0
+                  ? 'gap-2 rounded-2xl bg-surface p-4 shadow-[0_12px_32px_-14px_color-mix(in_srgb,var(--color-accent)_40%,transparent)] dark:shadow-none'
+                  : 'gap-1.5 rounded-xl px-1 py-2'"
+                :style="{ animationDelay: `${0.35 + i * 0.1}s` }"
+                @click="close"
+              >
+                <span class="flex items-center gap-2.5">
+                  <UiAyahPill :ayah-key="`${c.surah}:${c.ayah}`" tint />
+                  <span class="text-sm font-semibold" :class="i > 0 && 'text-fg-2'">{{ surahName(c.surah) }}</span>
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  class="text-right font-arabic"
+                  :class="i === 0 ? 'line-clamp-3 text-[22px] leading-loose' : 'line-clamp-2 text-lg leading-[2.1]'"
+                >{{ c.parts.pre }}<mark
+                  v-if="c.parts.mark"
+                  :class="i === 0 ? 'rounded-lg bg-accent-tint px-[0.2em] text-accent [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : 'bg-transparent text-accent'"
+                >{{ c.parts.mark }}</mark>{{ c.parts.post }}</span>
+                <span
+                  v-if="translations[`${c.surah}:${c.ayah}`]"
+                  class="font-reading leading-[1.7]"
+                  :class="i === 0 ? 'line-clamp-3 text-[15px] text-fg-2' : 'line-clamp-2 text-sm text-fg-muted'"
+                >{{ translations[`${c.surah}:${c.ayah}`] }}</span>
+              </NuxtLink>
+            </template>
           </div>
         </div>
 
@@ -745,12 +758,6 @@ function installDemo() {
 
 .vs-rise { animation: vs-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes vs-rise { from { opacity: 0; transform: translateY(20px); } }
-/* The best match: a soft accent ring that draws in once the card has risen */
-.vs-rise.vs-ring { animation: vs-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both, vs-ring 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes vs-ring {
-  from { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent) 0%, transparent); }
-  to { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent); }
-}
 
 .vs-dots::after {
   content: "";
@@ -769,6 +776,5 @@ function installDemo() {
 @media (prefers-reduced-motion: reduce) {
   .vs-orb, .vs-line { transition-duration: 0.01ms; }
   .vs-rise, .vs-dots::after { animation: none; }
-  .vs-rise.vs-ring { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 }
 </style>

@@ -71,6 +71,7 @@ const {
   handleShare,
   preloadShare,
   openReport,
+  versePage,
 } = useAyahActions({
   verses: () => props.verses,
   surahNumber: () => props.surahNumber,
@@ -256,6 +257,14 @@ onBeforeUnmount(() => stopObserving?.());
           >
             <svg v-if="isCopied" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
             <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+          </UiIconButton>
+          <!-- Continue from this ayah in the page reader (the book layout where the screen allows it) -->
+          <UiIconButton
+            v-if="versePage"
+            aria-label="อ่านต่อแบบเล่ม"
+            :to="`/page/${versePage}?mode=book&ayah=${surahNumber}:${first.verseNumber}`"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
           </UiIconButton>
           <UiIconButton aria-label="แชร์" @pointerdown="preloadShare" @click="handleShare">
             <UiShareIcon class="text-[18px]" />
