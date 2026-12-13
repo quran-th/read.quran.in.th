@@ -1,3 +1,13 @@
+# [1.59.0](https://github.com/quran-th/read.quran.in.th/compare/v1.58.0...v1.59.0) (2026-12-13)
+
+### Bug Fixes
+
+* **voice-search:** show results in the QPC Hafs text the UthmanicHafs font is built for ([5e32149](https://github.com/quran-th/read.quran.in.th/commit/5e32149df3d932a30c9ba45460afb14b9093ebf0))
+
+### Features
+
+* **voice-search:** soft fade where results scroll out, accent ring draws in around the best match ([4b85c4f](https://github.com/quran-th/read.quran.in.th/commit/4b85c4fdef2d2eeccf7281abbd8f6cd453b2a5f5))
+
 # [1.58.0](https://github.com/quran-th/read.quran.in.th/compare/v1.57.0...v1.58.0) (2026-12-13)
 
 ### Bug Fixes
