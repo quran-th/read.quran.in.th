@@ -1,3 +1,9 @@
+# [1.60.0](https://github.com/quran-th/read.quran.in.th/compare/v1.59.0...v1.60.0) (2026-12-13)
+
+### Features
+
+* voice search best match stands out, runner-ups sit lighter; book icon on each ayah opens the page reader there ([9332ca4](https://github.com/quran-th/read.quran.in.th/commit/9332ca49ecdbd1ed612bfff0f76ff0cee9fc1b7a))
+
 # [1.59.0](https://github.com/quran-th/read.quran.in.th/compare/v1.58.0...v1.59.0) (2026-12-13)
 
 ### Bug Fixes
