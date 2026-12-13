@@ -1,3 +1,14 @@
+# [1.58.0](https://github.com/quran-th/read.quran.in.th/compare/v1.57.0...v1.58.0) (2026-12-13)
+
+### Bug Fixes
+
+* **voice-search:** quiet room is sticky, ค้นหา shows at 10 s, compact orb on short screens ([3463907](https://github.com/quran-th/read.quran.in.th/commit/34639070d509fbd01f28e054b720b546d6929f46))
+* **voice-search:** review fixes ([57be9eb](https://github.com/quran-th/read.quran.in.th/commit/57be9eb925899365622779679ee91a36cee60cd9))
+
+### Features
+
+* **voice-search:** one full-screen surface with a cloud orb, highlighted heard words ([c86aa20](https://github.com/quran-th/read.quran.in.th/commit/c86aa20132d49f43b86dae7495d0164da30fa72f))
+
 # [1.57.0](https://github.com/quran-th/read.quran.in.th/compare/v1.56.0...v1.57.0) (2026-12-12)
 
 ### Bug Fixes
