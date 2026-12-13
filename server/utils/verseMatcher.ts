@@ -30,8 +30,10 @@ export interface VerseIndexData {
   counts: number[]
   /** All normalised words in reading order, space-separated */
   words: string
-  /** Display (Uthmani) text per verse */
-  text: string[]
+  /** Display words per verse, QPC Hafs text (what the UthmanicHafs font renders) */
+  hafs: string[][]
+  /** Normalised words in each display word, per verse; a few hold two, so this maps match ranges onto them */
+  wc: number[][]
 }
 
 /** from/to: the matched word range within the verse (0-based, inclusive), in normalised words */
@@ -187,19 +189,22 @@ export function isHallucination(transcript: string): boolean {
 }
 
 /**
- * Character range [start, end) in the display text covering normalised words from..to. Display tokens and
- * normalised words are not 1:1: waqf marks normalise to nothing and a few tokens hold two words.
+ * Character range [start, end) in the display words joined by spaces, covering normalised words from..to.
+ * Display words and normalised words are not 1:1 (wordCounts says how many each display word holds).
  */
-export function displayRange(text: string, from: number, to: number): [number, number] | null {
+export function displayRange(display: string[], wordCounts: number[], from: number, to: number): [number, number] | null {
   let word = 0
+  let offset = 0
   let start = -1
-  for (const tok of text.matchAll(/\S+/g)) {
-    const count = normalise(tok[0]).length
-    if (!count) continue
-    const next = word + count
-    if (start < 0 && from < next) start = tok.index!
-    if (to < next) return start < 0 ? null : [start, tok.index! + tok[0].length]
+  for (let k = 0; k < display.length; k++) {
+    const len = display[k]!.length
+    const next = word + (wordCounts[k] ?? 0)
+    if (next > word) {
+      if (start < 0 && from < next) start = offset
+      if (to < next) return start < 0 ? null : [start, offset + len]
+    }
     word = next
+    offset += len + 1
   }
   return null
 }
@@ -219,7 +224,7 @@ export function findVerses(matcher: VerseMatcher, transcript: string) {
     .map(c => ({
       surah: matcher.data.ids[2 * c.verse]!,
       ayah: matcher.data.ids[2 * c.verse + 1]!,
-      text: matcher.data.text[c.verse]!,
-      match: displayRange(matcher.data.text[c.verse]!, c.from, c.to),
+      text: matcher.data.hafs[c.verse]!.join(' '),
+      match: displayRange(matcher.data.hafs[c.verse]!, matcher.data.wc[c.verse]!, c.from, c.to),
     }))
 }
