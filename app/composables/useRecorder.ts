@@ -1,7 +1,10 @@
 import { encodeWav } from '~/utils/wav'
 
 export const RECORDER_MAX_SECONDS = 15
-export const RECORDER_MIN_SECONDS = 10
+// A search can go from 5 s, but matching is far better from 10 s (about 58% of verses found at 5 s), so the
+// screen keeps encouraging the reader toward RECORDER_GOOD_SECONDS
+export const RECORDER_MIN_SECONDS = 5
+export const RECORDER_GOOD_SECONDS = 10
 const TARGET_RATE = 16000
 // Long enough for a slow device, short enough that a stuck AudioContext shows an error rather than hanging
 const SETUP_TIMEOUT_MS = 8000
