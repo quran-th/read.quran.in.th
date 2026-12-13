@@ -645,14 +645,15 @@ function installDemo() {
           </div>
         </div>
 
-        <div v-if="phase === 'found'" class="vs-results absolute inset-x-0 overflow-y-auto px-4 [scrollbar-width:none]">
-          <div class="mx-auto flex max-w-[560px] flex-col gap-3 pb-4">
+        <div v-if="phase === 'found'" class="vs-results absolute inset-x-0 overflow-y-auto px-4 [mask-image:linear-gradient(to_bottom,transparent,black_14px,black_calc(100%-56px),transparent)] [scrollbar-width:none]">
+          <div class="mx-auto flex max-w-[560px] flex-col gap-3 pb-14 pt-2">
             <NuxtLink
               v-for="(c, i) in results"
               :key="`${c.surah}:${c.ayah}`"
               :to="locationPath({ surah: c.surah, ayah: c.ayah })"
               class="vs-rise flex flex-col gap-2 rounded-2xl bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
-              :style="{ animationDelay: `${0.35 + i * 0.1}s` }"
+              :class="{ 'vs-ring': i === 0 }"
+              :style="{ animationDelay: i === 0 ? '0.35s, 0.95s' : `${0.35 + i * 0.1}s` }"
               @click="close"
             >
               <span class="flex items-center gap-2.5">
@@ -745,6 +746,12 @@ function installDemo() {
 
 .vs-rise { animation: vs-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes vs-rise { from { opacity: 0; transform: translateY(20px); } }
+/* The best match: a soft accent ring that draws in once the card has risen */
+.vs-rise.vs-ring { animation: vs-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both, vs-ring 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes vs-ring {
+  from { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent) 0%, transparent); }
+  to { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+}
 
 .vs-dots::after {
   content: "";
@@ -763,5 +770,6 @@ function installDemo() {
 @media (prefers-reduced-motion: reduce) {
   .vs-orb, .vs-line { transition-duration: 0.01ms; }
   .vs-rise, .vs-dots::after { animation: none; }
+  .vs-rise.vs-ring { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 }
 </style>
