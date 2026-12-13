@@ -4,7 +4,7 @@ import { useQuranStore, type Verse } from "~/stores/quranStore";
 import { useAccountStore } from "~/stores/accountStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
-import { RECORDER_MAX_SECONDS, RECORDER_MIN_SECONDS, useRecorder } from "~/composables/useRecorder";
+import { RECORDER_GOOD_SECONDS, RECORDER_MAX_SECONDS, RECORDER_MIN_SECONDS, useRecorder } from "~/composables/useRecorder";
 
 interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
@@ -91,7 +91,13 @@ const line = computed<[string, string, boolean]>(() => {
   if (p === "listening") {
     const s = elapsed.value;
     if (s < 1.2) return [t("voiceSearch.listen.title"), t("voiceSearch.listen.hint"), true];
-    if (s < RECORDER_MIN_SECONDS) return quiet.value && s > 4 ? [t("voiceSearch.listen.quiet"), t("voiceSearch.listen.quietHint"), false] : [t("voiceSearch.listen.title"), "", true];
+    if (s < RECORDER_GOOD_SECONDS && quiet.value && s > 4) return [t("voiceSearch.listen.quiet"), t("voiceSearch.listen.quietHint"), false];
+    if (s < RECORDER_MIN_SECONDS) return [t("voiceSearch.listen.title"), "", true];
+    if (s < RECORDER_GOOD_SECONDS) {
+      // Search is open from here; the line counts down to the length that matches well
+      const left = Math.ceil(RECORDER_GOOD_SECONDS - s);
+      return [t(s < 7.5 ? "voiceSearch.listen.keepGoing" : "voiceSearch.listen.almost"), t("voiceSearch.listen.leftHint", { n: left }), false];
+    }
     if (s < 13.5) return quiet.value ? [t("voiceSearch.listen.more"), "", true] : [t("voiceSearch.listen.enough"), t("voiceSearch.listen.enoughHint"), false];
     return [t("voiceSearch.listen.soon"), "", true];
   }
