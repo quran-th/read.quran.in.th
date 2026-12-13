@@ -1,3 +1,9 @@
+## [1.62.2](https://github.com/quran-th/read.quran.in.th/compare/v1.62.1...v1.62.2) (2026-12-13)
+
+### Bug Fixes
+
+* **player:** a hidden paused player stays hidden; paused player stays off browse pages on arrival ([827c353](https://github.com/quran-th/read.quran.in.th/commit/827c3537630b869fd291f795e5e8cc654c65b60b))
+
 ## [1.62.1](https://github.com/quran-th/read.quran.in.th/compare/v1.62.0...v1.62.1) (2026-12-13)
 
 ### Bug Fixes
