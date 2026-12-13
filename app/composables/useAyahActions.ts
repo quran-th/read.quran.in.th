@@ -159,7 +159,7 @@ export function useAyahActions(o: AyahActionsOptions) {
   const showReportHint = computed(() => reportHint.value && isReciting.value);
 
   function togglePlay() {
-    if (isReciting.value) recitation.togglePause();
+    if (isReciting.value) recitation.userTogglePause();
     else recitation.playVerse(o.surahNumber(), first.value.verseNumber);
   }
 
