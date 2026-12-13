@@ -48,8 +48,9 @@ const turnstileInteractive = ref(false);
 const panel = ref<HTMLElement | null>(null);
 const retryAt = ref(0);
 const now = ref(Date.now());
-// Slow average of the mic level, to tell a quiet room from recitation
-const heard = ref(0);
+// Seconds of clearly audible sound so far. Cumulative, so the breaths between phrases don't read as a quiet room
+const loudSeconds = ref(0);
+let lastLevelAt = 0;
 
 const demo = import.meta.dev ? reactive({ on: false, elapsed: 0, level: 0 }) : null;
 const elapsed = computed(() => (demo?.on ? demo.elapsed : recorder.elapsed.value));
@@ -69,7 +70,8 @@ useFocusTrap(panel, shown);
 
 const surahName = (id: number) => surahs.value.find((s) => s.id === id)?.name_thai ?? `ซูเราะห์ที่ ${id}`;
 
-const quiet = computed(() => heard.value < 0.2);
+const LOUD_LEVEL = 0.35;
+const quiet = computed(() => loudSeconds.value < 1.5);
 const waitLeft = computed(() => Math.max(0, Math.ceil((retryAt.value - now.value) / 1000)));
 const verifying = computed(() => phase.value === "searching" && turnstileInteractive.value);
 const permissionPrompt = computed(() => phase.value === "starting" && slowStart.value);
@@ -102,7 +104,7 @@ const line = computed<[string, string, boolean]>(() => {
 const cta = computed<{ label: string; primary: boolean; action: () => void } | null>(() => {
   const p = phase.value;
   if (p === "ready") return { label: t("voiceSearch.cta.listen"), primary: true, action: begin };
-  if (p === "listening" && elapsed.value >= RECORDER_MIN_SECONDS && !quiet.value && !recorder.encoding.value) {
+  if (p === "listening" && elapsed.value >= RECORDER_MIN_SECONDS && !recorder.encoding.value) {
     return { label: t("voiceSearch.cta.search"), primary: true, action: finish };
   }
   if (p === "found") return { label: t("voiceSearch.cta.notIt"), primary: false, action: again };
@@ -293,7 +295,8 @@ function begin() {
   const starting = recorder.start();
   phase.value = "starting";
   slowStart.value = false;
-  heard.value = 0;
+  loudSeconds.value = 0;
+  lastLevelAt = 0;
   clearTimeout(slowTimer);
   slowTimer = setTimeout(() => { slowStart.value = true; }, PERMISSION_PROMPT_DELAY_MS);
   const recitation = useRecitationStore();
@@ -469,8 +472,11 @@ async function copyLink() {
 
 recorder.onLimit(() => void finish());
 
-watch(recorder.level, (value) => {
-  if (phase.value === "listening") heard.value += (value - heard.value) * 0.05;
+watch(level, (value) => {
+  const at = performance.now();
+  const step = lastLevelAt ? Math.min(0.1, (at - lastLevelAt) / 1000) : 0;
+  lastLevelAt = at;
+  if (phase.value === "listening" && value > LOUD_LEVEL) loudSeconds.value += step;
 });
 
 watch(phase, (p) => {
@@ -540,7 +546,8 @@ function installDemo() {
     if (p === "listening") {
       demo.on = true;
       demo.elapsed = 0;
-      heard.value = 0.5;
+      loudSeconds.value = 0;
+      lastLevelAt = 0;
       phase.value = "listening";
       timer = setInterval(() => {
         if (!demo.on) return clearInterval(timer);
@@ -677,6 +684,20 @@ function installDemo() {
 .vs {
   --vs-top: env(safe-area-inset-top, 0px);
   --vs-orb-y: calc(var(--vs-top) + max(150px, 33dvh));
+  --vs-scale: 1;
+  --vs-small: 0.66;
+  --vs-gap: 136px;
+  --vs-small-gap: 92px;
+}
+/* A phone on its side: a smaller orb higher up, so the line clears the bottom button */
+@media (max-height: 560px) {
+  .vs {
+    --vs-orb-y: calc(var(--vs-top) + 104px);
+    --vs-scale: 0.6;
+    --vs-small: 0.5;
+    --vs-gap: 82px;
+    --vs-small-gap: 70px;
+  }
 }
 .vs-orb {
   position: absolute;
@@ -685,15 +706,16 @@ function installDemo() {
   width: 200px;
   height: 200px;
   margin: -100px 0 0 -100px;
+  transform: scale(var(--vs-scale));
   transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.vs[data-place="small"] .vs-orb { transform: scale(0.66); }
+.vs[data-place="small"] .vs-orb { transform: scale(var(--vs-small)); }
 .vs[data-place="found"] .vs-orb { top: calc(var(--vs-top) + 44px); transform: scale(0.32); }
 .vs-line {
-  top: calc(var(--vs-orb-y) + 136px);
+  top: calc(var(--vs-orb-y) + var(--vs-gap));
   transition: top 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.vs[data-place="small"] .vs-line { top: calc(var(--vs-orb-y) + 92px); }
+.vs[data-place="small"] .vs-line { top: calc(var(--vs-orb-y) + var(--vs-small-gap)); }
 .vs[data-place="found"] .vs-line { top: calc(var(--vs-top) + 86px); }
 .vs-results {
   top: calc(var(--vs-top) + 130px);
