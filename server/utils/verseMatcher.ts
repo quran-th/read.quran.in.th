@@ -34,7 +34,8 @@ export interface VerseIndexData {
   text: string[]
 }
 
-export interface Candidate { verse: number, score: number }
+/** from/to: the matched word range within the verse (0-based, inclusive), in normalised words */
+export interface Candidate { verse: number, score: number, from: number, to: number }
 
 const DIAGONAL_SLACK = 3
 // 15 s of recitation is well under 80 words; the cap bounds the work a crafted transcript can cause
@@ -44,14 +45,17 @@ export class VerseMatcher {
   readonly data: VerseIndexData
   private readonly stream: string[]
   private readonly verseOf: Uint16Array
+  private readonly verseStart: Uint32Array
   private readonly grams: [Map<string, number[]>, Map<string, number[]>] = [new Map(), new Map()]
 
   constructor(data: VerseIndexData) {
     this.data = data
     this.stream = data.words.split(' ')
     this.verseOf = new Uint16Array(this.stream.length)
+    this.verseStart = new Uint32Array(data.counts.length)
     let pos = 0
     data.counts.forEach((count, verse) => {
+      this.verseStart[verse] = pos
       for (let k = 0; k < count; k++) this.verseOf[pos++] = verse
     })
     for (const n of [2, 3] as const) {
@@ -69,14 +73,14 @@ export class VerseMatcher {
   match(transcript: string, top = 3): Candidate[] {
     const t = normalise(transcript).slice(0, MAX_WORDS)
     // order is the hit's place in n-gram scan order; it breaks vote ties the way a plain scan would
-    const hits: { d: number, key: number, weight: number, verse: number, order: number }[] = []
+    const hits: { d: number, p: number, n: number, key: number, weight: number, verse: number, order: number }[] = []
     for (const n of [3, 2] as const) {
       const map = this.grams[n - 2]!
       for (let i = 0; i + n <= t.length; i++) {
         const positions = map.get(t.slice(i, i + n).join(' '))
         if (positions) {
           for (const p of positions) {
-            hits.push({ d: p - i, key: i * 4 + n, weight: n === 3 ? 1 : 0.5, verse: this.verseOf[p]!, order: hits.length })
+            hits.push({ d: p - i, p, n, key: i * 4 + n, weight: n === 3 ? 1 : 0.5, verse: this.verseOf[p]!, order: hits.length })
           }
         }
       }
@@ -91,7 +95,7 @@ export class VerseMatcher {
     let score = 0
     let lo = 0
     let hi = 0
-    const scored: { score: number, verse: number }[] = []
+    const scored: { score: number, verse: number, from: number, to: number }[] = []
     for (let k = 0; k < hits.length; k++) {
       const d0 = hits[k]!.d
       if (k > 0 && hits[k - 1]!.d === d0) continue
@@ -127,16 +131,28 @@ export class VerseMatcher {
           verse = h.verse
         }
       }
-      scored.push({ score, verse })
+      // The heard part: the span of this window's hits on the winning verse, clipped to that verse,
+      // since a gram that starts on its last word runs into the next one
+      const start = this.verseStart[verse]!
+      const last = start + this.data.counts[verse]! - 1
+      let from = Infinity
+      let to = -1
+      for (let j = lo; j < hi; j++) {
+        const h = hits[j]!
+        if (h.verse !== verse) continue
+        from = Math.min(from, h.p)
+        to = Math.max(to, h.p + h.n - 1)
+      }
+      scored.push({ score, verse, from: Math.max(from, start) - start, to: Math.min(to, last) - start })
     }
     scored.sort((a, b) => b.score - a.score)
 
     const out: Candidate[] = []
     const seen = new Set<number>()
-    for (const { score, verse } of scored) {
+    for (const { score, verse, from, to } of scored) {
       if (seen.has(verse)) continue
       seen.add(verse)
-      out.push({ verse, score })
+      out.push({ verse, score, from, to })
       if (out.length === top) break
     }
     return out
@@ -170,6 +186,24 @@ export function isHallucination(transcript: string): boolean {
   return HALLUCINATIONS.some(p => spoken.includes(p))
 }
 
+/**
+ * Character range [start, end) in the display text covering normalised words from..to. Display tokens and
+ * normalised words are not 1:1: waqf marks normalise to nothing and a few tokens hold two words.
+ */
+export function displayRange(text: string, from: number, to: number): [number, number] | null {
+  let word = 0
+  let start = -1
+  for (const tok of text.matchAll(/\S+/g)) {
+    const count = normalise(tok[0]).length
+    if (!count) continue
+    const next = word + count
+    if (start < 0 && from < next) start = tok.index!
+    if (to < next) return start < 0 ? null : [start, tok.index! + tok[0].length]
+    word = next
+  }
+  return null
+}
+
 /** Up to three verses as surah/ayah/text, best first; empty when the transcript is not credible recitation */
 export function findVerses(matcher: VerseMatcher, transcript: string) {
   const words = normalise(transcript).length
@@ -186,5 +220,6 @@ export function findVerses(matcher: VerseMatcher, transcript: string) {
       surah: matcher.data.ids[2 * c.verse]!,
       ayah: matcher.data.ids[2 * c.verse + 1]!,
       text: matcher.data.text[c.verse]!,
+      match: displayRange(matcher.data.text[c.verse]!, c.from, c.to),
     }))
 }

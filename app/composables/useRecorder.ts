@@ -70,7 +70,10 @@ export function useRecorder() {
     chunks.push(data)
     let sum = 0
     for (let i = 0; i < data.length; i++) sum += data[i]! * data[i]!
-    level.value = Math.min(1, Math.sqrt(sum / data.length) * 4)
+    // Loudness in dB: −55 dB reads as nothing, −20 dB as full, so ordinary recitation from a phone speaker
+    // (RMS ~0.02–0.08) lands mid-range instead of barely moving
+    const db = 20 * Math.log10(Math.sqrt(sum / data.length) || 1e-6)
+    level.value = Math.min(1, Math.max(0, (db + 55) / 35))
   }
 
   function release() {

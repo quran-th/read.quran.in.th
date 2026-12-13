@@ -47,6 +47,8 @@ export default defineEventHandler(async (event) => {
   const limiter = event.context.cloudflare?.env?.RECOGNIZE_LIMIT as RateLimit | undefined
   if (!limiter) fail(502, 'ratelimit-missing')
   if (!(await limiter.limit({ key: userId })).success) {
+    // The binding's window is 60 s (wrangler.jsonc); it does not say how much of it is left
+    setResponseHeader(event, 'retry-after', 60)
     throw createError({ statusCode: 429, statusMessage: 'Too Many Requests' })
   }
 

@@ -10,13 +10,11 @@ const panel = ref<HTMLElement | null>(null);
 const field = ref<{ input: HTMLInputElement | null } | null>(null);
 const input = computed(() => field.value?.input ?? null);
 
-const recognizeOpen = ref(false);
-// Mounted on first mic tap so the recorder code loads only when asked for
-const recognizeMounted = ref(false);
+const voice = useVoiceSearchLauncher(open);
+const voiceScreen = voice.screen;
 function openRecognize() {
   close();
-  recognizeMounted.value = true;
-  recognizeOpen.value = true;
+  voice.launch();
 }
 
 // Over the Mushaf the results stay in the overlay so the reader keeps its page; elsewhere
@@ -84,7 +82,7 @@ useFocusTrap(panel, open, input);
         </div>
       </div>
     </Transition>
-    <LazyRecognizeSheet v-if="recognizeMounted" v-model:open="recognizeOpen" />
+    <LazyRecognizeScreen v-if="voice.mounted.value" ref="voiceScreen" v-model:open="voice.open.value" />
   </Teleport>
 </template>
 
