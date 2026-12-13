@@ -205,6 +205,8 @@ export const useRecitationStore = defineStore('recitation', () => {
   const rangeRound = ref(1)
   /** The range played its last round: paused at its end, the player stays open */
   const rangeEnded = ref(false)
+  /** Paused by the reader's own tap in the app, not by the OS, a lock-screen control or a finished range */
+  const pausedByUser = ref(false)
   /** The reading page keeps the playing ayah on screen */
   const followAlong = ref<boolean>(followCookie.value !== false)
   /** Position inside the current ayah (or, in the Thai phase, the current Thai clip); media time, not wall time */
@@ -212,6 +214,9 @@ export const useRecitationStore = defineStore('recitation', () => {
   const ayahDurationMs = ref(0)
   const reciters = ref<Reciter[]>([])
   const status = ref<PlaybackStatus>('idle')
+  watch(status, (s) => {
+    if (s !== 'paused') pausedByUser.value = false
+  })
   const chapter = ref<number | null>(null)
   const activeVerseKey = ref<string | null>(null)
   /** `${verseKey}:${position}` — single key so each word watches one ref */
@@ -1215,6 +1220,13 @@ export const useRecitationStore = defineStore('recitation', () => {
     else pause()
   }
 
+  /** The play/pause button the reader taps: a pause from here is theirs, so the player may step aside */
+  function userTogglePause() {
+    const pausing = status.value !== 'paused' && status.value !== 'idle'
+    togglePause()
+    if (pausing && status.value === 'paused') pausedByUser.value = true
+  }
+
   /** Back in view: exactly one element may play, and what the OS stopped behind our back is restarted. */
   function onVisibilityChange() {
     if (document.hidden || status.value === 'idle') return
@@ -1626,6 +1638,7 @@ export const useRecitationStore = defineStore('recitation', () => {
     rangeCount,
     rangeRound,
     rangeEnded,
+    pausedByUser,
     followAlong,
     ayahElapsedMs,
     ayahDurationMs,
@@ -1634,6 +1647,7 @@ export const useRecitationStore = defineStore('recitation', () => {
     loadTranslation,
     playVerse,
     togglePause,
+    userTogglePause,
     prevVerse,
     nextVerse,
     stop,

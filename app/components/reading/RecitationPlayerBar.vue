@@ -38,6 +38,7 @@ const {
   rangeCount,
   rangeRound,
   rangeEnded,
+  pausedByUser,
 } = storeToRefs(recitation);
 const { t } = useI18n();
 const quran = useQuranStore();
@@ -125,18 +126,18 @@ function toggleTranslationAudio() {
   else enableTranslationAudio();
 }
 
-// A paused player the reader has scrolled away from slides out of the way and stays out: scrolling back doesn't
-// bring it back, only audio starting again (play on any ayah) does. The store stays paused at the same ayah.
-// On browse pages a player that was already paused when the page opened stays out the same way; pausing
-// from the bar on the page itself keeps it.
+// A player the reader paused themselves and then scrolled away from slides out of the way and stays out:
+// scrolling back doesn't bring it back, only audio starting again (play on any ayah) does. The store stays
+// paused at the same ayah. On browse pages a player they had paused before the page opened stays out the same
+// way; pausing from the bar on the page itself keeps it. Audio the OS stopped (screen lock, a call) keeps it.
 const HIDE_SCROLL_SCREENS = 1;
 const BOTTOM_SLACK_PX = 2;
 
 watch(
-  () => [status.value, props.variant] as const,
-  ([s, variant], prev, onCleanup) => {
-    autoHidden.value = !prev && s === "paused" && variant === "mini";
-    if (s !== "paused" || variant !== "full") return;
+  () => [status.value, pausedByUser.value, props.variant] as const,
+  ([s, byUser, variant], prev, onCleanup) => {
+    autoHidden.value = !prev && s === "paused" && byUser && variant === "mini";
+    if (s !== "paused" || !byUser || variant !== "full") return;
     let lastY = window.scrollY;
     let travelled = 0;
     let frame = 0;
@@ -439,7 +440,7 @@ onBeforeUnmount(() => {
           :elapsed-ms="ayahElapsedMs"
           :duration-ms="ayahDurationMs"
           :settings-open="settingsOpen"
-          @toggle="recitation.togglePause()"
+          @toggle="recitation.userTogglePause()"
           @prev="recitation.prevVerse()"
           @next="recitation.nextVerse()"
               @settings="settingsOpen ? closeSettings(true) : (settingsOpen = true)"
