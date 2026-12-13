@@ -1,3 +1,9 @@
+# [1.61.0](https://github.com/quran-th/read.quran.in.th/compare/v1.60.1...v1.61.0) (2026-12-13)
+
+### Features
+
+* **voice-search:** label the other matches under the ringed best match ([70e570e](https://github.com/quran-th/read.quran.in.th/commit/70e570edb274752d9b2937f43519c2135ace75c0))
+
 ## [1.60.1](https://github.com/quran-th/read.quran.in.th/compare/v1.60.0...v1.60.1) (2026-12-13)
 
 ### Bug Fixes
