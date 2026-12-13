@@ -1,3 +1,9 @@
+## [1.60.1](https://github.com/quran-th/read.quran.in.th/compare/v1.60.0...v1.60.1) (2026-12-13)
+
+### Bug Fixes
+
+* **voice-search:** bring back the ring on the best match and the full card for every result ([ecd4ba5](https://github.com/quran-th/read.quran.in.th/commit/ecd4ba52c88938e4e96a5d82f879c40e9549c4f6))
+
 # [1.60.0](https://github.com/quran-th/read.quran.in.th/compare/v1.59.0...v1.60.0) (2026-12-13)
 
 ### Features
