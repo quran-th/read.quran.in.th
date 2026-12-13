@@ -98,6 +98,8 @@ const promoWanted = computed(
     !hifzGuide.active &&
     !hifzListen.active,
 );
+// Declared before the cards below read it: a player that mounts already playing (?play links) evaluates them at once
+const autoHidden = ref(false);
 const promoRef = ref<{ $el: HTMLElement } | null>(null);
 const promoEl = computed(() => promoRef.value?.$el ?? null);
 const showPromo = useBottomCard("thai-promo", () => status.value !== "idle" && !autoHidden.value && promoWanted.value, promoEl);
@@ -129,7 +131,6 @@ const HIDE_SCROLL_SCREENS = 1;
 const REVEAL_UP_PX = 120;
 const UP_GESTURE_GAP_MS = 250;
 const BOTTOM_SLACK_PX = 2;
-const autoHidden = ref(false);
 
 watch(
   () => [status.value, props.variant] as const,
