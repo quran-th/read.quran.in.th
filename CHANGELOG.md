@@ -1,3 +1,9 @@
+## [1.62.1](https://github.com/quran-th/read.quran.in.th/compare/v1.62.0...v1.62.1) (2026-12-13)
+
+### Bug Fixes
+
+* **player:** show the player bar when audio is already playing as it mounts ([3f1a2b6](https://github.com/quran-th/read.quran.in.th/commit/3f1a2b6bde8151227a387ef51154b7d600897beb))
+
 # [1.62.0](https://github.com/quran-th/read.quran.in.th/compare/v1.61.0...v1.62.0) (2026-12-13)
 
 ### Features
