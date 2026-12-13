@@ -9,7 +9,7 @@ const props = defineProps<{
   /** Mic level 0–1 (dB-mapped); only read while listening */
   level: number;
   listening: boolean;
-  /** Searching: the orb stays still and only the glow breathes */
+  /** Searching: no spin or swirl, the clouds keep their calm drift and the glow breathes */
   busy: boolean;
   grey: boolean;
 }>();
@@ -86,7 +86,10 @@ function setup(): boolean {
   ctx.attachShader(program, compile(ctx.VERTEX_SHADER, VERTEX));
   ctx.attachShader(program, compile(ctx.FRAGMENT_SHADER, FRAGMENT));
   ctx.linkProgram(program);
-  if (!ctx.getProgramParameter(program, ctx.LINK_STATUS)) return false;
+  if (!ctx.getProgramParameter(program, ctx.LINK_STATUS)) {
+    ctx.getExtension("WEBGL_lose_context")?.loseContext();
+    return false;
+  }
   ctx.useProgram(program);
   ctx.bindBuffer(ctx.ARRAY_BUFFER, ctx.createBuffer());
   ctx.bufferData(ctx.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), ctx.STATIC_DRAW);
@@ -179,8 +182,20 @@ function onVisibility() {
   else run();
 }
 
+// iOS can drop the context in the background or under memory pressure: show the static orb until it returns
+function onContextLost(e: Event) {
+  e.preventDefault();
+  gl = null;
+  webgl.value = false;
+}
+function onContextRestored() {
+  webgl.value = setup();
+}
+
 onMounted(() => {
   webgl.value = setup();
+  canvas.value?.addEventListener("webglcontextlost", onContextLost);
+  canvas.value?.addEventListener("webglcontextrestored", onContextRestored);
   document.addEventListener("visibilitychange", onVisibility);
   run();
 });
@@ -188,6 +203,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   pause();
   document.removeEventListener("visibilitychange", onVisibility);
+  canvas.value?.removeEventListener("webglcontextlost", onContextLost);
+  canvas.value?.removeEventListener("webglcontextrestored", onContextRestored);
   // iOS caps live WebGL contexts, so give this one back rather than waiting for GC
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
   gl = null;

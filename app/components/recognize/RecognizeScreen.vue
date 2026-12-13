@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Verse } from "~/stores/quranStore";
+import { storeToRefs } from "pinia";
+import { useQuranStore, type Verse } from "~/stores/quranStore";
 import { useAccountStore } from "~/stores/accountStore";
 import { useRecitationStore } from "~/stores/recitationStore";
 import { useReaderSettingsStore } from "~/stores/readerSettingsStore";
@@ -25,14 +26,16 @@ const RETRY_AFTER_FALLBACK_S = 60;
 const GREY_PHASES: Phase[] = ["not_found", "denied", "limited", "error"];
 
 const open = defineModel<boolean>("open", { required: true });
-// Before the await below: the page calls start() straight from the mic tap
 defineExpose({ start });
 
 const { t } = useI18n();
 const account = useAccountStore();
 const readerSettings = useReaderSettingsStore();
 const config = useRuntimeConfig();
-const surahs = await useSurahs();
+// No await in setup: an async setup exposes start() before its state exists, and the page may call it then
+const quranStore = useQuranStore();
+const { surahs } = storeToRefs(quranStore);
+if (!surahs.value.length) void quranStore.fetchSurahs();
 const recorder = useRecorder();
 
 const phase = ref<Phase>("closed");
@@ -68,9 +71,10 @@ const shown = computed(() => open.value && phase.value !== "closed");
 useScrollLock(shown);
 useFocusTrap(panel, shown);
 
-const surahName = (id: number) => surahs.value.find((s) => s.id === id)?.name_thai ?? `ซูเราะห์ที่ ${id}`;
+const surahName = (id: number) => surahs.value.find((s) => s.id === id)?.name_thai ?? t("voiceSearch.surahFallback", { n: id });
 
-const LOUD_LEVEL = 0.35;
+// About −39 dB: above a silent room's floor even with the phone's auto gain, below recitation
+const LOUD_LEVEL = 0.45;
 const quiet = computed(() => loudSeconds.value < 1.5);
 const waitLeft = computed(() => Math.max(0, Math.ceil((retryAt.value - now.value) / 1000)));
 const verifying = computed(() => phase.value === "searching" && turnstileInteractive.value);
@@ -145,6 +149,7 @@ const place = computed(() => {
 });
 
 /** The Arabic split around the heard part; a long verse starts a few words before it so the clamp can't hide it */
+const results = computed(() => candidates.value.map((c) => ({ ...c, parts: parts(c) })));
 function parts(c: Candidate) {
   const text = c.text;
   if (!c.match) return { pre: text, mark: "", post: "" };
@@ -350,7 +355,11 @@ async function finish() {
     if (id !== run) return;
     const err = e as { statusCode?: number; response?: Response };
     const status = err.statusCode;
-    if (status === 401) phase.value = "gate";
+    if (status === 401) {
+      // The session ended on the server; refresh so the store agrees and signing in again moves the gate on
+      void account.refresh();
+      phase.value = "gate";
+    }
     else if (status === 429) {
       const after = Number(err.response?.headers.get("retry-after"));
       retryAt.value = Date.now() + (after > 0 ? after : RETRY_AFTER_FALLBACK_S) * 1000;
@@ -432,12 +441,20 @@ function clearResults() {
   translations.value = {};
 }
 
+/** Still inside a rate-limit window: show the countdown rather than record audio that would be refused */
+function stillLimited() {
+  if (Date.now() >= retryAt.value) return false;
+  now.value = Date.now();
+  phase.value = "limited";
+  return true;
+}
+
 /** A tap on ฟังใหม่ / ลองอีกครั้ง: starts listening straight away, inside the same tap */
 function again() {
   abandon();
   clearResults();
   readyKind.value = "ready";
-  begin();
+  if (!stillLimited()) begin();
 }
 
 /** Called by the page straight from the mic tap, so the mic starts inside that gesture */
@@ -447,16 +464,12 @@ function start() {
   copied.value = null;
   readyKind.value = "ready";
   open.value = true;
-  begin();
+  if (!stillLimited()) begin();
   if (phase.value === "closed") settle();
   if (account.signedIn) void startVerification();
 }
 
 function close() {
-  open.value = false;
-}
-
-function dismiss() {
   open.value = false;
 }
 
@@ -635,21 +648,21 @@ function installDemo() {
         <div v-if="phase === 'found'" class="vs-results absolute inset-x-0 overflow-y-auto px-4 [scrollbar-width:none]">
           <div class="mx-auto flex max-w-[560px] flex-col gap-3 pb-4">
             <NuxtLink
-              v-for="(c, i) in candidates"
+              v-for="(c, i) in results"
               :key="`${c.surah}:${c.ayah}`"
               :to="locationPath({ surah: c.surah, ayah: c.ayah })"
               class="vs-rise flex flex-col gap-2 rounded-2xl bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
               :style="{ animationDelay: `${0.35 + i * 0.1}s` }"
-              @click="dismiss"
+              @click="close"
             >
               <span class="flex items-center gap-2.5">
                 <UiAyahPill :ayah-key="`${c.surah}:${c.ayah}`" tint />
                 <span class="text-sm font-semibold">{{ surahName(c.surah) }}</span>
               </span>
-              <span dir="rtl" lang="ar" class="line-clamp-3 text-right font-arabic text-xl leading-loose">{{ parts(c).pre }}<mark
-                v-if="parts(c).mark"
+              <span dir="rtl" lang="ar" class="line-clamp-3 text-right font-arabic text-xl leading-loose">{{ c.parts.pre }}<mark
+                v-if="c.parts.mark"
                 :class="i === 0 ? 'rounded-lg bg-accent-tint px-[0.2em] text-accent [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : 'bg-transparent text-accent'"
-              >{{ parts(c).mark }}</mark>{{ parts(c).post }}</span>
+              >{{ c.parts.mark }}</mark>{{ c.parts.post }}</span>
               <span v-if="translations[`${c.surah}:${c.ayah}`]" class="line-clamp-3 font-reading text-[15px] leading-[1.7] text-fg-2">{{ translations[`${c.surah}:${c.ayah}`] }}</span>
             </NuxtLink>
           </div>
