@@ -98,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
     leave-to-class="opacity-0"
   >
     <div v-if="open" class="fixed inset-0 z-50">
-      <div class="absolute inset-0 bg-[rgba(40,32,20,0.28)]" aria-hidden="true" @click="emit('close')" />
+      <div class="absolute inset-0" aria-hidden="true" @click="emit('close')" />
       <div
         ref="dialog"
         role="dialog"
