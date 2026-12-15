@@ -1,3 +1,10 @@
+## [1.62.5](https://github.com/quran-th/read.quran.in.th/compare/v1.62.4...v1.62.5) (2026-12-15)
+
+### Bug Fixes
+
+* **mushaf:** buttons in the ayah card and page translation sheet show a pressed state on touch ([dea698d](https://github.com/quran-th/read.quran.in.th/commit/dea698db917c1d19bd212c8b839e339e3efefa24))
+* **mushaf:** the open ayah's fill runs as one band like a Hafazan block, square words and filled line ends, not rounded word tiles ([9da91d2](https://github.com/quran-th/read.quran.in.th/commit/9da91d2362df8f5990aef5823141074a8c5ffeba))
+
 ## [1.62.4](https://github.com/quran-th/read.quran.in.th/compare/v1.62.3...v1.62.4) (2026-12-15)
 
 ### Bug Fixes
