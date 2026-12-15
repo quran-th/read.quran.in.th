@@ -1,3 +1,9 @@
+## [1.62.4](https://github.com/quran-th/read.quran.in.th/compare/v1.62.3...v1.62.4) (2026-12-15)
+
+### Bug Fixes
+
+* **mushaf:** the ayah card and page translation sheet leave the page undimmed, and the open ayah gets a soft sage fill instead of green glyphs ([6527a1c](https://github.com/quran-th/read.quran.in.th/commit/6527a1c334dd9acb5f58e6e5c7348a4b9f3136d4))
+
 ## [1.62.3](https://github.com/quran-th/read.quran.in.th/compare/v1.62.2...v1.62.3) (2026-12-13)
 
 ### Bug Fixes
