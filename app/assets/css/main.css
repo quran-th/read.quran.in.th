@@ -382,6 +382,11 @@ html[data-flip="prev"]::view-transition-new(book-spread) {
 .hifz-fill.hifz-hot {
   background-color: var(--hifz-fill-hot);
 }
+/* The ayah open in its card or tapped beside the translation: the same low-glare fill as a Hafazan block, in sage */
+.ayah-selected {
+  background-color: rgba(95, 125, 105, 0.18);
+  transition: background-color 150ms ease;
+}
 /* A guided session dims the blocks it is not working on, glyphs and colour alike */
 .hifz-dim {
   opacity: 0.3;

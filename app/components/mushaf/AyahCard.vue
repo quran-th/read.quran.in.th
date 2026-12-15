@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
       leave-to-class="opacity-0"
     >
       <div v-if="open && verseKey" class="fixed inset-0 z-50 font-sans">
-        <div class="absolute inset-0 bg-[rgba(40,32,20,0.28)]" aria-hidden="true" @click="emit('close')" />
+        <div class="absolute inset-0" aria-hidden="true" @click="emit('close')" />
         <div
           ref="panel"
           role="dialog"
