@@ -44,8 +44,16 @@ export default defineNuxtPlugin(() => {
     () => readerSettings.themePreference,
     (pref) => {
       preference.value = pref;
-      if (pref === "system") document.documentElement.removeAttribute("data-theme");
-      else document.documentElement.setAttribute("data-theme", pref);
+      const root = document.documentElement;
+      const next = pref === "system" ? null : pref;
+      if (root.getAttribute("data-theme") === next) return;
+      const apply = () => {
+        if (next) root.setAttribute("data-theme", next);
+        else root.removeAttribute("data-theme");
+      };
+      // The browser cross-fades the whole page between themes where it can
+      if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) apply();
+      else document.startViewTransition(apply);
     },
   );
 });
