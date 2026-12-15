@@ -9,7 +9,7 @@
  */
 import { computed, inject } from 'vue'
 import type { QuranWord } from '~/types/quran'
-import { HIFZ_PAGE_KEY } from '~/composables/selectedVerse'
+import { HIFZ_PAGE_KEY, SELECTED_VERSE_KEY } from '~/composables/selectedVerse'
 import { useHifzStore } from '~/stores/hifzStore'
 
 interface Props {
@@ -25,10 +25,15 @@ const emit = defineEmits<{ wordClick: [verseKey: string] }>()
 // so a block reads as one band across the column. Always rendered, so toggling never moves the words.
 const hifz = useHifzStore()
 const onHifzPage = inject(HIFZ_PAGE_KEY, false)
+const selectedVerseKey = inject(SELECTED_VERSE_KEY, null)
 function edgeClasses(word: QuranWord | undefined) {
-  if (!onHifzPage || props.centered || !word || !hifz.isHifzColorEnabled) return null
-  const ref = hifz.blockFor(word.page_number, word.verse_key)
-  if (!ref) return null
+  if (!onHifzPage || props.centered || !word) return null
+  const ref = hifz.isHifzColorEnabled ? hifz.blockFor(word.page_number, word.verse_key) : null
+  if (!ref) {
+    return word.verse_key && selectedVerseKey?.value === word.verse_key
+      ? { id: undefined, verseKey: word.verse_key, classes: ['ayah-selected'] }
+      : null
+  }
   return {
     id: ref.id,
     verseKey: word.verse_key,
