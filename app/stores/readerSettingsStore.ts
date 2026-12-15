@@ -51,7 +51,7 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
   if (import.meta.client) {
     onNuxtReady(() => {
       thaiTextScale.value = clampThaiScale(thaiScaleCookie.value)
-      themePreference.value = toThemePreference(themeCookie.value)
+      themePreference.value = toThemePreference(themeCookie.value ?? readStoredTheme())
     })
   }
   /** The source the Thai translation audio reads from */
@@ -67,9 +67,23 @@ export const useReaderSettingsStore = defineStore('readerSettings', () => {
     thaiScaleCookie.value = thaiTextScale.value
   }
 
+  function readStoredTheme() {
+    try { return localStorage.getItem(THEME_COOKIE) } catch { return null }
+  }
+
+  function saveTheme(value: ThemePreference) {
+    themeCookie.value = value === 'system' ? undefined : value
+    try {
+      if (value === 'system') localStorage.removeItem(THEME_COOKIE)
+      else localStorage.setItem(THEME_COOKIE, value)
+    } catch {
+      // Private mode can refuse storage; the cookie still holds the choice
+    }
+  }
+
   function setThemePreference(value: ThemePreference) {
     themePreference.value = value
-    themeCookie.value = value === 'system' ? undefined : value
+    saveTheme(value)
   }
 
   function setShowPageTranslation(v: boolean) {

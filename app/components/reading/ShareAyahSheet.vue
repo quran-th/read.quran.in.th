@@ -412,6 +412,12 @@ const canShareText = computed(() => import.meta.client && !!navigator.share && i
 async function shareText() {
   const text = textParts.value?.text
   if (!text) return
+  // Facebook, Messenger and LINE keep only the link from shared text, so the text also goes to the
+  // clipboard to paste into the post. Both start in the same tap, before share takes the user activation.
+  navigator.clipboard?.writeText(text).then(() => {
+    textCopied.value = true
+    setTimeout(() => (textCopied.value = false), 2000)
+  }, () => {})
   // Text only, no url field: the link is already in the text and some apps would add it twice
   const done = await navigator.share({ text }).then(() => true, () => false)
   if (done) shared('text')
@@ -895,7 +901,8 @@ async function shareLink() {
               {{ t('shareImage.share_text') }}
             </button>
           </div>
-          <div v-else class="px-4 pt-3 lg:px-5">
+          <p v-if="mode === 'text' && canShareText" class="px-5 pt-2 text-center text-xs leading-5 text-white/75 [text-shadow:0_1px_4px_rgba(0,0,0,0.5)] lg:text-ink-muted lg:[text-shadow:none]">{{ t('shareImage.share_text_hint') }}</p>
+          <div v-else-if="mode === 'image'" class="px-4 pt-3 lg:px-5">
             <button
               class="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[0.9375rem] font-semibold text-ink transition active:scale-[0.99] disabled:opacity-60" :class="glassButtonActive"
               :disabled="!imageBlob"

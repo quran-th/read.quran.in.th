@@ -4,8 +4,9 @@ const LIGHT_BAR = "#3d3d3d";
 const DARK_BAR = "#1e2127";
 
 // Runs before first paint so an explicit light/dark choice does not flash the system theme. The shared ISR HTML
-// never carries the choice, and data-theme stays out of useHead so hydration never touches it
-const APPLY_SAVED_THEME = `try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}`;
+// never carries the choice, and data-theme stays out of useHead so hydration never touches it. iOS expires
+// cookies written by script after 7 days, so the localStorage copy keeps the choice past that
+const APPLY_SAVED_THEME = `try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/),t=m?m[1]:localStorage.getItem("${THEME_COOKIE}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 // Nuxt orders inline head scripts ahead of meta tags, so the browser bar colour is matched from the top of <body>
 const APPLY_SAVED_BAR = `try{var t=document.documentElement.getAttribute("data-theme");if(t){var c=t==="dark"&&location.pathname.indexOf("/page/")!==0?"${DARK_BAR}":"${LIGHT_BAR}";document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c)})}}catch(e){}`;
 
@@ -43,8 +44,16 @@ export default defineNuxtPlugin(() => {
     () => readerSettings.themePreference,
     (pref) => {
       preference.value = pref;
-      if (pref === "system") document.documentElement.removeAttribute("data-theme");
-      else document.documentElement.setAttribute("data-theme", pref);
+      const root = document.documentElement;
+      const next = pref === "system" ? null : pref;
+      if (root.getAttribute("data-theme") === next) return;
+      const apply = () => {
+        if (next) root.setAttribute("data-theme", next);
+        else root.removeAttribute("data-theme");
+      };
+      // The browser cross-fades the whole page between themes where it can
+      if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) apply();
+      else document.startViewTransition(apply);
     },
   );
 });
