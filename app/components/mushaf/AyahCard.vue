@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
               type="button"
               aria-label="อายะห์ก่อนหน้า"
               :disabled="!canPrev"
-              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent"
+              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:active:scale-100 disabled:active:bg-transparent"
               @click="emit('step', 'prev')"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
               type="button"
               aria-label="อายะห์ถัดไป"
               :disabled="!canNext"
-              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent"
+              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:active:scale-100 disabled:active:bg-transparent"
               @click="emit('step', 'next')"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="ปิด"
-              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              class="flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
               @click="emit('close')"
             >
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               :aria-label="isPlaying ? 'หยุดเสียงอ่านชั่วคราว' : 'ฟังเสียงอ่านจากอายะห์นี้'"
-              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
               :class="isReciting ? 'text-sage-600' : 'text-ink-icon'"
               @click="togglePlay"
             >
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
               v-if="studyEnabled"
               type="button"
               aria-label="ศึกษาอายะห์นี้"
-              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
               @click="emit('study', verseKey)"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z" /></svg>
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
               :aria-label="bookmark ? 'ปรับที่คั่น' : 'คั่นอายะห์นี้'"
               aria-haspopup="dialog"
               :aria-expanded="showBookmarkEditor"
-              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
               @click="openBookmark"
             >
               <svg
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="แชร์"
-              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+              class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
               @pointerdown="preloadShare"
               @click="handleShare"
             >
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
                 aria-label="เพิ่มเติม"
                 aria-haspopup="menu"
                 :aria-expanded="moreOpen"
-                class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+                class="flex min-w-14 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
                 @click="moreOpen = !moreOpen"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   role="menuitem"
-                  class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500"
+                  class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors duration-100 hover:bg-paper-tint active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500"
                   @click="readWholePage"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h10" /></svg>
@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
                   type="button"
                   role="menuitem"
                   :disabled="!verse"
-                  class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink hover:bg-paper-tint focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-40"
+                  class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors duration-100 hover:bg-paper-tint active:bg-paper-wash focus-visible:outline-2 focus-visible:outline-sage-500 disabled:cursor-default disabled:opacity-40 disabled:active:bg-transparent"
                   @click="report"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4" /><path d="M4 4h13l-2 4 2 4H4" /></svg>

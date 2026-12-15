@@ -116,7 +116,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
             ref="closeButton"
             type="button"
             aria-label="ปิด"
-            class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon hover:bg-paper-tint"
+            class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] text-ink-icon transition-[background-color,transform] duration-100 hover:bg-paper-tint active:scale-[0.94] active:bg-paper-wash"
             @click="emit('close')"
           >
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>

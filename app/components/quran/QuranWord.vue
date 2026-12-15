@@ -45,6 +45,8 @@ const isMasked = computed(() => !!hifzBlock.value && hifz.isWordMasked(props.wor
 // The recitation highlight keeps its own fill on top of the block colour
 // With the colours on, a tap on a word hides or reveals its block, so the words read as a button
 const isUnderTest = computed(() => !!hifzBlock.value)
+// Square edges, like a Hafazan block, so the selected ayah reads as one band rather than word tiles
+const showSelected = computed(() => isSelected.value && !isRecitationActive.value && !isGlowing.value && !isUnderTest.value)
 const hifzClasses = computed(() => {
   const block = hifzBlock.value
   if (!block) return null
@@ -63,8 +65,8 @@ const hifzClasses = computed(() => {
     v-if="word.char_type_name !== 'pause'"
     class="quran-word transition-colors duration-150"
     :class="[
-      { 'bg-amber-100 text-amber-900 dark:bg-amber-300/15 dark:text-amber-100': isRecitationActive, 'ayah-glow': isGlowing, 'ayah-selected': isSelected && !isRecitationActive && !isGlowing && !isUnderTest },
-      hifzClasses ?? 'rounded-md',
+      { 'bg-amber-100 text-amber-900 dark:bg-amber-300/15 dark:text-amber-100': isRecitationActive, 'ayah-glow': isGlowing, 'ayah-selected': showSelected },
+      hifzClasses ?? (showSelected ? '' : 'rounded-md'),
       isUnderTest ? 'cursor-pointer' : 'cursor-default',
     ]"
     :data-hifz-block="hifzBlock?.id"
