@@ -1,3 +1,14 @@
+# [1.63.0](https://github.com/quran-th/read.quran.in.th/compare/v1.62.5...v1.63.0) (2026-12-15)
+
+### Bug Fixes
+
+* **pwa:** a new release reloads once the app is off screen, not in view, so a light theme no longer flashes dark on a dark phone; the theme choice is kept in localStorage too, since iOS drops script cookies after 7 days ([44af84a](https://github.com/quran-th/read.quran.in.th/commit/44af84a5207d0fc6ed6c9038ffb4c431c0ec73e4))
+* **share:** sharing text also copies it, since Facebook, Messenger and LINE keep only the link; a hint says to paste it ([7519680](https://github.com/quran-th/read.quran.in.th/commit/75196808c79d655e0fc9edb1e2c7c2bfe0cd6738))
+
+### Features
+
+* **theme:** switching between light and dark cross-fades the page where the browser supports view transitions ([2bb894a](https://github.com/quran-th/read.quran.in.th/commit/2bb894adec8b5b2e6a9b5e428170f6ebcaf82a5e))
+
 ## [1.62.5](https://github.com/quran-th/read.quran.in.th/compare/v1.62.4...v1.62.5) (2026-12-15)
 
 ### Bug Fixes
