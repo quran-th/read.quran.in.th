@@ -1,8 +1,8 @@
+/* The CDN's v4 font without its SVG and CPAL tables: WebKit paints the SVG glyphs, which are fixed black, and ignores
+   `color`, so the original must not be a fallback here either */
 @font-face {
   font-family: 'SurahNameV4';
-  src: url('https://assets.quran.in.th/fonts/surah-names/v4/surah-name.woff2') format('woff2'),
-       url('https://assets.quran.in.th/fonts/surah-names/v4/surah-name.woff') format('woff'),
-       url('https://assets.quran.in.th/fonts/surah-names/v4/surah-name.ttf') format('truetype');
+  src: url('/fonts/surah-names/surah-name-v4-mono.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+FB51-FBEB, U+FC45-FCB9;
 }
