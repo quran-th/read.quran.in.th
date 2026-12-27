@@ -1,3 +1,9 @@
+## [1.63.1](https://github.com/quran-th/read.quran.in.th/compare/v1.63.0...v1.63.1) (2026-12-27)
+
+### Bug Fixes
+
+* **theme:** surah names are readable in dark mode on iPhone and Safari, which drew the font's built-in black glyphs; the font is now served without them ([dd42209](https://github.com/quran-th/read.quran.in.th/commit/dd42209e6fe50253306ae4b39946a3b7a17816ce))
+
 # [1.63.0](https://github.com/quran-th/read.quran.in.th/compare/v1.62.5...v1.63.0) (2026-12-15)
 
 ### Bug Fixes
