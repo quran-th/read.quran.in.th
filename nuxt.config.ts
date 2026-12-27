@@ -232,7 +232,7 @@ export default defineNuxtConfig({
     plugins: [
       tailwindcss(),
       // The @font-face rules point at assets.quran.in.th, which refuses localhost; in dev they go through the
-      // /__assets proxy above so the surah-name glyphs and Hafs/IndoPak text fonts render as in production
+      // /__assets proxy above so the Hafs/IndoPak text fonts render as in production
       {
         name: 'dev-assets-font-proxy',
         apply: 'serve',
