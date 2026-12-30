@@ -1,3 +1,9 @@
+# [1.67.0](https://github.com/quran-th/read.quran.in.th/compare/v1.66.0...v1.67.0) (2026-12-30)
+
+### Features
+
+* **player:** the one-tap reciters get a dashed outline; AbdulBaset moves to the end of the starter list ([ee76629](https://github.com/quran-th/read.quran.in.th/commit/ee76629834715f88db39bca24c705a37bc694b28))
+
 # [1.66.0](https://github.com/quran-th/read.quran.in.th/compare/v1.65.0...v1.66.0) (2026-12-30)
 
 ### Features
