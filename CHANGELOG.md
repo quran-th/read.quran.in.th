@@ -1,3 +1,9 @@
+## [1.67.3](https://github.com/quran-th/read.quran.in.th/compare/v1.67.2...v1.67.3) (2026-12-30)
+
+### Bug Fixes
+
+* **account:** the account card no longer offers to connect a second sign-in ([45c352f](https://github.com/quran-th/read.quran.in.th/commit/45c352f8ec625904fca19d7bb8b8f67d84b6e02f))
+
 ## [1.67.2](https://github.com/quran-th/read.quran.in.th/compare/v1.67.1...v1.67.2) (2026-12-30)
 
 ### Bug Fixes
