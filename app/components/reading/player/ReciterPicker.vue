@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { feature } from "~/composables/useTrack";
 import { useRecitationStore } from "~/stores/recitationStore";
 import { getReciterLabelTh, getReciterNameTh, getReciterStyleTh, reciterMatchesQuery } from "~/data/reciter-names-th";
+import { useReciterPicks } from "~/composables/useReciterPicks";
 import { useReciterPreview } from "~/composables/useReciterPreview";
 import type { Reciter } from "~/types/recitation";
 
@@ -11,26 +11,7 @@ const emit = defineEmits<{ picked: [] }>();
 const recitation = useRecitationStore();
 const { reciterId, reciters, status, activeVerseKey, chapter } = storeToRefs(recitation);
 
-// How often each reciter was picked, kept on this device so the list opens with the reader's own favourites
-const PICKS_KEY = "reciter-picks";
-const reciterPicks = ref<Record<number, number>>({});
-
-function loadReciterPicks() {
-  try {
-    reciterPicks.value = JSON.parse(localStorage.getItem(PICKS_KEY) ?? "{}") ?? {};
-  } catch {
-    reciterPicks.value = {};
-  }
-}
-
-function countReciterPick(id: number) {
-  reciterPicks.value = { ...reciterPicks.value, [id]: (reciterPicks.value[id] ?? 0) + 1 };
-  try {
-    localStorage.setItem(PICKS_KEY, JSON.stringify(reciterPicks.value));
-  } catch {
-    // Private mode or full storage: the order just isn't remembered
-  }
-}
+const { pickCounts, pickReciter } = useReciterPicks();
 
 const STYLE_ORDER = ["Murattal", "Mujawwad", "Muallim"];
 const TOP_PICKS = 5;
@@ -52,7 +33,7 @@ const reciterGroups = computed<ReciterGroup[]>(() => {
     .map(([name, variants]) => ({
       name,
       variants: variants.sort((a, b) => STYLE_ORDER.indexOf(a.style) - STYLE_ORDER.indexOf(b.style)),
-      picks: variants.reduce((sum, r) => sum + (reciterPicks.value[r.id] ?? 0), 0),
+      picks: variants.reduce((sum, r) => sum + (pickCounts.value[r.id] ?? 0), 0),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "th"));
 });
@@ -108,9 +89,7 @@ function previewTitle(id: number): string {
 
 function selectReciter(id: number) {
   stopPreview();
-  if (id !== reciterId.value) countReciterPick(id);
-  recitation.setReciter(id);
-  feature("reciter_change");
+  pickReciter(id);
   emit("picked");
 }
 
@@ -120,7 +99,6 @@ watch(status, (s) => {
 
 onMounted(async () => {
   recitation.fetchReciters();
-  loadReciterPicks();
   await nextTick();
   const list = listRef.value;
   const current = list?.querySelector<HTMLElement>('[data-current="true"]');
