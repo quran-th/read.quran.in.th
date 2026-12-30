@@ -11,8 +11,11 @@ import {
   type LoopRange,
 } from "~/stores/recitationStore";
 import { useHifzGuideStore } from "~/stores/hifzGuideStore";
-import { getReciterShortNameTh } from "~/data/reciter-names-th";
+import { useReciterPicks } from "~/composables/useReciterPicks";
+import { getReciterShortNameTh, getReciterStyleTh } from "~/data/reciter-names-th";
+import PlayerSettingRow from "~/components/reading/player/PlayerSettingRow.vue";
 import ReciterPicker from "~/components/reading/player/ReciterPicker.vue";
+import ReciterQuickPicks from "~/components/reading/player/ReciterQuickPicks.vue";
 
 /** The mushaf page the reader is on, offered as a play range */
 const props = defineProps<{ pageRange?: LoopRange | null }>();
@@ -47,13 +50,17 @@ watch(view, async (v) => {
   else if (v === "root") reciterRowRef.value?.focus({ preventScroll: true });
 });
 
-const reciterName = computed(() => {
-  const r = reciters.value.find((x) => x.id === reciterId.value);
-  return r ? getReciterShortNameTh(r) : "";
-});
+const reciter = computed(() => reciters.value.find((x) => x.id === reciterId.value));
+
+const { quickReciters, pickReciter } = useReciterPicks();
+function quickPick(id: number) {
+  pickReciter(id);
+  // The tapped chip leaves the row
+  reciterRowRef.value?.focus({ preventScroll: true });
+}
 
 const speedOptions = PLAYBACK_SPEEDS.map((v) => ({ value: v as number, label: `${v}×` }));
-const repeatOptions = REPEAT_OPTIONS.map((v) => ({ value: v as number, label: v === 1 ? "ไม่ทวน" : `${v} ครั้ง` }));
+const repeatOptions = REPEAT_OPTIONS.map((v) => ({ value: v as number, label: v === 1 ? "ไม่อ่านซ้ำ" : `${v} ครั้ง` }));
 const pauseOptions = Array.from({ length: MAX_PAUSE_SECONDS + 1 }, (_, i) => ({
   value: i,
   label: i === 0 ? "ไม่เว้น" : `${i} วิ`,
@@ -67,6 +74,20 @@ const loopOptions = computed(() => [
   { value: "surah", label: "วนทั้งซูเราะห์" },
 ]);
 const countOptions = RANGE_COUNTS.map((v) => ({ value: v as number, label: v === 0 ? "ไม่หยุด" : `${v} รอบ` }));
+
+const labelOf = (options: { value: string | number; label: string }[], value: string | number) =>
+  options.find((o) => o.value === value)?.label ?? "";
+const loopLabel = computed(() => {
+  const label = labelOf(loopOptions.value, loopMode.value);
+  return loopMode.value === "range" ? `${label} · ${labelOf(countOptions, rangeCount.value)}` : label;
+});
+
+// One at a time, so the sheet stays short
+const openRow = ref<"repeat" | "range" | "pause" | null>(null);
+function toggleRow(row: "repeat" | "range" | "pause", open: boolean) {
+  openRow.value = open ? row : null;
+}
+const lockedNote = computed(() => (hifzGuide.looping ? "ปิดไว้ระหว่างฝึกท่องจำ" : undefined));
 
 function setLoop(value: string | number) {
   const mode = value as LoopMode;
@@ -117,14 +138,20 @@ const switches = computed(() => [
       <button
         ref="reciterRowRef"
         type="button"
-        class="flex min-h-[52px] items-center gap-2 border-b border-white/10 text-left focus-visible:outline-2 focus-visible:outline-neon"
+        class="mb-1 mt-2 flex min-h-[72px] items-center gap-3 rounded-xl bg-white/8 px-3 py-3 text-left transition-colors hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-neon"
         @click="view = 'reciter'"
       >
-        <svg class="shrink-0 text-on-dark-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></svg>
-        <span class="flex-1 text-sm">ผู้อ่าน</span>
-        <span class="min-w-0 truncate text-sm font-semibold text-white">{{ reciterName }}</span>
-        <svg class="shrink-0 text-on-dark-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-neon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></svg>
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col leading-[1.45]">
+          <span class="text-xs text-on-dark-muted">ผู้อ่าน<template v-if="reciter && reciter.style !== 'Murattal'"> · {{ getReciterStyleTh(reciter) }}</template></span>
+          <span class="truncate text-lg font-semibold text-white">{{ reciter ? getReciterShortNameTh(reciter) : "" }}</span>
+        </span>
+        <span class="-mr-1 shrink-0 text-[13px] text-on-dark-muted">ทั้งหมด</span>
+        <svg class="shrink-0 text-on-dark-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
       </button>
+      <ReciterQuickPicks :reciters="quickReciters" class="mb-1" @pick="quickPick" />
 
       <div class="flex flex-col gap-2 border-b border-white/10 py-3">
         <span class="text-sm">ความเร็ว</span>
@@ -138,26 +165,32 @@ const switches = computed(() => [
         />
       </div>
 
-      <div class="flex flex-col gap-2 border-b border-white/10 py-3" :class="hifzGuide.looping && 'opacity-50'" :inert="hifzGuide.looping">
-        <span class="flex flex-col leading-[1.45]">
-          <span class="text-sm">ทวนแต่ละอายะห์</span>
-          <span v-if="hifzGuide.looping" class="text-xs text-on-dark-muted">ปิดไว้ระหว่างฝึกท่องจำ</span>
-        </span>
+      <PlayerSettingRow
+        label="อ่านซ้ำแต่ละอายะห์"
+        :value="labelOf(repeatOptions, repeatCount)"
+        :changed="repeatCount !== 1"
+        :locked-note="lockedNote"
+        :open="openRow === 'repeat'"
+        @update:open="toggleRow('repeat', $event)"
+      >
         <UiSegmented
           dark
           kind="radio"
-          aria-label="ทวนแต่ละอายะห์"
+          aria-label="อ่านซ้ำแต่ละอายะห์"
           :options="repeatOptions"
           :model-value="repeatCount"
           @update:model-value="recitation.setRepeatCount(Number($event))"
         />
-      </div>
+      </PlayerSettingRow>
 
-      <div class="flex flex-col gap-2 border-b border-white/10 py-3" :class="hifzGuide.looping && 'opacity-50'" :inert="hifzGuide.looping">
-        <span class="flex flex-col leading-[1.45]">
-          <span class="text-sm">ช่วงที่ฟัง</span>
-          <span v-if="hifzGuide.looping" class="text-xs text-on-dark-muted">ปิดไว้ระหว่างฝึกท่องจำ</span>
-        </span>
+      <PlayerSettingRow
+        label="ช่วงที่ฟัง"
+        :value="loopLabel"
+        :changed="loopMode !== 'off'"
+        :locked-note="lockedNote"
+        :open="openRow === 'range'"
+        @update:open="toggleRow('range', $event)"
+      >
         <UiSegmented
           dark
           kind="radio"
@@ -166,22 +199,26 @@ const switches = computed(() => [
           :model-value="loopMode"
           @update:model-value="setLoop"
         />
-      </div>
+        <template v-if="loopMode === 'range'">
+          <span class="text-xs text-on-dark-muted">จำนวนรอบ</span>
+          <UiSegmented
+            dark
+            kind="radio"
+            aria-label="จำนวนรอบ"
+            :options="countOptions"
+            :model-value="rangeCount"
+            @update:model-value="recitation.setRangeCount(Number($event))"
+          />
+        </template>
+      </PlayerSettingRow>
 
-      <div v-if="loopMode === 'range'" class="flex flex-col gap-2 border-b border-white/10 py-3" :class="hifzGuide.looping && 'opacity-50'" :inert="hifzGuide.looping">
-        <span class="text-sm">จำนวนรอบ</span>
-        <UiSegmented
-          dark
-          kind="radio"
-          aria-label="จำนวนรอบ"
-          :options="countOptions"
-          :model-value="rangeCount"
-          @update:model-value="recitation.setRangeCount(Number($event))"
-        />
-      </div>
-
-      <div class="flex flex-col gap-2 border-b border-white/10 py-3">
-        <span class="text-sm">เว้นระหว่างอายะห์</span>
+      <PlayerSettingRow
+        label="เว้นระหว่างอายะห์"
+        :value="labelOf(pauseOptions, pauseSeconds)"
+        :changed="pauseSeconds !== 0"
+        :open="openRow === 'pause'"
+        @update:open="toggleRow('pause', $event)"
+      >
         <UiSegmented
           dark
           kind="radio"
@@ -190,7 +227,7 @@ const switches = computed(() => [
           :model-value="pauseSeconds"
           @update:model-value="recitation.setPauseSeconds(Number($event))"
         />
-      </div>
+      </PlayerSettingRow>
 
       <button
         v-for="(s, i) in switches"
