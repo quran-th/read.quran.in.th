@@ -32,6 +32,7 @@ const AYAH_MOOD: Record<string, string> = {
   "3:190-191": "dusk", // the heavens, the earth, night and day
   "13:28": "sage", // hearts at rest in remembrance
   "112:1-4": "nur", // the oneness of Allah
+  "20:132": "dawn", // a family kept to its prayer, its provision left to Allah
 };
 const preset = shallowRef(SHARE_PRESETS.find((p) => p.id === "dawn")!);
 const { isFontLoaded } = useQcfFont(words, fontVersion);
@@ -48,7 +49,8 @@ const clipped = ref(false);
 watch(arabicEl, async (el) => {
   if (!el) return;
   await nextTick();
-  clipped.value = el.scrollHeight > el.clientHeight + 1;
+  // Glyphs overshoot their line by a pixel or two; only a hidden line counts as clipped
+  clipped.value = el.scrollHeight - el.clientHeight > 8;
 });
 
 // A different reviewed ayah on each visit, never the one shown last time. The phone and desktop cards
@@ -102,9 +104,9 @@ onMounted(async () => {
           ref="arabicEl"
           dir="rtl"
           lang="ar"
-          class="mt-4 flex flex-wrap justify-center overflow-hidden"
+          class="mt-2 flex flex-wrap justify-center overflow-hidden pt-2"
           :class="[
-            props.hero ? 'max-h-[11.2rem] max-w-[46rem] text-[1.85rem] leading-[2.8rem] [--mushaf-line-height:2.8rem]' : 'max-h-[10.8rem] text-[1.45rem] leading-[2.4rem] [--mushaf-line-height:2.4rem]',
+            props.hero ? 'max-h-[11.7rem] max-w-[46rem] text-[1.85rem] leading-[2.8rem] [--mushaf-line-height:2.8rem]' : 'max-h-[11.3rem] text-[1.45rem] leading-[2.4rem] [--mushaf-line-height:2.4rem]',
             clipped && '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.6rem),transparent)]',
           ]"
         >
