@@ -50,7 +50,7 @@ watch(() => props.reciters, async () => {
       class="group flex h-11 shrink-0 items-center rounded-full text-[13px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neon"
       @click="$emit('pick', r.id)"
     >
-      <span class="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/8 px-3.5 text-white transition-colors group-hover:bg-white/12 group-active:bg-white/20">
+      <span class="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-white/30 px-3.5 text-white transition-colors group-hover:border-white/50 group-active:bg-white/10">
         {{ getReciterShortNameTh(r) }}
         <span v-if="r.style !== 'Murattal'" class="text-xs text-on-dark-muted">{{ getReciterStyleTh(r) }}</span>
       </span>

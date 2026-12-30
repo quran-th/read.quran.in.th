@@ -7,9 +7,9 @@ const PICKS_KEY = "reciter-picks";
 const RECENT_KEY = "reciter-recent";
 const QUICK_LIMIT = 8;
 
-// Well-known voices, hand-picked: no listening counts exist per reciter. The first three cover each style
+// Well-known voices, hand-picked: no listening counts exist per reciter. They cover every style
 // (normal, melodic, slow), so a new reader sees that the styles exist
-const STARTER_IDS = [7, 1, 12, 3, 1288, 1133];
+const STARTER_IDS = [7, 12, 3, 1288, 1133, 1];
 
 function read<T>(key: string, fallback: T): T {
   try {
