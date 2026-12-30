@@ -1,3 +1,10 @@
+## [1.67.2](https://github.com/quran-th/read.quran.in.th/compare/v1.67.1...v1.67.2) (2026-12-30)
+
+### Bug Fixes
+
+* **mushaf:** the fullscreen button shows only in desktop and tablet browsers ([a07155c](https://github.com/quran-th/read.quran.in.th/commit/a07155c47b17cebde1ac1410b9ab8ec5e151baad))
+* **tour:** returning readers see the new index drawer step, which now says going to an ayah is in search ([4e1cefc](https://github.com/quran-th/read.quran.in.th/commit/4e1cefc268b5d74ef47bac930f59296de9aa4179))
+
 ## [1.67.1](https://github.com/quran-th/read.quran.in.th/compare/v1.67.0...v1.67.1) (2026-12-30)
 
 ### Bug Fixes
