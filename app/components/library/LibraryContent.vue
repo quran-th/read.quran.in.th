@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { isStandalone, useAccountStore, type Provider } from '~/stores/accountStore'
+import { useAccountStore, type Provider } from '~/stores/accountStore'
 import { useLibraryStore } from '~/stores/libraryStore'
 import { useQuranStore } from '~/stores/quranStore'
 
@@ -14,10 +14,6 @@ const isDev = import.meta.dev
 const signingOut = ref(false)
 const copied = ref<boolean | null>(null)
 
-const standalone = ref(false)
-onMounted(() => {
-  standalone.value = isStandalone()
-})
 const NAMES: Record<Provider, string> = { google: 'Google', line: 'LINE' }
 function providerName(p: Provider) {
   return NAMES[p]
@@ -29,12 +25,6 @@ const pictureFailed = ref(false)
 watch(() => account.profile?.picture, () => {
   pictureFailed.value = false
 })
-const missing = computed(() => {
-  if (account.linked.length !== 1) return null
-  const other = account.linked[0] === 'google' ? 'line' : 'google'
-  return account.enabled[other] ? other : null
-})
-
 async function signOut() {
   signingOut.value = true
   await account.signOut(library.prepareSignOut)
@@ -223,16 +213,7 @@ onMounted(() => {
               </p>
             </div>
           </div>
-          <p v-if="missing && !standalone" class="mt-3 text-xs leading-relaxed text-pretty text-fg-muted">เชื่อมบัญชี {{ providerName(missing) }} เพิ่ม เพื่อให้เข้าสู่ระบบได้ทั้งสองวิธีและยังเป็นบัญชีเดียวกัน</p>
           <div class="mt-3 flex flex-wrap gap-2">
-            <button
-              v-if="missing && !standalone"
-              type="button"
-              class="min-h-11 rounded-full bg-canvas px-4 text-[13px] font-medium shadow-seg focus-visible:outline-2 focus-visible:outline-accent"
-              @click="account.link(missing)"
-            >
-              เชื่อม {{ providerName(missing) }}
-            </button>
             <button
               type="button"
               :disabled="signingOut"
