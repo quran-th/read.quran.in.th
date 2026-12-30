@@ -1,3 +1,9 @@
+# [1.64.0](https://github.com/quran-th/read.quran.in.th/compare/v1.63.1...v1.64.0) (2026-12-30)
+
+### Features
+
+* **reader:** the star and surah name open one side drawer with home on top; go-to-ayah moves into search ([610d666](https://github.com/quran-th/read.quran.in.th/commit/610d666a691937a864ddc43f1914ad79fe0a4282))
+
 ## [1.63.1](https://github.com/quran-th/read.quran.in.th/compare/v1.63.0...v1.63.1) (2026-12-27)
 
 ### Bug Fixes
