@@ -31,7 +31,6 @@ const emit = defineEmits<{
   settings: [];
   "toggle-index": [];
   hifz: [];
-  goto: [];
 }>();
 
 const router = useRouter();
@@ -85,11 +84,9 @@ function keepFocusOffButtons(e: MouseEvent) {
   if ((e.target as HTMLElement).closest("button")) e.preventDefault();
 }
 
-const showBrand = ref(true);
-let brandTimer: ReturnType<typeof setTimeout> | undefined;
+const showBrand = useBrandIntro();
 
 onMounted(() => {
-  brandTimer = setTimeout(() => (showBrand.value = false), 2500);
   if (toolbar.value) {
     // Hidden from tablet up, where offsetHeight reads 0
     toolbarObserver = new ResizeObserver(() => {
@@ -100,7 +97,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  clearTimeout(brandTimer);
   toolbarObserver?.disconnect();
   navClearance.value = 0;
 });
@@ -112,35 +108,33 @@ onBeforeUnmount(() => {
     <!-- Same 64px bar as the verse reader's ReaderTopBar from tablet up, but with no fill: the Mushaf page is a full-screen
          reading mode and its paper surround runs up behind the bar. Nothing scrolls under it, the bar is its own row -->
     <div class="relative z-30 shrink-0 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] topbar:h-16">
-      <div class="flex items-center gap-1 p-2 topbar:h-full topbar:gap-2 topbar:px-4 topbar:py-0 desk:gap-3 desk:px-6">
+      <div class="flex items-center p-2 topbar:h-full topbar:gap-2 topbar:px-4 topbar:py-0 desk:gap-3 desk:px-6">
         <a
           href="/"
           aria-label="กลับ"
-          class="flex size-11 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:hidden"
+          class="-ml-2 flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:hidden"
           @click.prevent="goBack"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
         </a>
-        <NuxtLink
-          to="/"
-          aria-label="หน้าแรก"
-          class="tap-target -ml-1.5 hidden h-11 shrink-0 items-center rounded-xl pl-2.5 pr-1 pointer-coarse:relative text-fg focus-visible:outline-2 focus-visible:outline-accent topbar:flex"
-        >
-          <UiLogo :size="26" />
-        </NuxtLink>
         <button
           type="button"
-          class="flex min-w-0 flex-1 flex-col items-start py-1 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent topbar:-ml-2 topbar:max-w-[480px] topbar:flex-initial topbar:rounded-xl topbar:px-3 desk:-ml-3 topbar:transition-colors topbar:hover:bg-surface-2"
-          aria-label="ไปที่หน้า ซูเราะห์ หรืออายะห์"
-          @click="emit('goto')"
+          data-tour="index"
+          class="flex min-w-0 items-center gap-2 rounded-xl px-1 py-1 topbar:gap-2.5 topbar:px-2 text-left leading-[1.35] focus-visible:outline-2 focus-visible:outline-accent topbar:max-w-[480px] topbar:transition-colors topbar:hover:bg-surface-2"
+          :aria-label="`สารบัญ: หน้า ${page}${surahName ? ` ${surahName}` : ''}`"
+          :aria-expanded="indexOpen"
+          @click="emit('toggle-index')"
         >
+          <UiLogo :size="26" class="size-6 shrink-0 max-[359px]:hidden topbar:size-[26px]" />
           <!-- Opens on the site name, then slides once to the page and stays; both stay laid out so the bar never shifts -->
-          <span class="grid max-w-full overflow-hidden">
+          <span class="grid min-w-0 overflow-hidden">
             <span
               class="flex min-w-0 items-center text-[17px] font-bold transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0.2,1)] [grid-area:1/1]"
               :class="showBrand ? '' : '-translate-y-full opacity-0 motion-reduce:translate-y-0'"
               aria-hidden="true"
             >
+              <!-- Under 360px the star leaves with the site name, so long surah names fit -->
+              <UiLogo :size="24" class="mr-2 shrink-0 min-[360px]:hidden" />
               <span class="truncate">อัลกุรอานแปลไทย</span>
             </span>
             <span
@@ -156,19 +150,18 @@ onBeforeUnmount(() => {
           </span>
         </button>
 
-        <div class="hidden min-w-0 flex-1 justify-center topbar:flex">
+        <div class="flex min-w-0 flex-1 justify-center">
           <a
             href="/search"
             aria-haspopup="dialog"
-            class="hidden h-[42px] w-full max-w-[320px] items-center gap-2.5 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent spread:flex desk:flex desk:max-w-[440px]"
+            class="hidden h-11 w-full max-w-[320px] items-center gap-2.5 rounded-xl bg-surface-2 px-3.5 text-sm text-fg-muted transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:max-w-[440px]"
             @click="openSearch"
           >
             <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span class="truncate">ค้นหาซูเราะห์ อายะห์ หัวข้อ หรือคำ</span>
           </a>
         </div>
-        <!-- A portrait tablet has no room for the search pill beside the Mushaf tools -->
-        <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="shrink-0 text-fg spread:hidden desk:hidden" @click="openSearch()">
+        <UiIconButton aria-label="ค้นหา" aria-haspopup="dialog" class="shrink-0 text-fg topbar:hidden" @click="openSearch()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         </UiIconButton>
 
@@ -241,19 +234,6 @@ onBeforeUnmount(() => {
           <UiSettingsIcon class="text-[19px]" />
           <span class="text-[10.5px] leading-none font-medium desk:text-sm" aria-hidden="true">ตั้งค่า</span>
         </button>
-        <!-- Sits on the right, beside the account icon, because the index slides in on that side -->
-        <button
-          type="button"
-          data-tour="index"
-          aria-label="ซูเราะห์"
-          :aria-pressed="indexOpen"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
-          :class="indexOpen ? 'bg-fg text-canvas' : 'text-fg hover:bg-surface-2'"
-          @click="emit('toggle-index')"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          <span class="text-[10.5px] leading-none font-medium desk:text-sm" aria-hidden="true">ซูเราะห์</span>
-        </button>
       </div>
     </div>
 
@@ -263,18 +243,6 @@ onBeforeUnmount(() => {
       <div class="relative flex h-[50px] items-center justify-around px-1.5">
         <!-- The player rises out of the listen button above this toolbar -->
         <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-full z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />
-        <button
-          type="button"
-          data-tour="index"
-          aria-label="ซูเราะห์"
-          :aria-pressed="indexOpen"
-          class="flex h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-xl focus-visible:outline-2 focus-visible:outline-accent"
-          :class="indexOpen ? 'text-accent' : 'text-fg'"
-          @click="emit('toggle-index')"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          <span class="text-[10.5px] leading-none font-medium" aria-hidden="true">ซูเราะห์</span>
-        </button>
         <button
           type="button"
           data-tour="hifz"

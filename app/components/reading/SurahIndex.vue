@@ -13,7 +13,7 @@ import { getSurahNameGlyph } from "~/composables/useSurahNameGlyph";
 import { useLibraryStore } from "~/stores/libraryStore";
 import { feature } from "~/composables/useTrack";
 
-const props = defineProps<{ currentSurah?: number }>();
+const props = defineProps<{ currentSurah?: number; currentPage?: number }>();
 const emit = defineEmits<{ select: [surah: number]; navigate: [] }>();
 
 const quranStore = useQuranStore();
@@ -30,21 +30,23 @@ const recentReads = computed(() => (library.ready
   : []));
 const list = ref<HTMLElement | null>(null);
 
-type Tab = "surahs" | "library";
+type Tab = "surahs" | "juz" | "library";
 const tabs: { value: Tab; label: string }[] = [
   { value: "surahs", label: "ซูเราะห์" },
-  { value: "library", label: "คลังของฉัน" },
+  { value: "juz", label: "ญุซ" },
+  { value: "library", label: "คลัง" },
 ];
 const tab = ref<Tab>("surahs");
 
 async function selectTab(value: string | number) {
-  tab.value = value === "library" ? "library" : "surahs";
+  tab.value = value === "library" || value === "juz" ? value : "surahs";
   if (tab.value === "library") {
     feature("library");
     return;
   }
   await nextTick();
-  revealCurrent("instant");
+  if (tab.value === "juz") document.querySelector("#index-panel-juz [aria-current]")?.scrollIntoView({ block: "center" });
+  else revealCurrent("instant");
 }
 
 function revealCurrent(behavior: ScrollBehavior) {
@@ -66,13 +68,18 @@ watch(() => props.currentSurah, async () => {
 
 <template>
   <nav aria-label="สารบัญซูเราะห์" class="flex h-full flex-col text-ink">
-    <UiSegmented class="mx-1 mt-1 mb-1 shrink-0" size="lg" :options="tabs" :model-value="tab" aria-label="สารบัญหรือคลังของฉัน" id-prefix="index" @update:model-value="selectTab">
-      <template #icon="{ option }">
-        <UiLibraryIcon v-if="option.value === 'library'" />
-        <svg v-else class="size-[1.05em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></svg>
-      </template>
-    </UiSegmented>
+    <NuxtLink
+      to="/"
+      class="mx-1 mt-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] bg-surface-2 px-2.5 text-sm font-semibold text-fg transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-6h4v6" /></svg>
+      หน้าแรก
+    </NuxtLink>
+    <UiSegmented class="mx-1 mt-2 mb-1 shrink-0" size="md" :options="tabs" :model-value="tab" aria-label="สารบัญหรือคลังของฉัน" id-prefix="index" @update:model-value="selectTab" />
     <LibraryContent v-if="tab === 'library'" id="index-panel-library" role="tabpanel" aria-labelledby="index-tab-library" class="-mx-3 mt-1" @navigate="emit('navigate')" />
+    <div v-if="tab === 'juz'" id="index-panel-juz" role="tabpanel" aria-labelledby="index-tab-juz" class="scrollbar-dot mt-1 min-h-0 flex-1 overflow-y-auto pr-1">
+      <ReadingContentsJuzList :surahs="surahs" :current-page="currentPage" mushaf @navigate="emit('navigate')" />
+    </div>
     <div v-show="tab === 'surahs'" id="index-panel-surahs" role="tabpanel" aria-labelledby="index-tab-surahs" class="flex min-h-0 flex-1 flex-col">
       <div v-if="recentBookmarks.length || recentReads.length" class="shrink-0 pb-2">
         <section v-for="group in [{ label: 'ที่คั่นหน้าล่าสุด', rows: recentBookmarks }, { label: 'อ่านล่าสุด', rows: recentReads }]" v-show="group.rows.length" :key="group.label" :aria-label="group.label">

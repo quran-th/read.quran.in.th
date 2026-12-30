@@ -22,11 +22,13 @@ const props = defineProps<{
   section?: "surahs" | "pages" | "bookmarks";
   /** Changes on every request to open, including repeats of the same section */
   request?: number;
+  /** Wide screens: the reader folded the always-open column away */
+  columnHidden?: boolean;
 }>();
 
 /**
- * One panel for every width, placed by CSS: a ☰ drawer on tablets, an overlay beside the icon rail on
- * medium desktops, and an always-open column from 1440px, where `open` plays no part.
+ * One panel for every width, placed by CSS: a drawer on phones and tablets, an overlay beside the icon rail on
+ * medium desktops, and a column from 1440px, where `columnHidden` shows and hides it instead of `open`.
  */
 const open = defineModel<boolean>("open", { default: false });
 
@@ -35,6 +37,19 @@ const scroller = ref<HTMLElement | null>(null);
 const flyout = ref<HTMLElement | null>(null);
 useFocusTrap(root, open);
 useScrollLock(open);
+
+type Tab = "surah" | "juz";
+const tabs: { value: Tab; label: string }[] = [
+  { value: "surah", label: "ซูเราะห์" },
+  { value: "juz", label: "ญุซ" },
+];
+const tab = ref<Tab>("surah");
+async function selectTab(value: string | number) {
+  tab.value = value === "juz" ? "juz" : "surah";
+  hideTopics(false);
+  await nextTick();
+  reveal(tab.value === "juz" ? targets.juz : targets.surahs, false);
+}
 
 const flyoutId = useId();
 /** The surah whose topics fly out beside the panel */
@@ -73,12 +88,13 @@ function reveal(selector: string, focus: boolean) {
   // A jump into the surah list starts at its heading at the earliest, so early surahs don't leave bookmarks on view
   const list = selector === targets.bookmarks ? null : box.querySelector("#contents-surahs");
   const head = box.querySelector<HTMLElement>("[data-panel-head]")?.offsetHeight ?? 0;
-  box.scrollTop = Math.max(list ? offset(list) - head - 8 : 0, offset(target) - box.clientHeight / 3);
+  box.scrollTop = Math.max(list ? offset(list) - head - 8 : 0, offset(target) - Math.max(box.clientHeight / 3, head + 8));
   if (focus) target.focus({ preventScroll: true });
 }
 
 const targets = {
   surahs: "[data-current-surah]",
+  juz: "#contents-juz [aria-current]",
   bookmarks: "#contents-bookmarks a",
 } as const;
 
@@ -87,6 +103,7 @@ watch([open, () => props.section, () => props.request], async ([on]) => {
     topicsSurah.value = null;
     return;
   }
+  tab.value = "surah";
   // After useFocusTrap has focused the panel
   await nextTick();
   await nextTick();
@@ -111,6 +128,9 @@ watch(topicsSurah, (surah) => {
   else document.removeEventListener("pointerdown", onPointerDown);
 });
 
+// A column folded on an earlier visit starts folded, without sliding away on load
+const settled = ref(false);
+
 let wideQuery: MediaQueryList | null = null;
 function onWideChange(e: MediaQueryListEvent) {
   if (e.matches) open.value = false;
@@ -120,6 +140,7 @@ onMounted(() => {
   wideQuery = window.matchMedia(WIDE_QUERY);
   wideQuery.addEventListener("change", onWideChange);
   if (wideQuery.matches) reveal(targets.surahs, false);
+  requestAnimationFrame(() => requestAnimationFrame(() => { settled.value = true; }));
 });
 
 onBeforeUnmount(() => {
@@ -143,7 +164,7 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[55] hidden bg-night/30 md:block desk:top-16 desk:left-16 desk:bg-night/10 wide:hidden dark:bg-night/50 dark:desk:bg-night/25"
+    class="fixed inset-0 z-[55] bg-night/30 desk:top-16 desk:left-16 desk:bg-night/10 wide:hidden dark:bg-night/50 dark:desk:bg-night/25"
     aria-hidden="true"
     @click="close"
   />
@@ -152,50 +173,68 @@ function onKeydown(e: KeyboardEvent) {
     :role="open ? 'dialog' : 'navigation'"
     :aria-modal="open || undefined"
     aria-label="สารบัญ"
-    class="fixed top-0 bottom-0 left-0 z-[60] hidden w-[calc(300px+env(safe-area-inset-left))] flex-col pl-[env(safe-area-inset-left)] bg-canvas duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex desk:top-16 desk:left-16 desk:w-[280px] wide:visible wide:sticky wide:top-16 wide:left-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
+    class="fixed top-0 bottom-0 left-0 z-[60] flex w-[calc(300px+env(safe-area-inset-left))] max-w-[86vw] flex-col pl-[env(safe-area-inset-left)] bg-canvas duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] desk:top-16 desk:left-16 desk:w-[280px] wide:sticky wide:top-16 wide:left-auto wide:h-[calc(100dvh-4rem)] wide:w-[264px] wide:shrink-0 wide:translate-x-0 wide:self-start wide:border-r wide:border-hairline wide:shadow-none motion-reduce:transition-none"
     :class="[
       open ? 'visible translate-x-0 transition-[translate] shadow-[8px_0_24px_rgba(17,20,24,0.08)] [clip-path:inset(-48px_-400px_-48px_0)] dark:shadow-[8px_0_24px_rgba(0,0,0,0.3)]' : 'invisible -translate-x-full transition-[translate,visibility] desk:-translate-x-[calc(100%+4rem)]',
+      columnHidden ? 'wide:invisible wide:-ml-[264px]' : 'wide:visible wide:ml-0',
+      settled ? 'motion-safe:wide:transition-[margin,visibility]' : 'wide:transition-none',
       topicsSurah ? 'wide:z-20' : 'wide:z-auto rounded-r-[20px] wide:rounded-none',
     ]"
     @keydown="onKeydown"
   >
     <!-- With the flyout open the scrollbar would run in the seam, so it keeps its gutter but goes clear -->
     <div ref="scroller" :class="topicsSurah ? '![--scrollbar-dot:transparent] ![--scrollbar-line:transparent]' : 'rounded-r-[20px] wide:rounded-none'" class="scrollbar-dot scrollbar-ui relative z-10 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-canvas px-4 pt-3 pb-6 desk:pt-5">
-      <div data-panel-head class="sticky -top-3 z-10 -mx-4 -mt-3 flex items-center gap-2 bg-canvas px-4 pt-3 pb-1 desk:-top-5 desk:-mt-5 desk:pt-5 wide:hidden">
-        <span class="flex-1 text-[15px] font-bold text-fg">สารบัญ</span>
-        <UiIconButton aria-label="ปิดสารบัญ" class="-mr-2" @click="close">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </UiIconButton>
+      <div data-panel-head class="sticky -top-3 z-10 -mx-4 -mt-3 flex flex-col gap-2 bg-canvas px-4 pt-3 pb-1 desk:-top-5 desk:-mt-5 desk:pt-5">
+        <div class="flex items-center gap-2 wide:hidden">
+          <span class="flex-1 text-[15px] font-bold text-fg">สารบัญ</span>
+          <UiIconButton aria-label="ปิดสารบัญ" class="-mr-2" @click="close">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </UiIconButton>
+        </div>
+        <NuxtLink
+          to="/"
+          class="flex min-h-11 items-center gap-2.5 rounded-[10px] bg-surface-2 px-2.5 text-sm font-semibold text-fg transition-colors hover:bg-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          @click="close"
+        >
+          <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-6h4v6" /></svg>
+          หน้าแรก
+        </NuxtLink>
+        <UiSegmented :options="tabs" :model-value="tab" aria-label="เลือกตาม" id-prefix="contents" @update:model-value="selectTab" />
       </div>
 
-      <section id="contents-bookmarks" aria-labelledby="contents-bookmarks-title">
-        <h2 id="contents-bookmarks-title" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ที่คั่น</h2>
-        <ReadingContentsBookmarks :surahs="surahs" @navigate="close" />
-      </section>
+      <div v-if="tab === 'juz'" id="contents-panel-juz" role="tabpanel" aria-labelledby="contents-tab-juz">
+        <ReadingContentsJuzList id="contents-juz" :surahs="surahs" :current-page="currentPage" @navigate="close" />
+      </div>
+      <div v-else id="contents-panel-surah" role="tabpanel" aria-labelledby="contents-tab-surah" class="flex flex-col gap-3.5">
+        <section id="contents-bookmarks" aria-labelledby="contents-bookmarks-title">
+          <h2 id="contents-bookmarks-title" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ที่คั่น</h2>
+          <ReadingContentsBookmarks :surahs="surahs" @navigate="close" />
+        </section>
 
-      <div class="h-px shrink-0 bg-hairline" />
+        <div class="h-px shrink-0 bg-hairline" />
 
-      <section aria-labelledby="contents-surahs">
-        <h2 id="contents-surahs" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ซูเราะห์</h2>
-        <ReadingContentsSurahList
-          :surahs="surahs"
-          :current-id="surahId"
-          :topics-id="topicsSurah"
-          :flyout-id="flyoutId"
-          @navigate="close"
-          @topics="showTopics"
-        />
-      </section>
+        <section aria-labelledby="contents-surahs">
+          <h2 id="contents-surahs" class="px-2.5 pb-1.5 text-xs font-bold text-fg-muted">ซูเราะห์</h2>
+          <ReadingContentsSurahList
+            :surahs="surahs"
+            :current-id="surahId"
+            :topics-id="topicsSurah"
+            :flyout-id="flyoutId"
+            @navigate="close"
+            @topics="showTopics"
+          />
+        </section>
 
-      <div class="h-px shrink-0 bg-hairline" />
+        <div class="h-px shrink-0 bg-hairline" />
 
-      <NuxtLink
-        to="/topics"
-        class="flex min-h-11 items-center rounded-[10px] px-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-        @click="close"
-      >
-        หัวข้อเนื้อหาทั้งหมด →
-      </NuxtLink>
+        <NuxtLink
+          to="/topics"
+          class="flex min-h-11 items-center rounded-[10px] px-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          @click="close"
+        >
+          หัวข้อเนื้อหาทั้งหมด →
+        </NuxtLink>
+      </div>
     </div>
 
     <!-- One surface with the panel: joined by a hairline, shadow only on its outer edge -->
@@ -211,7 +250,7 @@ function onKeydown(e: KeyboardEvent) {
         ref="flyout"
         tabindex="-1"
         :aria-label="`หัวข้อใน${topicsName}`"
-        class="absolute inset-y-0 left-full flex w-[300px] flex-col overflow-hidden rounded-r-[20px] bg-canvas shadow-[inset_24px_0_28px_-24px_rgba(17,20,24,0.12),8px_0_24px_rgba(17,20,24,0.08)] outline-none dark:shadow-[inset_24px_0_28px_-24px_rgba(0,0,0,0.45),8px_0_24px_rgba(0,0,0,0.3)]"
+        class="absolute inset-y-0 left-full flex w-[300px] flex-col max-md:left-0 max-md:z-20 max-md:w-full overflow-hidden rounded-r-[20px] bg-canvas shadow-[inset_24px_0_28px_-24px_rgba(17,20,24,0.12),8px_0_24px_rgba(17,20,24,0.08)] outline-none dark:shadow-[inset_24px_0_28px_-24px_rgba(0,0,0,0.45),8px_0_24px_rgba(0,0,0,0.3)]"
       >
         <header class="flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-2 desk:pt-5">
           <UiSurahBadge :number="shownSurah" :size="34" />

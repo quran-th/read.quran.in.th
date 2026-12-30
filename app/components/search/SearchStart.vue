@@ -1,10 +1,10 @@
 <script setup lang="ts">
-const emit = defineEmits<{ pick: [term: string] }>();
+defineProps<{ mushaf?: boolean }>();
+const emit = defineEmits<{ pick: [term: string]; navigate: [] }>();
 
 // Search only understands these patterns, so each example names what it finds rather than reading as a sentence
 const hints = [
   { term: "บะเกาะ", kind: "ชื่อซูเราะห์", example: "บะเกาะ" },
-  { term: "2:255", kind: "ซูเราะห์:อายะห์", example: "2:255" },
   { term: "หน้า 50", kind: "หน้ามุศฮัฟ 1–604", example: "หน้า 50" },
   { term: "ญุซ 30", kind: "ญุซ 1–30", example: "ญุซ 30" },
 ];
@@ -13,6 +13,8 @@ const { recentSearches, clearRecent } = useRecentSearches();
 </script>
 
 <template>
+  <SearchGoTo :mushaf="mushaf" @navigate="emit('navigate')" />
+
   <section aria-label="ค้นหาได้ด้วย" class="flex flex-col gap-2">
     <h2 class="text-xs font-semibold tracking-[0.02em] text-fg-muted">ค้นหาได้ด้วย</h2>
     <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0 text-[13px] text-fg-2">

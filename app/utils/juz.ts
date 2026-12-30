@@ -21,6 +21,11 @@ export function juzOfPage(page: number): number {
   return juz
 }
 
+/** The Mushaf page a juz starts on */
+export function juzStartPage(juz: number): number {
+  return JUZ_START_PAGES[juz - 1] ?? 1
+}
+
 /** "الجزء الثالث عشر", as printed at the top of the page */
 export function juzTitle(juz: number): string {
   return `الجزء ${ORDINALS[juz - 1] ?? juz}`
