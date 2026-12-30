@@ -108,11 +108,10 @@ const RECITER_NAMES_TH: Record<number, string> = {
   11905: 'หะสัน อัด-ดัฆรีรีย์',
 }
 
-// Plain Thai meanings rather than transliterations (มุรัตตัล/มุญัววัด/มุอัลลิม),
-// which most readers don't recognise
+// Murattal and Mujawwad go by their own names: plain Thai wording was not accurate for them. Muallim is
+// a teaching recording rather than a style, so it says what it is for
 const RECITATION_STYLES_TH: Record<string, string> = {
-  // Not "ไพเราะ" — that implies other styles aren't
-  Mujawwad: 'การอ่านทำนอง',
+  Mujawwad: 'มุเญาวัด',
   Muallim: 'ช้า สำหรับฝึกอ่าน',
 }
 
@@ -158,7 +157,7 @@ export function getReciterShortNameTh(reciter: Reciter): string {
 
 /** Short style name for switching between one reciter's recordings */
 export function getReciterStyleTh(reciter: Reciter): string {
-  return RECITATION_STYLES_TH[reciter.style] ?? 'อ่านปกติ'
+  return RECITATION_STYLES_TH[reciter.style] ?? 'มุร็อตตัล'
 }
 
 export function getReciterLabelTh(reciter: Reciter): string {
