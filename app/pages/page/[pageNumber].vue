@@ -249,12 +249,7 @@ watch(
 watch(tourSteps, (steps) => {
   if (steps) feature("tour");
 });
-const gotoOpen = ref(false);
-const gotoMounted = ref(false);
-watch(gotoOpen, (open) => {
-  if (open) gotoMounted.value = true;
-});
-const modalOpen = computed(() => showSettings.value || hifzOpen.value || gotoOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
+const modalOpen = computed(() => showSettings.value || hifzOpen.value || showReport.value || footnotePopoverOpen.value || !!tourSteps.value);
 
 provide("openReport", (verse: Verse, categories: string[] = []) => {
   reportVerse.value = verse;
@@ -662,7 +657,6 @@ useSeoMeta({
       @settings="showSettings = true"
       @toggle-index="indexOpen = !indexOpen"
       @hifz="openHifz"
-      @goto="gotoOpen = true"
     />
 
     <MushafReader
@@ -691,6 +685,7 @@ useSeoMeta({
           <ReadingSurahIndex
             v-if="isSpread && indexOpen"
             :current-surah="position?.surah"
+            :current-page="currentPage"
             @select="pickIndexSurah"
           />
         </Transition>
@@ -728,6 +723,7 @@ useSeoMeta({
     <MushafSurahIndexOverlay
       :open="indexOverlayOpen"
       :current-surah="position?.surah"
+      :current-page="currentPage"
       @select="pickIndexSurah"
       @close="indexOpen = false"
     />
@@ -737,13 +733,6 @@ useSeoMeta({
       <MushafHifzListenPanel v-if="mode === 'mushaf'" />
     </ClientOnly>
 
-    <LazyGotoGoToSheet
-      v-if="gotoMounted"
-      v-model:open="gotoOpen"
-      :current-surah-id="firstVerse?.surah"
-      :current-page="currentPage"
-      mode="mushaf"
-    />
     <SettingsReaderSettingsModal
       v-model:visible="showSettings"
       :mushaf-font-locked="mode === 'mushaf'"

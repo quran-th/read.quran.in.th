@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * The surah index for Mushaf layouts without room beside the sheet: a bottom sheet
- * on phones, a panel over the page from the right from tablet up. It starts below
- * the header so the pressed ซูเราะห์ button stays in reach to close it.
+ * The surah index for Mushaf layouts without room beside the sheet: a drawer over the page from the
+ * left, under the star and surah name that open it. From tablet up it starts below the header, so they
+ * stay in reach to close it.
  */
 import { ref, toRef } from "vue";
 
-const props = defineProps<{ open: boolean; currentSurah?: number }>();
+const props = defineProps<{ open: boolean; currentSurah?: number; currentPage?: number }>();
 const emit = defineEmits<{ select: [surah: number]; close: [] }>();
 
 const panel = ref<HTMLElement | null>(null);
@@ -26,12 +26,12 @@ useFocusTrap(panel, open);
           role="dialog"
           aria-modal="true"
           aria-label="สารบัญซูเราะห์"
-          class="index-panel absolute inset-x-0 bottom-0 flex h-[80dvh] flex-col rounded-t-[20px] bg-paper-pill px-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(60,45,25,0.12)] md:inset-x-auto md:top-0 md:right-0 md:h-auto md:w-[calc(308px+env(safe-area-inset-right))] md:pr-[calc(0.75rem+env(safe-area-inset-right))] md:rounded-none md:rounded-l-[20px] md:pt-2 md:pb-3 md:shadow-[-8px_0_24px_rgba(60,45,25,0.12)]"
+          class="index-panel absolute inset-y-0 left-0 flex w-[calc(308px+env(safe-area-inset-left))] max-w-[86vw] flex-col rounded-r-[20px] bg-paper-pill pt-[max(0.5rem,env(safe-area-inset-top))] pr-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))] shadow-[8px_0_24px_rgba(60,45,25,0.12)]"
         >
-          <div class="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-[#cdc6b8] md:hidden" aria-hidden="true" />
           <ReadingSurahIndex
             class="min-h-0 flex-1"
             :current-surah="currentSurah"
+            :current-page="currentPage"
             @select="emit('select', $event)"
             @navigate="emit('close')"
           />
@@ -56,13 +56,7 @@ useFocusTrap(panel, open);
 }
 .index-enter-from .index-panel,
 .index-leave-to .index-panel {
-  transform: translateY(100%);
-}
-@media (min-width: 768px) {
-  .index-enter-from .index-panel,
-  .index-leave-to .index-panel {
-    transform: translateX(100%);
-  }
+  transform: translateX(-100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .index-enter-active,

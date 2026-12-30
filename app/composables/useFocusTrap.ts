@@ -10,6 +10,7 @@ const FOCUSABLE = [
 /** Keeps Tab inside `container` while `active`, focuses the container on open and returns focus to the opener on close */
 export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boolean>, initialFocus?: Ref<HTMLElement | null>) {
   let opener: HTMLElement | null = null;
+  let openedByKeyboard = false;
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key !== "Tab" || !container.value) return;
@@ -33,16 +34,28 @@ export function useFocusTrap(container: Ref<HTMLElement | null>, active: Ref<boo
     }
   }
 
+  // Focus set from script can draw the keyboard ring on a button that was tapped; show it only to keyboard users
+  function returnFocus() {
+    const target = opener;
+    if (!target) return;
+    if (!openedByKeyboard) {
+      target.style.outline = "none";
+      target.addEventListener("blur", () => target.style.removeProperty("outline"), { once: true });
+    }
+    target.focus();
+  }
+
   function release() {
     document.removeEventListener("keydown", onKeydown);
     // Focus already moved on (e.g. into the page the dialog navigated to) stays where it is
     const current = document.activeElement;
-    if (!current || current === document.body || container.value?.contains(current)) opener?.focus();
+    if (!current || current === document.body || container.value?.contains(current)) returnFocus();
     opener = null;
   }
 
   async function engage() {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openedByKeyboard = opener?.matches(":focus-visible") ?? false;
     document.addEventListener("keydown", onKeydown);
     await nextTick();
     if (initialFocus?.value) {

@@ -44,6 +44,10 @@ const labelClass = computed(() => [
         <span v-if="!expanded" :class="labelClass" aria-hidden="true">{{ pinned ? "ยุบแถบข้าง" : "ปักหมุดแถบข้าง" }}</span>
       </button>
       <div class="mx-1.5 my-1 h-px shrink-0 bg-hairline" aria-hidden="true" />
+      <NuxtLink to="/" :class="rowClass" aria-label="หน้าแรก">
+        <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-6h4v6" /></svg>
+        <span v-if="!expanded" :class="labelClass" aria-hidden="true">หน้าแรก</span>
+      </NuxtLink>
       <NuxtLink
         :to="`/${surahId}`"
         :aria-label="`ซูเราะห์ปัจจุบัน: ${surahId} ${surahName} ไปที่อายะห์แรก`"

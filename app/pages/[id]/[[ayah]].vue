@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WIDE_QUERY } from "~/utils/panelWidth";
 import { trackMode, feature, screen, closeOverlay } from "~/composables/useTrack";
 import { designColors, designFromQuery } from "~/utils/sharePresets";
 import { storeToRefs } from "pinia";
@@ -225,12 +226,6 @@ function scrollToSurahHeader() {
   nextTick(() => window.scrollTo({ top: 0, behavior: "smooth" }));
 }
 
-const gotoOpen = ref(false);
-const gotoMounted = ref(false);
-watch(gotoOpen, (open) => {
-  if (open) gotoMounted.value = true;
-});
-
 const settingsOpen = ref(false);
 const settingsMounted = ref(false);
 watch(settingsOpen, (open) => {
@@ -240,7 +235,7 @@ watch(settingsOpen, (open) => {
   screen("settings");
 });
 
-// Contents: the ☰ drawer on tablets, the rail's overlay on medium desktops
+// Contents: a drawer on phones and tablets, the rail's overlay on medium desktops, a column on wide ones
 const contentsOpen = ref(false);
 const contentsSection = ref<"surahs" | "pages" | "bookmarks">("surahs");
 // Bumped on every rail click, so a section asked for again still acts while the panel is open
@@ -249,6 +244,28 @@ function openContents(section: "surahs" | "pages" | "bookmarks" = "surahs") {
   contentsSection.value = section;
   contentsRequest.value++;
   contentsOpen.value = true;
+}
+
+const COLUMN_KEY = "reader:contents-hidden";
+const columnHidden = ref(false);
+const isWide = ref(false);
+let wideQuery: MediaQueryList | null = null;
+const syncWide = () => { isWide.value = !!wideQuery?.matches; };
+onMounted(() => {
+  columnHidden.value = localStorage.getItem(COLUMN_KEY) === "1";
+  wideQuery = window.matchMedia(WIDE_QUERY);
+  wideQuery.addEventListener("change", syncWide);
+  syncWide();
+});
+onBeforeUnmount(() => wideQuery?.removeEventListener("change", syncWide));
+
+/** The star and surah name in the header show and hide the contents, in whichever form this width has */
+function toggleContents() {
+  if (isWide.value) {
+    columnHidden.value = !columnHidden.value;
+    localStorage.setItem(COLUMN_KEY, columnHidden.value ? "1" : "0");
+  } else if (contentsOpen.value) contentsOpen.value = false;
+  else openContents();
 }
 
 // `S:A` of the ayah open for study: the side panel from tablet up, the bottom sheet on phones
@@ -1114,10 +1131,9 @@ useSchemaOrg([
       :ayah-to="currentPageInfo?.verseTo"
       :page="currentPageInfo?.page"
       :juz="currentPageInfo ? juzOfPage(currentPageInfo.page) : undefined"
-      :menu-open="contentsOpen"
-      @goto="gotoOpen = true"
+      :menu-open="contentsOpen || (isWide && !columnHidden)"
       @settings="settingsOpen = true"
-      @menu="openContents()"
+      @menu="toggleContents"
     >
       <template #mode>
         <UiPillButton :to="`/page/${currentPageInfo?.page ?? currentPage}`" class="whitespace-nowrap">
@@ -1138,6 +1154,7 @@ useSchemaOrg([
         />
         <ReadingContentsPanel
           v-model:open="contentsOpen"
+          :column-hidden="columnHidden"
           :surahs="allSurahs"
           :surah-id="surahId"
           :pages="mushafPageList"
@@ -1329,15 +1346,6 @@ useSchemaOrg([
 
     <LazyStudySheet v-if="studyEnabled" />
 
-    <LazyGotoGoToSheet
-      v-if="gotoMounted"
-      v-model:open="gotoOpen"
-      :current-surah-id="surahId"
-      :current-page="currentPageInfo?.page ?? currentPage"
-      :topics="ayahTopics?.topics"
-      :current-ayah="lastVisibleAyah"
-      @navigate="gotoOpen = false"
-    />
     <LazySettingsReaderSettingsModal
       v-if="settingsMounted"
       v-model:visible="settingsOpen"

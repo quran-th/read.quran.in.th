@@ -17,7 +17,6 @@ export default defineNuxtPlugin((nuxtApp) => {
         import("~/components/settings/ReaderSettingsModal.vue"),
         import("~/components/reading/ShareAyahSheet.vue"),
         import("~/components/reading/AyahBookmarkSheet.vue"),
-        import("~/components/goto/GoToSheet.vue"),
       ]);
     });
   });

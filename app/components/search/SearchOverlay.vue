@@ -74,10 +74,10 @@ useFocusTrap(panel, open, input);
           </form>
           <div class="flex flex-col gap-[18px] px-4 pb-4 pt-1 md:px-5 md:pb-5">
             <template v-if="inline">
-              <SearchStart v-if="!draft.trim()" @pick="draft = $event" />
+              <SearchStart v-if="!draft.trim()" mushaf @pick="draft = $event" @navigate="close" />
               <SearchResults ref="results" :query="draft" :surahs="surahs" mushaf @navigate="remember(draft.trim())" />
             </template>
-            <SearchStart v-else @pick="start" />
+            <SearchStart v-else @pick="start" @navigate="close" />
           </div>
         </div>
       </div>

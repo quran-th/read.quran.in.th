@@ -144,13 +144,13 @@ const sheetShift = computed(() => {
   if (!props.indexOpen || !sheetPx.value) return 0
   return Math.max(0, INDEX_WIDTH - (spreadInner.value - sheetPx.value) / 2)
 })
-// How far the sheet's left edge passes the spread's left padding
+// How far the sheet's right edge passes the spread's right padding
 const sheetOverflow = computed(() => Math.max(0, sheetShift.value - (spreadInner.value - sheetPx.value) / 2))
 const sheetStyle = computed(() => {
-  const style: Record<string, string> = { width: sheetWidth.value, transform: `translateX(-${sheetShift.value}px)` }
+  const style: Record<string, string> = { width: sheetWidth.value, transform: `translateX(${sheetShift.value}px)` }
   if (sheetOverflow.value > 0) {
     const start = sheetOverflow.value
-    style.maskImage = `linear-gradient(to right, transparent ${start}px, #000 ${start + FADE_WIDTH}px)`
+    style.maskImage = `linear-gradient(to left, transparent ${start}px, #000 ${start + FADE_WIDTH}px)`
   }
   return style
 })
@@ -374,11 +374,10 @@ onUnmounted(() => {
           side="left"
           :disabled="!canNext"
           data-tour="edge"
-          :style="{ left: `${EDGE_INSIDE - edgeWidth}px`, width: `${edgeWidth}px` }"
+          :style="indexOpen ? { left: '0px', width: `${EDGE_INSIDE}px` } : { left: `${EDGE_INSIDE - edgeWidth}px`, width: `${edgeWidth}px` }"
           @turn="emit('edgeTurn', $event)"
         />
         <MushafPageEdge
-          v-if="!indexOpen"
           side="right"
           :disabled="!canPrev"
           :style="{ right: `${EDGE_INSIDE - edgeWidth}px`, width: `${edgeWidth}px` }"
@@ -388,7 +387,7 @@ onUnmounted(() => {
       <!-- Under the sheet, so the sheet uncovers it as it slides aside rather than the list showing through.
            Clipped, not hidden: scrollIntoView can scroll a hidden box and push the tabs out of sight -->
       <div
-        class="absolute top-4 right-6 bottom-4 z-0 overflow-clip pl-6"
+        class="absolute top-4 bottom-4 left-6 z-0 overflow-clip pr-6"
         :class="indexOpen ? '' : 'pointer-events-none'"
         :style="{ width: `${INDEX_WIDTH}px` }"
       >
