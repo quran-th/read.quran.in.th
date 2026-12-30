@@ -1,3 +1,9 @@
+## [1.67.1](https://github.com/quran-th/read.quran.in.th/compare/v1.67.0...v1.67.1) (2026-12-30)
+
+### Bug Fixes
+
+* **player:** the recitation styles go by their names, มุร็อตตัล and มุเญาวัด ([d13333a](https://github.com/quran-th/read.quran.in.th/commit/d13333a84d8c7702d1cce92afd64f823fe855e7c))
+
 # [1.67.0](https://github.com/quran-th/read.quran.in.th/compare/v1.66.0...v1.67.0) (2026-12-30)
 
 ### Features
