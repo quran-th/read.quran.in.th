@@ -1,3 +1,13 @@
+# [1.65.0](https://github.com/quran-th/read.quran.in.th/compare/v1.64.0...v1.65.0) (2026-12-30)
+
+### Bug Fixes
+
+* **reader:** the home row in the drawer says กลับหน้าหลัก ([7f75412](https://github.com/quran-th/read.quran.in.th/commit/7f75412a1cec65b15d4d63abe74231fab907a533))
+
+### Features
+
+* **home:** Ta-Ha 20:132 joins the ayah of the day; the card no longer trims the marks on the first line or fades a last line that fits ([344c550](https://github.com/quran-th/read.quran.in.th/commit/344c5509c87e2047a3f4fdd104629f79269fb737))
+
 # [1.64.0](https://github.com/quran-th/read.quran.in.th/compare/v1.63.1...v1.64.0) (2026-12-30)
 
 ### Features
