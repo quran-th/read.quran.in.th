@@ -1,3 +1,9 @@
+# [1.66.0](https://github.com/quran-th/read.quran.in.th/compare/v1.65.0...v1.66.0) (2026-12-30)
+
+### Features
+
+* **player:** the audio settings get a bigger reciter card with one-tap reciters; repeat, range and pause collapse to their value ([4599e35](https://github.com/quran-th/read.quran.in.th/commit/4599e3502489690e6406dcae5e4a04affd307bb4))
+
 # [1.65.0](https://github.com/quran-th/read.quran.in.th/compare/v1.64.0...v1.65.0) (2026-12-30)
 
 ### Bug Fixes
