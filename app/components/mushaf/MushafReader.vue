@@ -272,6 +272,9 @@ const swipe = useSwipeTurn({
 })
 
 const isFullscreen = ref(false)
+// Desktop and tablet browsers only: on a phone it covers the page corner (and iPhone has no fullscreen
+// for pages), and the installed app has no browser bars to hide
+const canFullscreen = ref(false)
 
 async function toggleFullscreen() {
   try {
@@ -291,6 +294,9 @@ const mounted = ref(false)
 
 onMounted(() => {
   mounted.value = true
+  canFullscreen.value = (document.fullscreenEnabled || 'webkitFullscreenEnabled' in document)
+    && window.matchMedia('(hover: hover) and (pointer: fine), (min-width: 600px) and (min-height: 600px)').matches
+    && !window.matchMedia('(display-mode: standalone)').matches
   window.addEventListener('keydown', handleKeydown)
   document.addEventListener('fullscreenchange', handleFullscreenChange)
   document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
@@ -469,7 +475,7 @@ onUnmounted(() => {
     </Transition>
 
     <!-- Fullscreen button — bottom right -->
-    <div class="nav-overlay" :class="{ 'nav-overlay--hidden': !uiVisible }">
+    <div v-if="canFullscreen" class="nav-overlay" :class="{ 'nav-overlay--hidden': !uiVisible }">
       <button
         :aria-label="isFullscreen ? 'ออกจากเต็มจอ' : 'เต็มจอ'"
         class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] bg-paper-pill text-ink-icon shadow-pill"
