@@ -73,7 +73,7 @@ watch(() => props.currentSurah, async () => {
       class="mx-1 mt-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] bg-surface-2 px-2.5 text-sm font-semibold text-fg transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-accent"
     >
       <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-6h4v6" /></svg>
-      หน้าแรก
+      กลับหน้าหลัก
     </NuxtLink>
     <UiSegmented class="mx-1 mt-2 mb-1 shrink-0" size="md" :options="tabs" :model-value="tab" aria-label="สารบัญหรือคลังของฉัน" id-prefix="index" @update:model-value="selectTab" />
     <LibraryContent v-if="tab === 'library'" id="index-panel-library" role="tabpanel" aria-labelledby="index-tab-library" class="-mx-3 mt-1" @navigate="emit('navigate')" />
