@@ -197,7 +197,7 @@ function onKeydown(e: KeyboardEvent) {
           @click="close"
         >
           <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-6h4v6" /></svg>
-          หน้าแรก
+          กลับหน้าหลัก
         </NuxtLink>
         <UiSegmented :options="tabs" :model-value="tab" aria-label="เลือกตาม" id-prefix="contents" @update:model-value="selectTab" />
       </div>
