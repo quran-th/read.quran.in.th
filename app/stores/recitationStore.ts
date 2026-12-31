@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { Reciter, RecitationTimings, TranslationAudio, TranslationAudioPart } from '~/types/recitation'
 import { getReciterLabelTh } from '~/data/reciter-names-th'
 import { useQuranStore } from '~/stores/quranStore'
+import { createAndroidAudioKeepAlive } from '~/utils/androidAudioKeepAlive'
 
 export const DEFAULT_RECITER_ID = 7
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const
@@ -217,6 +218,9 @@ export const useRecitationStore = defineStore('recitation', () => {
   watch(status, (s) => {
     if (s !== 'paused') pausedByUser.value = false
   })
+  const keepAlive = import.meta.client ? createAndroidAudioKeepAlive() : null
+  // sync: it must start before the element it covers for stops
+  if (keepAlive) watch(status, s => keepAlive(s === 'playing' || s === 'loading'), { flush: 'sync' })
   const chapter = ref<number | null>(null)
   const activeVerseKey = ref<string | null>(null)
   /** `${verseKey}:${position}` — single key so each word watches one ref */
@@ -500,11 +504,13 @@ export const useRecitationStore = defineStore('recitation', () => {
         return
       }
       status.value = 'playing'
+      updateMediaPosition()
       startTicking()
       armBoundary()
     })
     audio.addEventListener('pause', () => {
-      if (status.value === 'playing' && !gapTimer && phase.value === 'arabic') status.value = 'paused'
+      // A file that ends also reports a pause: 'ended' decides what comes next
+      if (status.value === 'playing' && !gapTimer && phase.value === 'arabic' && !audio?.ended) status.value = 'paused'
       stopTicking()
       clearBoundary()
     })
@@ -513,6 +519,10 @@ export const useRecitationStore = defineStore('recitation', () => {
       // The last ayah ends with the file, so repeats and its Thai clips must be handled here
       if (verseIdx >= 0 && (repeatsLeft > 0 || thaiForRun(runStart, verseIdx, true)) && applyVerseEnd()) return
       completeChapter()
+    })
+    // Otherwise a dead download stays 'playing', and the keep-alive holds the phone awake for nothing
+    audio.addEventListener('error', () => {
+      if (phase.value === 'arabic' && status.value !== 'idle') markSuspended()
     })
     return audio
   }
@@ -531,6 +541,7 @@ export const useRecitationStore = defineStore('recitation', () => {
         return
       }
       status.value = 'playing'
+      updateMediaPosition()
       settleTranslationIssue()
       armThaiEnd()
     })
@@ -1152,6 +1163,13 @@ export const useRecitationStore = defineStore('recitation', () => {
    */
   function playElement(el: HTMLAudioElement) {
     clearStartTimer()
+    // An element whose download failed never plays again until it is reloaded
+    if (el.error) {
+      const at = el.currentTime * 1000
+      el.load()
+      // 0: it failed before opening, and the seek that waits for its metadata is still pending
+      if (at > 0) seekTo(el, at)
+    }
     el.play().catch(onPlayRejected)
     startTimer = setTimeout(() => {
       startTimer = null
@@ -1209,7 +1227,8 @@ export const useRecitationStore = defineStore('recitation', () => {
       nextThaiClip(true)
       return
     }
-    if (el.paused) playElement(el)
+    // A failed download leaves the element unpaused
+    if (el.paused || el.error) playElement(el)
     else if (status.value !== 'loading') status.value = 'playing'
   }
 
@@ -1498,6 +1517,18 @@ export const useRecitationStore = defineStore('recitation', () => {
       ],
     })
     navigator.mediaSession.playbackState = status.value === 'playing' ? 'playing' : 'paused'
+    updateMediaPosition()
+  }
+
+  /** With the keep-alive looping, the lock screen would otherwise show the silence's own progress. */
+  function updateMediaPosition() {
+    const el = activeElement()
+    if (!keepAlive || !el || !Number.isFinite(el.duration)) return
+    navigator.mediaSession?.setPositionState?.({
+      duration: el.duration,
+      position: Math.min(el.currentTime, el.duration),
+      playbackRate: el.playbackRate,
+    })
   }
 
   watch([status, chapter, activeVerseKey, reciterId, reciters, phase], updateMediaSession)
