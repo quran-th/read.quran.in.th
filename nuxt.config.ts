@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { execSync } from "node:child_process"
 import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 
 // This build's id: an open page compares it with /api/version and offers the newer deploy
@@ -19,9 +20,24 @@ function commitHash(): string {
   }
 }
 
+const missingFilesScript = readFileSync(new URL("./app/inline/missingFiles.js", import.meta.url), "utf8")
+  .split("\n").map(line => line.trim()).filter(line => line && !line.startsWith("//")).join("\n")
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+
+  hooks: {
+    // Production Worker only: the dev server and the prerenderer have entries of their own
+    'nitro:init'(nitro) {
+      if (!nitro.options.dev) nitro.options.entry = fileURLToPath(new URL('./server/cloudflare-entry.ts', import.meta.url))
+    },
+  },
+
+  experimental: {
+    // app/plugins/missing-files.client.ts reloads instead, with a limit that cannot loop
+    emitRouteChunkError: 'manual',
+  },
 
   nitro: {
     preset: "cloudflare_module",
@@ -210,6 +226,7 @@ export default defineNuxtConfig({
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
         { name: 'apple-mobile-web-app-title', content: 'อัลกุรอาน' },
       ],
+      script: [{ innerHTML: missingFilesScript, tagPriority: 'critical' }],
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
