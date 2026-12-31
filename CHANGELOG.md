@@ -1,3 +1,10 @@
+## [1.67.5](https://github.com/quran-th/read.quran.in.th/compare/v1.67.4...v1.67.5) (2026-12-31)
+
+### Bug Fixes
+
+* **player:** play works again after a recitation download fails ([6b3487e](https://github.com/quran-th/read.quran.in.th/commit/6b3487e935ea7a01b3385f3b9066158961fca90f))
+* **player:** recitation keeps playing on Android after the screen locks ([24ae013](https://github.com/quran-th/read.quran.in.th/commit/24ae0139c6235eac3974427577ba1c16e5e14963))
+
 ## [1.67.4](https://github.com/quran-th/read.quran.in.th/compare/v1.67.3...v1.67.4) (2026-12-31)
 
 ### Bug Fixes
