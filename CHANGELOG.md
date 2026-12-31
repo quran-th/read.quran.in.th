@@ -1,3 +1,10 @@
+## [1.67.4](https://github.com/quran-th/read.quran.in.th/compare/v1.67.3...v1.67.4) (2026-12-31)
+
+### Bug Fixes
+
+* **web:** keep the page readable while missing files are fetched again ([773c78c](https://github.com/quran-th/read.quran.in.th/commit/773c78c2df7b809e15a3466e8a74b587ce084fa7))
+* **web:** recover when a page's files are missing right after a deploy ([d51946d](https://github.com/quran-th/read.quran.in.th/commit/d51946d53d8583bdafe41a407777a1ce6d20bab8))
+
 ## [1.67.3](https://github.com/quran-th/read.quran.in.th/compare/v1.67.2...v1.67.3) (2026-12-30)
 
 ### Bug Fixes
