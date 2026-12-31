@@ -4,8 +4,10 @@ declare global {
   interface Window {
     /** Set by app/inline/missingFiles.js */
     __missingFiles?: {
+      scriptFailed: () => boolean
       appStarted: (isReciting: () => boolean) => void
       pageFailed: (path: string, isReciting: boolean) => Promise<void>
+      pageOpened: () => void
     }
   }
 }
@@ -24,8 +26,16 @@ export default defineNuxtPlugin((nuxtApp) => {
   nuxtApp.hook('app:chunkError', ({ error }) => {
     chunkErrors.add(error)
   })
+  router.afterEach((_to, _from, failure) => {
+    if (!failure) window.__missingFiles?.pageOpened()
+  })
   router.onError((error, to) => {
     if (chunkErrors.has(error)) window.__missingFiles?.pageFailed(to.fullPath, isReciting())
+  })
+
+  // Starting the app now would swap the readable page the server sent for a bare "500" until the reload
+  nuxtApp.hook('app:beforeMount', () => {
+    if (window.__missingFiles?.scriptFailed()) return new Promise<void>(() => {})
   })
 
   nuxtApp.hook('app:suspense:resolve', () => {

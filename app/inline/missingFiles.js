@@ -8,6 +8,7 @@
   let styleFailed = false
   let started = false
   let running = false
+  let scriptFailed = false
   let isReciting = () => false
   let target = null
 
@@ -38,9 +39,11 @@
   }
 
   // cache: 'reload' also replaces a 404 the browser has kept, which a normal reload could use again
+  // With no known file it still makes a request: navigator.onLine stays true on a connection that has dropped
   async function refetch() {
     try {
-      const responses = await Promise.all([...failed].map(url => fetch(url, { cache: 'reload' })))
+      const urls = failed.size ? [...failed] : ['/api/version']
+      const responses = await Promise.all(urls.map(url => fetch(url, { cache: 'reload' })))
       return responses.every(response => response.ok) ? 'ok' : 'missing'
     }
     catch {
@@ -55,7 +58,7 @@
     bar.id = KEY
     bar.setAttribute('role', 'alert')
     // Inline styles: the stylesheet may be what is missing
-    bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:2147483000;max-width:448px;margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:#1e293b;color:#fff;font:500 14px/1.5 "IBM Plex Sans Thai",sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.3)'
+    bar.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(72px + env(safe-area-inset-top));z-index:2147483000;max-width:448px;margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:#1e293b;color:#fff;font:500 14px/1.5 "IBM Plex Sans Thai",sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.3)'
     const text = document.createElement('span')
     text.style.flex = '1'
     text.textContent = 'โหลดหน้านี้ไม่ครบ บางปุ่มอาจใช้ไม่ได้'
@@ -96,16 +99,19 @@
   window.addEventListener('error', (event) => {
     const element = event.target
     const isScript = element instanceof HTMLScriptElement
-    if (started || !(isScript || element instanceof HTMLLinkElement)) return
+    if (!(isScript || element instanceof HTMLLinkElement)) return
     if (!isScript && !/^(?:stylesheet|modulepreload)$/.test(element.rel)) return
     const url = new URL(isScript ? element.src : element.href, location.href)
     if (url.origin !== location.origin || !url.pathname.startsWith('/_nuxt/')) return
     failed.add(url.href)
+    if (started) return
     if (element.rel === 'stylesheet') styleFailed = true
+    else scriptFailed = true
     recoverFirstLoad()
   }, true)
 
   window.__missingFiles = {
+    scriptFailed: () => scriptFailed,
     appStarted(reciting) {
       started = true
       isReciting = reciting
@@ -113,10 +119,16 @@
     // The page being opened needs a file that is gone, often because this tab is older than the last deploy.
     // Loading it in full gets the current file names, so there is nothing to wait for
     async pageFailed(path, reciting) {
+      if (!started) return recoverFirstLoad()
       target = path
       running = true
       if (!navigator.onLine || reciting || await refetch() === 'network' || !claimReload()) return showMessage()
       go()
+    },
+    pageOpened() {
+      if (!target) return
+      target = null
+      document.getElementById(KEY)?.remove()
     },
   }
 })()
