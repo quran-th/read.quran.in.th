@@ -33,7 +33,9 @@ function silentWavUrl(): string {
  * Other systems are left alone: iOS decides by which element is sounding.
  */
 export function createAndroidAudioKeepAlive() {
-  if (!/Android/i.test(navigator.userAgent)) return null
+  // Android tablets often ask for desktop sites and then call themselves Linux
+  const { userAgent, maxTouchPoints } = navigator
+  if (!/Android/i.test(userAgent) && !(/Linux/i.test(userAgent) && maxTouchPoints > 0)) return null
   let el: HTMLAudioElement | null = null
   let wanted = false
   return (on: boolean) => {

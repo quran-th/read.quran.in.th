@@ -1163,6 +1163,13 @@ export const useRecitationStore = defineStore('recitation', () => {
    */
   function playElement(el: HTMLAudioElement) {
     clearStartTimer()
+    // An element whose download failed never plays again until it is reloaded
+    if (el.error) {
+      const at = el.currentTime * 1000
+      el.load()
+      // 0: it failed before opening, and the seek that waits for its metadata is still pending
+      if (at > 0) seekTo(el, at)
+    }
     el.play().catch(onPlayRejected)
     startTimer = setTimeout(() => {
       startTimer = null
@@ -1220,7 +1227,8 @@ export const useRecitationStore = defineStore('recitation', () => {
       nextThaiClip(true)
       return
     }
-    if (el.paused) playElement(el)
+    // A failed download leaves the element unpaused
+    if (el.paused || el.error) playElement(el)
     else if (status.value !== 'loading') status.value = 'playing'
   }
 
