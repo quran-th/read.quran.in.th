@@ -1,3 +1,10 @@
+## [1.70.2](https://github.com/quran-th/read.quran.in.th/compare/v1.70.1...v1.70.2) (2027-01-01)
+
+### Bug Fixes
+
+* **mushaf:** a page with 14 lines and a surah banner fits on phones without running over its head and page number ([6edd181](https://github.com/quran-th/read.quran.in.th/commit/6edd181f0e7d2bc69b1630387a76aebd430b2aa3))
+* **mushaf:** lines never wrap, and the corrected word files load at once ([416179a](https://github.com/quran-th/read.quran.in.th/commit/416179a36e1e0654965031a594ba69e535b3d29c))
+
 ## [1.70.1](https://github.com/quran-th/read.quran.in.th/compare/v1.70.0...v1.70.1) (2027-01-01)
 
 ### Bug Fixes
