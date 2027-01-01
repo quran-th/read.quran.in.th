@@ -1,14 +1,16 @@
 import { THEME_COOKIE, useReaderSettingsStore, type ThemePreference } from "~/stores/readerSettingsStore";
 
-const LIGHT_BAR = "#3d3d3d";
+// The system bars take the colour of the page under them: --color-canvas light and dark, --color-paper-surround
+const LIGHT_BAR = "#faf9f6";
 const DARK_BAR = "#1e2127";
+const PAPER_BAR = "#e9e4da";
 
 // Runs before first paint so an explicit light/dark choice does not flash the system theme. The shared ISR HTML
 // never carries the choice, and data-theme stays out of useHead so hydration never touches it. iOS expires
 // cookies written by script after 7 days, so the localStorage copy keeps the choice past that
 const APPLY_SAVED_THEME = `try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/),t=m?m[1]:localStorage.getItem("${THEME_COOKIE}");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 // Nuxt orders inline head scripts ahead of meta tags, so the browser bar colour is matched from the top of <body>
-const APPLY_SAVED_BAR = `try{var t=document.documentElement.getAttribute("data-theme");if(t){var c=t==="dark"&&location.pathname.indexOf("/page/")!==0?"${DARK_BAR}":"${LIGHT_BAR}";document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c)})}}catch(e){}`;
+const APPLY_SAVED_BAR = `try{var t=document.documentElement.getAttribute("data-theme");if(t&&location.pathname.indexOf("/page/")!==0){var c=t==="dark"?"${DARK_BAR}":"${LIGHT_BAR}";document.querySelectorAll('meta[name="theme-color"]').forEach(function(e){e.setAttribute("content",c)})}}catch(e){}`;
 
 export default defineNuxtPlugin(() => {
   const readerSettings = useReaderSettingsStore();
@@ -19,9 +21,9 @@ export default defineNuxtPlugin(() => {
   const appliedTheme = import.meta.client ? document.documentElement.getAttribute("data-theme") : null;
   const preference = ref<ThemePreference>(appliedTheme === "light" || appliedTheme === "dark" ? appliedTheme : "system");
 
-  // The mushaf page is always light, so its browser bar is too
+  // The mushaf page is always paper, so its browser bar is too
   const barColors = computed(() => {
-    if (route.path.startsWith("/page/")) return { light: LIGHT_BAR, dark: LIGHT_BAR };
+    if (route.path.startsWith("/page/")) return { light: PAPER_BAR, dark: PAPER_BAR };
     if (preference.value === "light") return { light: LIGHT_BAR, dark: LIGHT_BAR };
     if (preference.value === "dark") return { light: DARK_BAR, dark: DARK_BAR };
     return { light: LIGHT_BAR, dark: DARK_BAR };
