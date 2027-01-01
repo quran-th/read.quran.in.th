@@ -1,3 +1,16 @@
+# [1.68.0](https://github.com/quran-th/read.quran.in.th/compare/v1.67.5...v1.68.0) (2027-01-01)
+
+### Bug Fixes
+
+* **mushaf:** the settings modal no longer flashes when the theme changes ([c67c2e1](https://github.com/quran-th/read.quran.in.th/commit/c67c2e19d08bf1229f47872c4b56699a64b16048))
+* **player:** still equalizer bars rest at uneven heights with reduced motion ([b48e482](https://github.com/quran-th/read.quran.in.th/commit/b48e482b4fbd8a8ed0e93aa83b08e5d36f12b5a3))
+
+### Features
+
+* **bookmarks:** animated picker and page tabs, with larger picker text ([18713ba](https://github.com/quran-th/read.quran.in.th/commit/18713ba0e31f63ae1f4d85c6f98ff55720aaac98))
+* **mushaf:** active translation and memorise buttons share the paper pill ([ee7fe7c](https://github.com/quran-th/read.quran.in.th/commit/ee7fe7c2ac695dc58ef617349ef17617d59e8683))
+* **player:** settings menus move between states instead of snapping ([c47b2f3](https://github.com/quran-th/read.quran.in.th/commit/c47b2f3232706759259030f9bc0a9a7aa319fa87))
+
 ## [1.67.5](https://github.com/quran-th/read.quran.in.th/compare/v1.67.4...v1.67.5) (2026-12-31)
 
 ### Bug Fixes
