@@ -36,11 +36,13 @@ export function useReciterPicks() {
   const pickCounts = useState<Record<number, number>>("reciter-pick-counts", () => ({}));
   const recentIds = useState<number[]>("reciter-recent", () => []);
 
-  onMounted(() => {
+  // Read before the first render, not on mount: the quick chips animate when they reorder, and would shuffle on every
+  // opening. Only the settings use this, and they never render on the server, so there is nothing to hydrate
+  if (import.meta.client) {
     pickCounts.value = read(PICKS_KEY, {});
     const recent = read<unknown>(RECENT_KEY, []);
     recentIds.value = Array.isArray(recent) ? recent : [];
-  });
+  }
 
   /** Reciters to switch to in one tap: latest first, then most picked, then the starters. Never the active one */
   const quickReciters = computed<Reciter[]>(() => {

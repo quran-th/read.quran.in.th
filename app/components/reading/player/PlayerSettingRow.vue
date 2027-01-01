@@ -15,7 +15,7 @@ const expanded = computed(() => open.value && !props.lockedNote);
 </script>
 
 <template>
-  <div class="border-b border-white/10" :class="lockedNote && 'opacity-50'" :inert="!!lockedNote">
+  <div class="border-b border-white/10 transition-opacity motion-reduce:transition-none" :class="lockedNote && 'opacity-50'" :inert="!!lockedNote">
     <button
       type="button"
       :aria-expanded="expanded"
@@ -27,11 +27,13 @@ const expanded = computed(() => open.value && !props.lockedNote);
         <span>{{ label }}</span>
         <span v-if="lockedNote" class="text-xs text-on-dark-muted">{{ lockedNote }}</span>
       </span>
-      <span class="min-w-0 truncate font-semibold" :class="changed ? 'text-neon' : 'text-white'">{{ value }}</span>
-      <svg class="shrink-0 text-on-dark-muted transition-transform motion-reduce:transition-none" :class="expanded && 'rotate-180'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      <span class="min-w-0 truncate font-semibold transition-colors motion-reduce:transition-none" :class="changed ? 'text-neon' : 'text-white'">{{ value }}</span>
+      <svg class="shrink-0 text-on-dark-muted transition-transform duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" :class="expanded && 'rotate-180'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    <div v-show="expanded" :id="panelId" class="flex flex-col gap-2 pb-3">
-      <slot />
-    </div>
+    <UiCollapse :id="panelId" :open="expanded">
+      <div class="flex flex-col gap-2 pb-3">
+        <slot />
+      </div>
+    </UiCollapse>
   </div>
 </template>

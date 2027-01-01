@@ -161,6 +161,26 @@ const roomy = computed(() => tabs.value.length <= 2)
 
 const edge = computed(() => props.tabsEdge ?? 'top')
 
+/** The page whose bookmark was just added, here or on an ayah; its tab springs up, which tabs arriving with a page turn don't */
+const justAdded = ref<number | null>(null)
+watch(() => (library.ready ? library.bookmarks.length : -1), (count, before) => {
+  // The list is newest first
+  justAdded.value = before >= 0 && count === before + 1 ? library.bookmarks[0]!.page : null
+})
+watch(() => props.page, () => (justAdded.value = null))
+
+/** Out of the flow a leaving tab would fall to the row's start; this keeps it in place while the others close up */
+function holdPlace(el: Element) {
+  const tab = el as HTMLElement
+  const list = tab.parentElement!
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = tab
+  // The list shrinks toward the side its strip is packed to, and down onto the paper, so the tab is pinned from there
+  if (getComputedStyle(list.parentElement!).justifyContent.endsWith('end')) tab.style.right = `${list.offsetWidth - offsetLeft - offsetWidth}px`
+  else tab.style.left = `${offsetLeft}px`
+  if (edge.value === 'top') tab.style.bottom = `${list.offsetHeight - offsetTop - offsetHeight}px`
+  else tab.style.top = `${offsetTop}px`
+}
+
 function tabStyle(tab: Tab) {
   const shade = 0.02 + tab.depth * 0.22
   // Darker where the tab meets the paper
@@ -231,44 +251,65 @@ function remove() {
       @click="toggleOpen"
     >
       <!-- The mood icon lives on the page's tab; here it is just the bookmark, filled in its colour once set -->
+      <!-- Keyed by page, so the ribbon drops in when a bookmark is set, not when a turn lands on a bookmarked page -->
       <svg
+        :key="page"
         aria-hidden="true"
-        class="h-5 w-4 transition-opacity duration-150 group-focus-visible:opacity-100"
+        class="h-5 w-4 transition-[opacity,color] duration-200 motion-reduce:transition-none group-focus-visible:opacity-100"
         :class="current ? '' : 'text-ink-muted opacity-45 group-hover:opacity-90'"
         :style="current ? { color: bookmarkHex(bookmarkColor(current)) } : undefined"
         viewBox="0 0 16 20"
-        :fill="current ? 'currentColor' : 'none'"
+        fill="none"
         stroke="currentColor"
         stroke-width="1.5"
         stroke-linejoin="round"
       >
         <path d="M3 1.5h10v17l-5-3.6-5 3.6z" />
+        <Transition
+          enter-from-class="[clip-path:inset(0_0_100%_0)]"
+          enter-to-class="[clip-path:inset(0)]"
+          leave-from-class="[clip-path:inset(0)]"
+          leave-to-class="[clip-path:inset(0_0_100%_0)]"
+          enter-active-class="transition-[clip-path] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          leave-active-class="transition-[clip-path] duration-200 ease-in motion-reduce:transition-none"
+        >
+          <path v-if="current" fill="currentColor" stroke="none" d="M3 1.5h10v17l-5-3.6-5 3.6z" />
+        </Transition>
       </svg>
     </button>
 
-    <template v-if="pickerOpen">
-      <div class="pointer-events-auto fixed inset-0 z-[1]" aria-hidden="true" @click="closePicker" />
+    <div v-if="pickerOpen" class="pointer-events-auto fixed inset-0 z-[1]" aria-hidden="true" @click="closePicker" />
+    <!-- Grows out of the ribbon it hangs from -->
+    <Transition
+      enter-from-class="scale-90 opacity-0"
+      leave-to-class="scale-95 opacity-0"
+      enter-active-class="transition-[scale,opacity] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+      leave-active-class="pointer-events-none! transition-[scale,opacity] duration-150 ease-in motion-reduce:transition-none"
+    >
       <div
+        v-if="pickerOpen"
         role="group"
         :aria-label="`ที่คั่นหน้า ${page}`"
         class="pointer-events-auto absolute top-11 z-[2] w-max rounded-2xl bg-paper-pill p-2 shadow-menu"
-        :class="side === 'left' ? 'left-0' : 'right-0'"
+        :class="side === 'left' ? 'left-0 origin-top-left' : 'right-0 origin-top-right'"
         @keydown.esc="closePicker"
       >
         <ReadingBookmarkEditor ref="editor" variant="paper" :bookmark="current" :page-ayahs="pageAyahs" @save="save" @remove="remove" />
       </div>
-    </template>
+    </Transition>
 
     <Teleport v-if="tabsTo" :to="tabsTo" defer>
       <TransitionGroup
         tag="ol"
         :aria-label="side === 'left' ? 'ที่คั่นหน้าถัดไป' : 'ที่คั่นหน้าก่อนหน้า'"
-        class="flex gap-1 [@media(pointer:coarse)]:[--tab-scale:1.15]"
+        class="relative flex gap-1 [@media(pointer:coarse)]:[--tab-scale:1.15]"
         :class="edge === 'top' ? ['items-end', side === 'left' ? 'flex-row-reverse' : ''] : ['flex-col', edge === 'right' ? 'items-end' : 'items-start']"
         enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
-        leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+        leave-active-class="absolute! transition duration-150 ease-in motion-reduce:transition-none"
         enter-from-class="translate-y-2 opacity-0"
         leave-to-class="translate-y-2 opacity-0"
+        move-class="transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+        @before-leave="holdPlace"
       >
         <li
           v-for="tab in tabs"
@@ -284,11 +325,11 @@ function remove() {
             :aria-label="`${tab.label ? `ไปอายะห์ ${tab.label}` : `ไปหน้า ${tab.page}`}${tab.note ? ` โน้ต: ${tab.note}` : ''}`"
             :aria-current="tab.page === page ? 'page' : undefined"
             class="pointer-events-auto flex select-none [-webkit-touch-callout:none] items-center justify-center text-[calc(11px*var(--tab-scale,1))] leading-none font-medium tabular-nums text-[rgb(40_30_20/0.72)] transition-[height,width]"
-            :class="edge === 'top'
+            :class="[tab.page === justAdded && ['tab-new', edge === 'top' ? 'origin-bottom' : edge === 'right' ? 'tab-new-side origin-right' : 'tab-new-side origin-left'], ...edge === 'top'
               ? ['rounded-t-[8px] px-2', tab.page === page ? 'h-[calc(24px*var(--tab-scale,1))]' : 'h-[calc(20px*var(--tab-scale,1))] hover:h-[calc(22px*var(--tab-scale,1))]']
-              : ['flex-col py-2', edge === 'right' ? 'rounded-l-[8px]' : 'rounded-r-[8px]', tab.page === page ? 'w-6' : 'w-5 hover:w-[22px]']"
+              : ['flex-col py-2', edge === 'right' ? 'rounded-l-[8px]' : 'rounded-r-[8px]', tab.page === page ? 'w-6' : 'w-5 hover:w-[22px]']]"
             :style="tabStyle(tab)"
-                        @focus="reveal(tab)"
+            @focus="reveal(tab)"
             @blur="hide(tab)"
             @pointerdown="pressStart($event, tab)"
             @pointerup="pressEnd"
@@ -296,7 +337,7 @@ function remove() {
             @pointerleave="pressEnd"
             @contextmenu="tab.note && $event.preventDefault()"
           >
-            <ReadingBookmarkIcon :name="tab.icon" solid class="h-[1.2em] w-[1.2em] shrink-0" />
+            <ReadingBookmarkIcon :name="tab.icon" solid class="tab-icon h-[1.2em] w-[1.2em] shrink-0" />
             <span v-if="roomy && edge === 'top'" class="relative top-px ml-1 block leading-none">{{ tab.position ?? tab.page }}</span>
             <span v-else-if="roomy" class="mt-1 block leading-none [writing-mode:vertical-rl]">{{ tab.position ?? tab.page }}</span>
           </NuxtLink>
@@ -335,5 +376,33 @@ function remove() {
   --ribbon-w: clamp(18px, min(2.4svh, 5vw), 26px);
   --ribbon-inset: calc(var(--ribbon-w) * 0.7);
   width: var(--ribbon-w);
+}
+
+/* Stretched from the paper's edge rather than moved, so no gap opens under the tab as it overshoots */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-new {
+    animation: tab-rise 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  .tab-new-side {
+    animation-name: tab-rise-side;
+  }
+  .tab-new .tab-icon {
+    animation: tab-icon-pop 0.45s ease-out 0.16s both;
+  }
+}
+@keyframes tab-rise {
+  from { scale: 1 0; }
+  55% { scale: 1 1.35; }
+  to { scale: 1 1; }
+}
+@keyframes tab-rise-side {
+  from { scale: 0 1; }
+  55% { scale: 1.35 1; }
+  to { scale: 1 1; }
+}
+@keyframes tab-icon-pop {
+  from { scale: 0; }
+  55% { scale: 1.35; }
+  to { scale: 1; }
 }
 </style>

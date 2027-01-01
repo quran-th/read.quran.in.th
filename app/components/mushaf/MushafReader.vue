@@ -353,7 +353,8 @@ onUnmounted(() => {
         <!-- Bookmark tabs stand on the paper's top edge, outside it; each page's PageRibbon fills its half -->
         <div id="page-tabs-left" class="pointer-events-none absolute right-1/2 bottom-full left-0 flex justify-end pr-12 pl-6" />
         <div id="page-tabs-right" class="pointer-events-none absolute bottom-full left-1/2 right-0 flex justify-start pr-6 pl-12" />
-        <div class="paper-surface book-sheet relative h-full overflow-hidden [view-transition-name:book-spread]">
+        <!-- Named only while a page turns: a named layer is drawn above the rest of the page, so on a theme change it would cover an open modal -->
+        <div class="paper-surface book-sheet relative h-full overflow-hidden in-data-flip:[view-transition-name:book-spread]">
           <div
             class="absolute inset-y-0 left-1/2 flex -translate-x-1/2 justify-center transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
             :class="layerHidden ? 'invisible opacity-0' : ''"

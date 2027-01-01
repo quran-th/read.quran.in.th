@@ -165,9 +165,18 @@ onMounted(async () => {
             :title="previewTitle(shownVariant(g).id)"
             @click="onPreviewClick(shownVariant(g).id)"
           >
-            <svg v-if="previewId === shownVariant(g).id && previewLoading" class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-            <svg v-else-if="previewId === shownVariant(g).id" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
-            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <!-- type: the spinner's endless spin would otherwise be waited on -->
+            <Transition
+              type="transition"
+              enter-from-class="scale-50 opacity-0"
+              leave-to-class="scale-50 opacity-0"
+              enter-active-class="transition-[scale,opacity] duration-200 ease-out motion-reduce:transition-none"
+              leave-active-class="absolute transition-[scale,opacity] duration-150 ease-in motion-reduce:transition-none"
+            >
+              <svg v-if="previewId === shownVariant(g).id && previewLoading" key="loading" class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+              <svg v-else-if="previewId === shownVariant(g).id" key="stop" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+              <svg v-else key="play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </Transition>
           </button>
           <div class="pointer-events-none min-w-0 flex-1">
             <div class="flex min-h-12 w-full items-center justify-between gap-3 py-2 pl-1 pr-2 text-left text-sm">
@@ -177,7 +186,14 @@ onMounted(async () => {
               </span>
               <span class="flex shrink-0 items-center gap-2">
                 <span v-if="shownVariant(g).hasWordTimings" class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-on-dark-muted">ไฮไลต์ทีละคำ</span>
-                <svg v-if="shownVariant(g).id === reciterId" class="shrink-0 text-neon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                <Transition
+                  enter-from-class="scale-50 opacity-0"
+                  leave-to-class="scale-50 opacity-0"
+                  enter-active-class="transition-[scale,opacity] duration-200 ease-out motion-reduce:transition-none"
+                  leave-active-class="transition-[scale,opacity] duration-150 ease-in motion-reduce:transition-none"
+                >
+                  <svg v-if="shownVariant(g).id === reciterId" class="shrink-0 text-neon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                </Transition>
               </span>
             </div>
             <div
