@@ -1,3 +1,9 @@
+## [1.70.1](https://github.com/quran-th/read.quran.in.th/compare/v1.70.0...v1.70.1) (2027-01-01)
+
+### Bug Fixes
+
+* **reader:** the topic list keeps moving near the screen edges, so one slide reaches every topic ([9837640](https://github.com/quran-th/read.quran.in.th/commit/9837640117534b9230a7b6f32fa38b523d71abf4))
+
 # [1.70.0](https://github.com/quran-th/read.quran.in.th/compare/v1.69.1...v1.70.0) (2027-01-01)
 
 ### Features
