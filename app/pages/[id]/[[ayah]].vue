@@ -293,6 +293,9 @@ function surahPagePath(sId: number, page: MushafPage): string {
   return page.verseFrom === 1 ? `/${sId}` : `/${sId}/${page.verseFrom}`;
 }
 
+// A path, not params: the router fills a missing ayah param in from the current address
+const ayahPath = (ayah: number) => (ayah === 1 ? `/${surahId}` : `/${surahId}/${ayah}`);
+
 // ─── Infinite scroll ─────────────────────────────────────────────────────────
 // Verses load one Mushaf page at a time so request URLs (offset/limit) match the
 // server-rendered /N/{first ayah} pages — shared cache keys across readers. Each
@@ -475,11 +478,18 @@ function findLastVisibleAyah(): number | null {
   return last ?? firstVisibleAyah();
 }
 
+/** The ayah at the top of the screen: the phone's topic lines mark its topic */
+const topAyah = ref<number | null>(ayahParam);
+const isPhone = usePhoneWidth();
+// With one or two topics there is nowhere to jump that a swipe does not reach
+const MIN_TOPICS_FOR_LINES = 3;
+
 function updateVisiblePage() {
   scrollRaf = 0;
   lastVisibleAyah.value = findLastVisibleAyah();
   const ayah = firstVisibleAyah();
   if (!ayah) return;
+  topAyah.value = ayah;
   const page = resolvePageForAyah(ayah, mushafPageList.value);
   if (page && page !== currentPage.value) currentPage.value = page;
 }
@@ -513,7 +523,7 @@ function syncUrlToVisibleAyah() {
   if (!ayah || ayah === lastSyncedAyah) return;
   lastSyncedAyah = ayah;
   router.replace({
-    params: { id: String(surahId), ayah: ayah === 1 ? undefined : String(ayah) },
+    path: ayahPath(ayah),
     query: { ...route.query, play: undefined },
   });
 }
@@ -648,6 +658,17 @@ async function followRouteAyah(newAyah: unknown) {
 }
 
 watch(() => route.params.ayah, followRouteAyah);
+
+/** From the topic lines. The address trails a fast scroll, so it may still name the ayah being asked for */
+function jumpToAyah(ayah: number, replace = false) {
+  if (urlSyncTimer) clearTimeout(urlSyncTimer);
+  lastSyncedAyah = null;
+  if ((Number(route.params.ayah) || 1) === ayah) return followRouteAyah(ayah);
+  router[replace ? "replace" : "push"]({
+    path: ayahPath(ayah),
+    query: { ...route.query, play: undefined },
+  });
+}
 
 // Recitation: keep one Mushaf page loaded ahead of the reciter
 const isRecitingThisSurah = computed(
@@ -1341,6 +1362,13 @@ useSchemaOrg([
     </ReadingReaderShell>
 
     <ClientOnly>
+      <ReadingTopicScrubber
+        v-if="isPhone && ayahTopics && ayahTopics.topics.length >= MIN_TOPICS_FOR_LINES"
+        :surah="surahId"
+        :topics="ayahTopics.topics"
+        :ayah="topAyah"
+        @jump="jumpToAyah"
+      />
       <ReadingRecitationPlayerBar :loop-range="pageLoopRange" />
     </ClientOnly>
 
