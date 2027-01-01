@@ -21,16 +21,16 @@ useFocusTrap(panel, open);
 <template>
   <Teleport to="body">
     <Transition name="sheet">
-      <div v-if="open" class="fixed inset-0 z-[100] flex items-end justify-center" @keydown="onKeydown">
-        <div class="sheet-backdrop absolute inset-0 bg-night/40 dark:bg-black/50" aria-hidden="true" @click="close" />
+      <div v-if="open" class="fixed inset-x-0 top-(--visible-top,0px) bottom-(--keyboard,0px) z-[100] flex items-end justify-center" @keydown="onKeydown">
+        <div class="sheet-backdrop fixed inset-0 bg-night/40 dark:bg-black/50" aria-hidden="true" @click="close" />
         <div
           ref="panel"
           role="dialog"
           aria-modal="true"
           :aria-label="title"
-          class="scrollbar-dot scrollbar-ui sheet-panel relative max-h-[85dvh] w-full max-w-[560px] overflow-y-auto pt-2"
+          class="scrollbar-dot scrollbar-ui sheet-panel relative max-h-[min(85dvh,100%)] w-full max-w-[560px] overflow-y-auto pt-2"
           :class="dark
-            ? 'rounded-t-[18px] bg-night px-4 pb-[max(8px,env(safe-area-inset-bottom))] text-white'
+            ? 'rounded-t-[18px] bg-night px-4 pb-[max(8px,calc(env(safe-area-inset-bottom)_-_var(--keyboard,0px)))] text-white'
             : 'rounded-t-[20px] bg-canvas dark:bg-surface-2 dark:**:[.bg-surface]:bg-raised px-5 pb-[max(20px,env(safe-area-inset-bottom))]'"
         >
           <div

@@ -38,9 +38,18 @@ const reciterGroups = computed<ReciterGroup[]>(() => {
     .sort((a, b) => a.name.localeCompare(b.name, "th"));
 });
 
+useKeyboardInset();
+
+/** The keyboard's search key puts it away, so the matches get the whole sheet */
+function onSearchKey(e: KeyboardEvent) {
+  if (!e.isComposing && window.matchMedia("(pointer: coarse)").matches) searchRef.value?.blur();
+}
+
 const query = ref("");
 const searchRef = ref<HTMLInputElement | null>(null);
 const listRef = ref<HTMLElement | null>(null);
+// Matches start from the first one, wherever the full list was scrolled to
+watch(query, () => listRef.value?.scrollTo({ top: 0 }), { flush: "post" });
 
 // The reader's most-picked reciters lead the list; a search drops the split and lists matches A–Z
 const sections = computed(() => {
@@ -110,16 +119,19 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col">
-    <div class="flex items-center gap-2 rounded-[10px] bg-white/8 px-3 focus-within:outline-2 focus-within:outline-neon">
+    <!-- On a phone the search sits under the list: in thumb reach, and it stays put above the keyboard as the matches shrink the sheet -->
+    <div class="order-last mt-2 flex items-center gap-2 rounded-[10px] bg-white/8 px-3 topbar:order-none topbar:mt-0 focus-within:outline-2 focus-within:outline-neon">
       <svg class="shrink-0 text-on-dark-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
       <input
         ref="searchRef"
         v-model="query"
-        type="text"
+        type="search"
         enterkeyhint="search"
+        autocomplete="off"
         aria-label="ค้นหาผู้อ่าน"
         placeholder="ค้นหาชื่อ (ไทย / English / عربي)"
-        class="h-11 min-w-0 flex-1 border-none bg-transparent text-base text-white outline-none placeholder:text-on-dark-muted sm:text-sm"
+        class="h-11 min-w-0 flex-1 border-none bg-transparent text-base text-white outline-none placeholder:text-on-dark-muted sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+        @keydown.enter="onSearchKey"
       >
       <button
         v-if="query"
@@ -138,7 +150,7 @@ onMounted(async () => {
       v-else
       ref="listRef"
       aria-label="เลือกผู้อ่าน"
-      class="scrollbar-dot scrollbar-on-dark relative mt-2 max-h-[55dvh] overflow-y-auto overscroll-contain"
+      class="scrollbar-dot scrollbar-on-dark relative topbar:mt-2 max-h-[min(55dvh,calc(var(--visible-h,100dvh)_-_var(--list-reserve,140px)))] overflow-y-auto overscroll-contain"
     >
       <template v-for="section in sections" :key="section.key">
         <li v-if="section.title" role="presentation" class="pb-1 pt-3 text-xs font-medium text-on-dark-muted first:pt-1">

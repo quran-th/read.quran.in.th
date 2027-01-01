@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
                   role="region"
                   aria-label="ตั้งค่าเสียงอ่าน"
                   tabindex="-1"
-                  class="scrollbar-dot scrollbar-ui max-h-[min(640px,calc(100dvh-180px))] overflow-y-auto px-4 pb-2 outline-none"
+                  class="scrollbar-dot scrollbar-ui [--list-reserve:240px] max-h-[min(640px,calc(100dvh-180px),calc(var(--visible-h,100dvh)-110px))] overflow-y-auto px-4 pb-2 outline-none"
                   :class="fromTop ? 'pt-1' : 'pt-2'"
                   @keydown="onPanelKeydown"
                 >

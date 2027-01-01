@@ -242,8 +242,8 @@ onBeforeUnmount(() => {
          over the top of the home-indicator inset, as iOS's own tab bars do, so the page above keeps those pixels -->
     <div v-show="!pickingBlocks" ref="toolbar" class="shrink-0 border-t border-hairline bg-canvas pr-[env(safe-area-inset-right)] pb-[max(0px,calc(env(safe-area-inset-bottom)-14px))] pl-[env(safe-area-inset-left)] phonebar:order-last topbar:hidden">
       <div class="relative flex h-[50px] items-center justify-around px-1.5">
-        <!-- The player rises out of the listen button above this toolbar -->
-        <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-full z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />
+        <!-- The player rises out of the listen button above this toolbar, and above the keyboard while one is up (the toolbar is under it then) -->
+        <div id="phone-player" class="pointer-events-none absolute inset-x-3 bottom-[max(100%,var(--keyboard,0px))] z-40 mb-2 flex justify-center [&>*]:pointer-events-auto" />
         <button
           type="button"
           data-tour="hifz"
