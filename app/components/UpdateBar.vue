@@ -13,10 +13,13 @@ const build = String(useRuntimeConfig().public.buildId ?? '')
 const recitation = useRecitationStore()
 const stale = ref(false)
 const barRef = ref<HTMLElement | null>(null)
-// Top of the bottom stack: sits above the player bar, else the bottom nav; the other cards wait for it
+// A phone shows it under the header, clear of the nav and the player. Wider screens keep it on top of the
+// bottom stack: above the player bar, and the other cards wait for it
+const phone = usePhoneWidth()
 const { base, gap } = useBottomStack()
-const shown = useBottomCard('update', () => stale.value, barRef)
-const bottomStyle = computed(() => (base.value ? { bottom: `${base.value + gap}px` } : undefined))
+const inStack = useBottomCard('update', () => stale.value && !phone.value, barRef)
+const shown = computed(() => (phone.value ? stale.value : inStack.value))
+const bottomStyle = computed(() => (!phone.value && base.value ? { bottom: `${base.value + gap}px` } : undefined))
 
 let last = Date.now()
 async function check() {
@@ -72,21 +75,26 @@ onBeforeUnmount(() => {
 
 <template>
   <Transition
-    enter-from-class="translate-y-4 opacity-0"
-    enter-active-class="transition duration-200 ease-out"
+    enter-from-class="-translate-y-3 opacity-0 md:translate-y-3"
+    enter-active-class="transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity"
   >
+    <!-- Inverted against the page (dark on light, light on dark) so it reads as a notice, not as part of the page -->
     <div
       v-if="shown"
       ref="barRef"
       role="status"
-      class="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-slate-800 py-2 pl-4 pr-2 text-white shadow-xl dark:bg-raised"
-      :class="!base && 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'"
+      class="fixed inset-x-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-fg py-2.5 pr-2.5 pl-3.5 font-sans text-canvas shadow-[0_12px_32px_rgba(0,0,0,0.28)] max-md:top-[calc(4.5rem+env(safe-area-inset-top))]"
+      :class="!base && 'md:bottom-[calc(1rem+env(safe-area-inset-bottom))]'"
       :style="bottomStyle"
     >
-      <span class="min-w-0 flex-1 text-sm font-medium">{{ t('app_update.ready') }}</span>
+      <UiLogo :size="28" class="shrink-0" />
+      <span class="flex min-w-0 flex-1 flex-col leading-snug">
+        <span class="text-sm font-semibold">{{ t('app_update.ready') }}</span>
+        <span class="text-xs text-pretty text-canvas/75">{{ t('app_update.hint') }}</span>
+      </span>
       <button
         type="button"
-        class="min-h-11 shrink-0 rounded-xl bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        class="min-h-11 shrink-0 rounded-xl bg-canvas px-4 text-sm font-semibold text-fg transition-opacity active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-canvas"
         @click="reloadNow"
       >
         {{ t('app_update.update') }}

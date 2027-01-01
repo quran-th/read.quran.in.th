@@ -48,3 +48,8 @@ export function useShortLandscape() {
 export function useDesktopLayout() {
   return useMediaQuery('(min-width: 64rem)')
 }
+
+/** Phone widths, where the bottom nav and the player own the bottom of the screen */
+export function usePhoneWidth() {
+  return useMediaQuery('(width < 48rem)')
+}
