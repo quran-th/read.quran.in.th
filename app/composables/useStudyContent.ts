@@ -1,3 +1,4 @@
+import { quranWordsUrl } from "~/utils/quranWordsUrl";
 import { computed, ref, shallowRef, watch } from "vue";
 import { storeToRefs } from "pinia";
 import type { QuranVerseEntry, QuranWord } from "~/types/quran";
@@ -229,7 +230,7 @@ export function useStudyContent(verseKey: () => string | null) {
 const wordCache = new Map<string, Promise<Map<number, QuranWord[]>>>();
 
 async function loadSurahWords(surah: number, assetsBaseUrl: string) {
-  const response = await fetch(`${assetsBaseUrl}/quran-words/${surah}.json`);
+  const response = await fetch(quranWordsUrl(assetsBaseUrl, surah));
   if (!response.ok) throw new Error(`No word data for surah ${surah}`);
   const verses: QuranVerseEntry[] = await response.json();
   // verse_key lives on the verse entry; the recitation highlight matches on word.verse_key

@@ -1,3 +1,4 @@
+import { quranWordsUrl } from '~/utils/quranWordsUrl'
 import { ref, type InjectionKey, type Ref } from 'vue'
 import type { QuranVerseEntry, QuranWord } from '~/types/quran'
 
@@ -69,7 +70,7 @@ function buildWords(entry: QuranVerseEntry): QuranWord[] {
 function loadArabic(surahNumber: number, baseUrl: string): Promise<Map<number, ArabicVerse>> {
   let promise = arabicByVerseCache.get(surahNumber)
   if (!promise) {
-    promise = fetch(`${baseUrl}/quran-words/${surahNumber}.json`)
+    promise = fetch(quranWordsUrl(baseUrl, surahNumber))
       .then((res) => {
         if (!res.ok) throw new Error(`quran-words ${surahNumber}: ${res.status}`)
         return res.json() as Promise<QuranVerseEntry[]>

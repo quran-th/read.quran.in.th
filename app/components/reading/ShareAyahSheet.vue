@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quranWordsUrl } from "~/utils/quranWordsUrl";
 import { shared } from "~/composables/useTrack";
 import type { QuranVerseEntry } from '~/types/quran'
 import { type AyahFootnote, ayahTextParts } from '~/composables/useAyahActions'
@@ -219,7 +220,7 @@ const wordFiles = new Map<number, Promise<QuranVerseEntry[]>>()
 function surahWords(surah: number) {
   let pending = wordFiles.get(surah)
   if (!pending) {
-    pending = fetch(`${assetsBaseUrl}/quran-words/${surah}.json`).then((r) => (r.ok ? r.json() : []))
+    pending = fetch(quranWordsUrl(assetsBaseUrl, surah)).then((r) => (r.ok ? r.json() : []))
     pending.catch(() => wordFiles.delete(surah))
     wordFiles.set(surah, pending)
   }

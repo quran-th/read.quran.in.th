@@ -71,6 +71,8 @@ const endEdge = computed(() => edgeClasses(props.words.findLast(w => w.char_type
   gap: 0;
   direction: rtl;
   text-align: right;
+  /* A word with a pause mark holds a space; on a tight line the mark would drop to a row of its own */
+  white-space: nowrap;
   font-size: var(--mushaf-font-size, 5.3vw);
   line-height: var(--mushaf-line-height, normal);
 }

@@ -1,3 +1,4 @@
+import { quranWordsUrl } from '~/utils/quranWordsUrl'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { QuranWord, QuranWordFile, QuranVerseEntry } from '~/types/quran'
@@ -28,7 +29,7 @@ const chapterCache = new Map<number, Promise<QuranVerseEntry[]>>()
 function loadChapterWords(chapterId: number, baseUrl: string): Promise<QuranVerseEntry[]> {
   let words = chapterCache.get(chapterId)
   if (!words) {
-    words = fetch(`${baseUrl}/quran-words/${chapterId}.json`).then(res => res.json() as Promise<QuranWordFile>)
+    words = fetch(quranWordsUrl(baseUrl, chapterId)).then(res => res.json() as Promise<QuranWordFile>)
     words.catch(() => chapterCache.delete(chapterId))
     chapterCache.set(chapterId, words)
   }

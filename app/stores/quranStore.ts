@@ -1,3 +1,4 @@
+import { quranWordsUrl } from '~/utils/quranWordsUrl'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { QuranWord, QuranVerseEntry } from '~/types/quran'
@@ -250,7 +251,7 @@ export const useQuranStore = defineStore('quran', () => {
    */
   async function fetchVerseWords(chapterId: number) {
     try {
-      const response = await fetch(`${assetsBaseUrl}/quran-words/${chapterId}.json`)
+      const response = await fetch(quranWordsUrl(assetsBaseUrl, chapterId))
       if (!response.ok) {
         console.warn(`Word data not available for chapter ${chapterId}`)
         return

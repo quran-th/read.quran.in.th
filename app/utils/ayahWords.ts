@@ -1,4 +1,5 @@
 import type { QuranVerseEntry, QuranWord } from "~/types/quran";
+import { quranWordsUrl } from "~/utils/quranWordsUrl";
 
 const surahFiles = new Map<number, Promise<QuranVerseEntry[]>>();
 
@@ -6,7 +7,7 @@ const surahFiles = new Map<number, Promise<QuranVerseEntry[]>>();
 export async function fetchAyahWords(assetsBaseUrl: string, surah: number, ayah: number): Promise<QuranWord[]> {
   let pending = surahFiles.get(surah);
   if (!pending) {
-    pending = fetch(`${assetsBaseUrl}/quran-words/${surah}.json`).then((r) => {
+    pending = fetch(quranWordsUrl(assetsBaseUrl, surah)).then((r) => {
       if (!r.ok) throw new Error(`No word data for surah ${surah}`);
       return r.json() as Promise<QuranVerseEntry[]>;
     });
