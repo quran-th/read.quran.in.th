@@ -82,26 +82,6 @@ const {
   pageNumber: () => props.pageNumber,
   enableRecitation: () => true,
 });
-
-// Long explanations clamp on phones; the toggle sits in the attribution row so showing it moves nothing
-const expanded = ref(false);
-const overflows = ref(false);
-const textEl = ref<HTMLElement | null>(null);
-let stopObserving: (() => void) | null = null;
-
-function setTextEl(el: unknown) {
-  textEl.value = el instanceof HTMLElement ? el : null;
-}
-
-onMounted(() => {
-  const el = textEl.value;
-  if (!el) return;
-  stopObserving = observeOverflow(el, () => {
-    overflows.value = el.scrollHeight > el.clientHeight + 1;
-  });
-});
-
-onBeforeUnmount(() => stopObserving?.());
 </script>
 
 <template>
@@ -163,10 +143,7 @@ onBeforeUnmount(() => stopObserving?.());
         </div>
 
         <p
-          :id="`tafsir-${surahNumber}-${first.verseNumber}`"
-          :ref="setTextEl"
           class="mt-3 font-reading text-[length:var(--thai-size,16px)] leading-[1.75] text-fg-2"
-          :class="!expanded && 'max-md:line-clamp-6'"
         >
           <template v-for="(part, index) in parts" :key="index">
             <sup
@@ -205,16 +182,6 @@ onBeforeUnmount(() => stopObserving?.());
             <template v-if="isMukhtasar">— ตัฟซีร อัล-มุคตะศ็อร (อธิบายความหมายสรุป)</template>
             <template v-else-if="sourceName">— {{ sourceName }}</template>
           </p>
-          <button
-            v-if="overflows || expanded"
-            type="button"
-            class="-my-1 h-11 min-w-11 shrink-0 text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent md:hidden"
-            :aria-expanded="expanded"
-            :aria-controls="`tafsir-${surahNumber}-${first.verseNumber}`"
-            @click="expanded = !expanded"
-          >
-            {{ expanded ? "ย่อลง" : "อ่านเพิ่ม" }}
-          </button>
         </div>
 
         <div class="relative mt-2 flex items-center gap-0.5">

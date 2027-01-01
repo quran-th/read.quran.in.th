@@ -117,7 +117,7 @@ onMounted(async () => {
             :is-font-loaded="isFontLoaded(w.page_number)"
           />
         </div>
-        <p class="mt-4 font-reading leading-[1.7] opacity-95" :class="props.hero ? 'line-clamp-5 max-w-[60ch] text-[16px]' : 'line-clamp-8 self-stretch text-left text-[15px]'">
+        <p class="mt-4 font-reading leading-[1.7] opacity-95" :class="props.hero ? 'line-clamp-5 max-w-[60ch] text-[16px]' : 'self-stretch lg:line-clamp-8 text-left text-[15px]'">
           <template v-for="a in thai" :key="a.n">
             <span v-if="thai.length > 1" class="mr-1 text-xs tabular-nums opacity-70">({{ a.n }})</span><ThaiText :text="a.text" />{{ " " }}
           </template>
