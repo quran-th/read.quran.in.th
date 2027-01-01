@@ -1,3 +1,9 @@
+## [1.69.1](https://github.com/quran-th/read.quran.in.th/compare/v1.69.0...v1.69.1) (2027-01-01)
+
+### Bug Fixes
+
+* **reader:** translations always show in full on phones ([c856d24](https://github.com/quran-th/read.quran.in.th/commit/c856d242a16515bcf13f8ffc143efb8894c9c73f))
+
 # [1.69.0](https://github.com/quran-th/read.quran.in.th/compare/v1.68.2...v1.69.0) (2027-01-01)
 
 ### Bug Fixes
