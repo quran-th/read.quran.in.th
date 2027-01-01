@@ -1,3 +1,9 @@
+## [1.68.1](https://github.com/quran-th/read.quran.in.th/compare/v1.68.0...v1.68.1) (2027-01-01)
+
+### Bug Fixes
+
+* **mushaf:** active header buttons look pressed in, on the darker paper tray ([2ed7735](https://github.com/quran-th/read.quran.in.th/commit/2ed7735e32eadafe3c3522daa4c9ca66844def83))
+
 # [1.68.0](https://github.com/quran-th/read.quran.in.th/compare/v1.67.5...v1.68.0) (2027-01-01)
 
 ### Bug Fixes
