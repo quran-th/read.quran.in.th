@@ -175,10 +175,10 @@ onBeforeUnmount(() => {
           aria-label="คำแปล"
           :aria-pressed="translationOn"
           class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent topbar:flex spread:hidden desk:flex-row desk:gap-1.5 desk:px-3"
-          :class="translationOn ? 'bg-accent-tint text-accent' : 'text-fg hover:bg-surface-2'"
+          :class="translationOn ? 'bg-paper-pill text-sage-700 shadow-pill' : 'text-fg hover:bg-surface-2'"
           @click="emit('toggle-translation')"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- The blue of the memorise icon beside it --><circle cx="12" cy="12" r="9" fill="#60a5fa" class="transition-[fill-opacity] motion-reduce:transition-none" :fill-opacity="translationOn ? 0.45 : 0" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></svg>
           <span class="text-[10.5px] leading-none font-medium desk:text-sm" aria-hidden="true">คำแปล</span>
         </button>
         <button
@@ -186,7 +186,8 @@ onBeforeUnmount(() => {
           data-tour="hifz"
           aria-label="โหมดท่องจำ"
           :aria-pressed="hifzOn"
-          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-fg transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          class="hidden h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent topbar:flex desk:flex-row desk:gap-1.5 desk:px-3"
+          :class="hifzOn ? 'bg-paper-pill text-sage-700 shadow-pill' : 'text-fg hover:bg-surface-2'"
           @click="emit('hifz')"
         >
           <UiHifzIcon :colored="hifzOn" :size="20" />
