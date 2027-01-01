@@ -22,6 +22,13 @@ if (import.meta.dev && !props.ariaLabel) console.warn("UiSegmented: aria-label i
 
 const emit = defineEmits<{ "update:modelValue": [value: Value] }>();
 
+// Placed by arithmetic, not measured: these controls also mount inside collapsed (display:none) rows
+const selectedIndex = computed(() => props.options.findIndex((o) => o.value === props.modelValue));
+const darkPillStyle = computed(() => ({
+  width: `calc((100% - 8px - ${props.options.length - 1} * 4px) / ${props.options.length})`,
+  translate: `calc(${selectedIndex.value} * (100% + 4px))`,
+}));
+
 const tabs = ref<HTMLButtonElement[]>([]);
 
 function select(index: number) {
@@ -51,9 +58,15 @@ function onKeydown(e: KeyboardEvent, index: number) {
     :role="kind === 'radio' ? 'radiogroup' : 'tablist'"
     :aria-label="ariaLabel"
     class="grid p-1"
-    :class="dark ? 'gap-1 rounded-[10px] bg-white/8' : 'gap-0 rounded-xl bg-surface-2 dark:bg-black/25'"
+    :class="dark ? 'relative gap-1 rounded-[10px] bg-white/8' : 'gap-0 rounded-xl bg-surface-2 dark:bg-black/25'"
     :style="{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }"
   >
+    <span
+      v-if="dark && selectedIndex >= 0"
+      aria-hidden="true"
+      class="absolute left-1 top-1 h-9 rounded-lg bg-neon transition-[translate,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+      :style="darkPillStyle"
+    />
     <button
       v-for="(option, i) in options"
       :id="idPrefix && kind === 'tabs' ? `${idPrefix}-tab-${option.value}` : undefined"
@@ -69,7 +82,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
       :class="dark
         ? [
           'relative h-9 rounded-lg text-[13px] before:absolute before:inset-x-0 before:-inset-y-1 focus-visible:outline-neon',
-          option.value === modelValue ? 'bg-neon font-bold text-night' : 'text-on-dark-muted',
+          option.value === modelValue ? 'font-bold text-night' : 'text-on-dark-muted',
         ]
         : [
           'relative h-11 focus-visible:outline-accent',
