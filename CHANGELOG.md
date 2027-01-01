@@ -1,3 +1,9 @@
+## [1.68.2](https://github.com/quran-th/read.quran.in.th/compare/v1.68.1...v1.68.2) (2027-01-01)
+
+### Bug Fixes
+
+* **player:** reciter search sits under the list on phones and stays above the keyboard ([a2252c7](https://github.com/quran-th/read.quran.in.th/commit/a2252c7feb81f600556df698b800c32f5c08200f))
+
 ## [1.68.1](https://github.com/quran-th/read.quran.in.th/compare/v1.68.0...v1.68.1) (2027-01-01)
 
 ### Bug Fixes
