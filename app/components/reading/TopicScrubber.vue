@@ -22,6 +22,11 @@ const BACK_MS = 6000;
 // A long surah shows only the lines around the reader's place
 const MAX_LINES = 17;
 const CANCEL_PX = 90;
+// Shares of the screen height: where the list starts moving by itself, and how close to the edge a thumb gets
+const DRIFT_ZONE = 0.32;
+const EDGE_REACH = 0.12;
+const DRIFT_MIN = 2.5;
+const DRIFT_MAX = 20;
 
 const here = computed(() => {
   const ayah = props.ayah ?? 1;
@@ -89,12 +94,29 @@ function startHold() {
   pxPerTopic = clamp((window.innerHeight * 0.72) / props.topics.length, 20, 46);
   position.value = here.value;
   holding.value = true;
-  // Holding near the top or bottom of the screen keeps a long list moving
+  let at = performance.now();
   edgeTimer = setInterval(() => {
-    if (!press || cancelling.value) return;
-    const step = press.lastY < 96 ? -0.55 : press.lastY > window.innerHeight - 80 ? 0.55 : 0;
-    if (step) position.value = clamp(position.value + step, 0, last.value);
-  }, 60);
+    const now = performance.now();
+    position.value = clamp(position.value + (driftSpeed() * (now - at)) / 1000, 0, last.value);
+    at = now;
+  }, 30);
+}
+
+/**
+ * Topics per second the list moves by itself. A long surah has more topics than one slide can reach, so it keeps
+ * going while the finger rests in the outer part of the screen, faster further out. Where the finger can still
+ * reach every topic left, it stays still and the finger alone decides.
+ */
+function driftSpeed(): number {
+  if (!press || cancelling.value) return 0;
+  const height = window.innerHeight;
+  const down = press.lastY > height / 2;
+  const fromEdge = down ? height - press.lastY : press.lastY;
+  const room = Math.max(0, fromEdge - height * EDGE_REACH);
+  const topicsLeft = down ? last.value - position.value : position.value;
+  const depth = clamp((height * DRIFT_ZONE - fromEdge) / (height * (DRIFT_ZONE - EDGE_REACH)), 0, 1);
+  if (!depth || topicsLeft * pxPerTopic <= room) return 0;
+  return (down ? 1 : -1) * (DRIFT_MIN + (DRIFT_MAX - DRIFT_MIN) * depth ** 2);
 }
 
 function onMove(e: PointerEvent) {
