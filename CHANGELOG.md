@@ -1,3 +1,9 @@
+# [1.70.0](https://github.com/quran-th/read.quran.in.th/compare/v1.69.1...v1.70.0) (2027-01-01)
+
+### Features
+
+* **reader:** a fast scroll on phones brings in topic lines to slide through the surah's topics ([78c8cb8](https://github.com/quran-th/read.quran.in.th/commit/78c8cb868a4f09811f4a13fc7e3350d025a30453))
+
 ## [1.69.1](https://github.com/quran-th/read.quran.in.th/compare/v1.69.0...v1.69.1) (2027-01-01)
 
 ### Bug Fixes
