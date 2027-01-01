@@ -281,6 +281,13 @@ function getHeaderBeforeLine(lineNumber: number): SurahHeaderInfo | undefined {
   return surahHeaders.value.find((h) => h.insertBeforeLine === lineNumber);
 }
 
+// In print a banner can close the page before its surah; here it always opens the surah's own page,
+// which then holds more than 15 lines' worth. The phone rules size the lines from these counts
+const lineCounts = computed(() => ({
+  "--page-lines": sortedLineNumbers.value.length + surahHeaders.value.filter((h) => h.showBismillah).length,
+  "--page-banners": surahHeaders.value.length,
+}));
+
 // Bismillah words (loaded from 1:1 positions 1-4)
 const bismillahWords = computed<QuranWord[]>(() => {
   return mushafStore.bismillahWords?.slice(0, 4) ?? [];
@@ -312,6 +319,7 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
       v-if="hasWords"
       ref="content"
       class="mushaf-page-content relative"
+      :style="lineCounts"
       :class="{ 'mushaf-page-content--centered': isCentered, 'select-none [-webkit-touch-callout:none]': hifz.isHifzColorEnabled }"
       @pointerover="onBandOver"
       @pointerleave="bandHover = null"
@@ -419,13 +427,22 @@ const hasBismillahWords = computed(() => bismillahWords.value.length === 4);
 
 /* Phone: the font follows the width, so the page has height to spare. The lines open up to
    fill it, as in a printed Mushaf, but no wider than 1.85 glyph sizes. 15.5 slots, not 15,
-   leave room for a surah header that is taller than the two lines it stands in for */
+   leave room for a surah header that is taller than the two lines it stands in for. A page with
+   more than that on it (see lineCounts) is measured from its own lines and banners */
 @media (width < 768px), (orientation: landscape) and (height <= 500px) and (width < 1024px) {
   .mushaf-page-content:not(.mushaf-page-content--centered) {
     container-type: size;
-    --mushaf-line-height: min(calc(var(--mushaf-font-size, 5.3vw) * 1.85), calc(100cqh / 15.5));
+    --banner-height: calc(var(--mushaf-font-size, 5.3vw) * 1.85 + 0.75rem);
+    --mushaf-line-height: min(
+      calc(var(--mushaf-font-size, 5.3vw) * 1.85),
+      calc(100cqh / 15.5),
+      calc((100cqh - var(--page-banners) * var(--banner-height)) / var(--page-lines))
+    );
     /* Only as tall as the lines need, so the head, text and page number centre as one block */
-    flex: 0 1 calc(var(--mushaf-font-size, 5.3vw) * 1.85 * 15.5);
+    flex: 0 1 max(
+      calc(var(--mushaf-font-size, 5.3vw) * 1.85 * 15.5),
+      calc(var(--mushaf-font-size, 5.3vw) * 1.85 * var(--page-lines) + var(--page-banners) * var(--banner-height))
+    );
     min-height: 0;
   }
 
