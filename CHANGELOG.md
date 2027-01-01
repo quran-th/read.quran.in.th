@@ -1,3 +1,13 @@
+# [1.69.0](https://github.com/quran-th/read.quran.in.th/compare/v1.68.2...v1.69.0) (2027-01-01)
+
+### Bug Fixes
+
+* **theme:** system bars take the colour of the page, paper on the Mushaf ([3570d8b](https://github.com/quran-th/read.quran.in.th/commit/3570d8b32e15a67a64184ccbf3fd0c5c092ec43e))
+
+### Features
+
+* **update:** update notice stands out, and sits under the header on phones ([c9de0c5](https://github.com/quran-th/read.quran.in.th/commit/c9de0c5578741d2e5c16ae905474fc3baf004e24))
+
 ## [1.68.2](https://github.com/quran-th/read.quran.in.th/compare/v1.68.1...v1.68.2) (2027-01-01)
 
 ### Bug Fixes
