@@ -1,3 +1,9 @@
+# [1.71.0](https://github.com/quran-th/read.quran.in.th/compare/v1.70.3...v1.71.0) (2027-01-02)
+
+### Features
+
+* **reader:** bookmark tabs in clean colours that fade with distance ([77dc3f3](https://github.com/quran-th/read.quran.in.th/commit/77dc3f3406474bf7f174a8efab987a489a73c555))
+
 ## [1.70.3](https://github.com/quran-th/read.quran.in.th/compare/v1.70.2...v1.70.3) (2027-01-02)
 
 ### Bug Fixes
