@@ -36,6 +36,24 @@ function loadChapterWords(chapterId: number, baseUrl: string): Promise<QuranVers
   return words
 }
 
+/**
+ * Words the data stores as one that the printed page breaks across two lines: how many glyphs close the
+ * earlier line. Both halves keep the word's position, so audio, meanings and masking still see one word.
+ */
+const WORDS_BROKEN_ACROSS_LINES: Record<string, { glyphs: number; line: number }> = {
+  '13:37:8': { glyphs: 1, line: 6 }, // بَعْدَ | مَا, page 254
+}
+
+function splitAcrossLines<T extends QuranWord>(word: T): T[] {
+  const split = WORDS_BROKEN_ACROSS_LINES[`${word.verse_key}:${word.position}`]
+  if (!split) return [word]
+  const glyphs = [...word.code_v2]
+  return [
+    { ...word, code_v2: glyphs.slice(0, split.glyphs).join(''), line_number: split.line },
+    { ...word, code_v2: glyphs.slice(split.glyphs).join('') },
+  ]
+}
+
 /** Info about a surah that starts on a specific page. */
 export interface SurahStartInfo {
   surahId: number
@@ -80,12 +98,12 @@ export const useMushafStore = defineStore('mushaf', () => {
       for (const verse of verses) {
         for (const word of verse.words || []) {
           if (word.page_number === pageNumber) {
-            words.push({
+            words.push(...splitAcrossLines({
               ...word,
               verse_key: verse.verse_key,
               verse_number: verse.verse_number,
               _order: order++, // preserve reading order across verses
-            })
+            }))
           }
         }
       }
