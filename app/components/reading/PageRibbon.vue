@@ -117,8 +117,8 @@ interface Tab {
   position?: string
   note?: string
   to: RouteLocationRaw
-  /** 0 on this page, rising to 1 for a tab far into the book */
-  depth: number
+  /** 0 on this page, rising to 1 for a tab far across the book */
+  distance: number
 }
 
 function linkTo(b: Bookmark): RouteLocationRaw {
@@ -126,6 +126,15 @@ function linkTo(b: Bookmark): RouteLocationRaw {
     return { path: `/page/${b.page}`, query: { mode: 'book', ...(b.surah && b.ayah ? { ayah: `${b.surah}:${b.ayah}` } : {}) } }
   }
   return `/page/${b.page}`
+}
+
+/** How much a tab at the far end loses of its fill, and of its icon, which has to stay readable */
+const FILL_FADE_PERCENT = 65
+const ICON_FADE = 0.3
+/** Logarithmic, so near tabs still differ from each other and the fade carries on across the whole Mushaf */
+const FARTHEST_PAGES = 400
+function distanceTo(pages: number) {
+  return Math.min(1, Math.log1p(pages) / Math.log1p(FARTHEST_PAGES))
 }
 
 const tabs = computed<Tab[]>(() => {
@@ -149,7 +158,7 @@ const tabs = computed<Tab[]>(() => {
     label: b.kind === 'ayah' && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : undefined,
     position: (b.kind === 'ayah' || b.mode === 'book' || b.pinned) && b.surah && b.ayah ? `${b.surah}:${b.ayah}` : mushaf.getPageVerseKeys(b.page)[0],
     to: linkTo(b),
-    depth: Math.min(1, Math.abs(b.page - page) / 40),
+    distance: distanceTo(Math.abs(b.page - page)),
   }))
 })
 
@@ -182,14 +191,11 @@ function holdPlace(el: Element) {
 }
 
 function tabStyle(tab: Tab) {
-  const shade = 0.02 + tab.depth * 0.22
-  // Darker where the tab meets the paper
-  const toward = edge.value === 'top' ? 'top' : edge.value === 'right' ? 'left' : 'right'
   return {
     [edge.value === 'top' ? 'width' : 'height']: tabWidth.value,
-    backgroundColor: tab.hex,
-    backgroundImage: `linear-gradient(to ${toward}, rgb(40 28 16 / ${shade + 0.06}), rgb(40 28 16 / ${shade * 0.5}))`,
-    boxShadow: `0 -1px ${2 + tab.depth * 3}px rgb(60 45 25 / ${0.12 + tab.depth * 0.18})`,
+    // A deep version of the tab's own colour
+    color: `oklch(from ${tab.hex} 0.38 0.12 h)`,
+    backgroundColor: `color-mix(in srgb, ${tab.hex} ${Math.round(100 - tab.distance * FILL_FADE_PERCENT)}%, transparent)`,
   }
 }
 
@@ -324,7 +330,7 @@ function remove() {
             :to="tab.to"
             :aria-label="`${tab.label ? `ไปอายะห์ ${tab.label}` : `ไปหน้า ${tab.page}`}${tab.note ? ` โน้ต: ${tab.note}` : ''}`"
             :aria-current="tab.page === page ? 'page' : undefined"
-            class="pointer-events-auto flex select-none [-webkit-touch-callout:none] items-center justify-center text-[calc(11px*var(--tab-scale,1))] leading-none font-medium tabular-nums text-[rgb(40_30_20/0.72)] transition-[height,width]"
+            class="pointer-events-auto flex select-none [-webkit-touch-callout:none] items-center justify-center text-[calc(11px*var(--tab-scale,1))] leading-none font-medium tabular-nums transition-[height,width]"
             :class="[tab.page === justAdded && ['tab-new', edge === 'top' ? 'origin-bottom' : edge === 'right' ? 'tab-new-side origin-right' : 'tab-new-side origin-left'], ...edge === 'top'
               ? ['rounded-t-[8px] px-2', tab.page === page ? 'h-[calc(24px*var(--tab-scale,1))]' : 'h-[calc(20px*var(--tab-scale,1))] hover:h-[calc(22px*var(--tab-scale,1))]']
               : ['flex-col py-2', edge === 'right' ? 'rounded-l-[8px]' : 'rounded-r-[8px]', tab.page === page ? 'w-6' : 'w-5 hover:w-[22px]']]"
@@ -337,7 +343,7 @@ function remove() {
             @pointerleave="pressEnd"
             @contextmenu="tab.note && $event.preventDefault()"
           >
-            <ReadingBookmarkIcon :name="tab.icon" solid class="tab-icon h-[1.2em] w-[1.2em] shrink-0" />
+            <ReadingBookmarkIcon :name="tab.icon" solid class="tab-icon h-[1.2em] w-[1.2em] shrink-0" :style="{ opacity: 1 - tab.distance * ICON_FADE }" />
             <span v-if="roomy && edge === 'top'" class="relative top-px ml-1 block leading-none">{{ tab.position ?? tab.page }}</span>
             <span v-else-if="roomy" class="mt-1 block leading-none [writing-mode:vertical-rl]">{{ tab.position ?? tab.page }}</span>
           </NuxtLink>
