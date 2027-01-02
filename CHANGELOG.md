@@ -1,3 +1,9 @@
+## [1.70.3](https://github.com/quran-th/read.quran.in.th/compare/v1.70.2...v1.70.3) (2027-01-02)
+
+### Bug Fixes
+
+* **mushaf:** page 254 breaks line 6 after بَعْدَ, as in the printed Madinah Mushaf ([bceccbb](https://github.com/quran-th/read.quran.in.th/commit/bceccbba3d81f9713a0e49adbfd55b5486565dba))
+
 ## [1.70.2](https://github.com/quran-th/read.quran.in.th/compare/v1.70.1...v1.70.2) (2027-01-01)
 
 ### Bug Fixes
